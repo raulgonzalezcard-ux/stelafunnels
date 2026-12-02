@@ -1,312 +1,303 @@
 const express = require('express');
+const crypto = require('crypto');
+const multer = require('multer');
 const router = express.Router();
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+const { pool, encryptToken, decryptToken } = require('../db');
 
-// Conexión a la base de datos SQLite de producción
-const dbPath = path.join(__dirname, '../database.sqlite');
-const db = new sqlite3.Database(dbPath);
+const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
-// Asegurar que la tabla de leads exista para guardar los prospectos de Meta
-db.run(`CREATE TABLE IF NOT EXISTS leads (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    email TEXT,
-    phone TEXT,
-    value INTEGER DEFAULT 150000,
-    stage TEXT DEFAULT 'lead_entrante',
-    source TEXT DEFAULT 'Facebook Ads',
-    status TEXT DEFAULT 'Abierto',
-    tags TEXT,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-)`);
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 250 * 1024 * 1024 }
+});
 
-// Middleware de seguridad para verificar sesión
 const requireAuth = (req, res, next) => {
-    if (req.session && req.session.user) {
+    if (req.session && req.session.user && req.session.user.tenantId) {
         return next();
     }
-    return res.status(401).json({ success: false, error: "No autorizado. Inicia sesión en el CRM." });
+    return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión en el CRM.' });
 };
 
-// =========================================================================
-// 🔍 0. ESTADO DE CONEXIÓN: Verificar si hay token de Meta por subcuenta
-// =========================================================================
-router.get('/status', requireAuth, (req, res) => {
-    const userId = req.session.user.id;
+async function getTenantMetaToken(tenantId) {
+    const res = await pool.query(
+        `SELECT access_token FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta'`,
+        [tenantId]
+    );
+    if (res.rows.length === 0) return null;
+    return decryptToken(res.rows[0].access_token);
+}
 
-    db.get(`SELECT meta_access_token FROM users WHERE id = ?`, [userId], (err, row) => {
-        if (err || !row || !row.meta_access_token) {
-            return res.json({ connected: false });
-        }
-        res.json({ connected: true });
-    });
+async function getPageTokenForTenant(tenantId, pageId) {
+    const res = await pool.query(
+        `SELECT page_access_token FROM meta_pages WHERE tenant_id = $1 AND page_id = $2`,
+        [tenantId, pageId]
+    );
+    if (res.rows.length === 0) return null;
+    return decryptToken(res.rows[0].page_access_token);
+}
+
+router.get('/status', requireAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const token = await getTenantMetaToken(tenantId);
+        const pagesRes = await pool.query(
+            `SELECT page_id, page_name, is_subscribed FROM meta_pages WHERE tenant_id = $1`,
+            [tenantId]
+        );
+        res.json({
+            connected: Boolean(token),
+            linkedPages: pagesRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ connected: false, error: 'Error verificando estado de Meta.' });
+    }
 });
 
-// =========================================================================
-// 📋 1. TRAER INFORMACIÓN: Listar las páginas vinculadas del usuario actual
-// =========================================================================
 router.get('/pages', requireAuth, async (req, res) => {
     try {
-        const userId = req.session.user.id;
+        const userToken = await getTenantMetaToken(req.session.user.tenantId);
+        if (!userToken) {
+            return res.status(401).json({
+                success: false,
+                error: 'Tu cuenta de Meta no está conectada. Conéctala desde el Launchpad.'
+            });
+        }
 
-        db.get(`SELECT meta_access_token FROM users WHERE id = ?`, [userId], async (err, row) => {
-            if (err || !row || !row.meta_access_token) {
-                return res.status(401).json({ 
-                    success: false, 
-                    error: "Tu cuenta de Meta no está conectada. Ve al Launchpad y conéctala." 
-                });
-            }
+        const url = `https://graph.facebook.com/${META_API_VERSION}/me/accounts?fields=id,name,access_token,category&access_token=${encodeURIComponent(userToken)}`;
+        const response = await fetch(url);
+        const data = await response.json();
 
-            const url = `https://graph.facebook.com/v19.0/me/accounts?access_token=${row.meta_access_token}`;
-            const response = await fetch(url);
-            const data = await response.json();
+        if (data.error) {
+            return res.status(400).json({ success: false, error: data.error.message });
+        }
 
-            if (data.error) {
-                return res.status(500).json({ success: false, error: data.error.message });
-            }
-
-            res.json({ success: true, pages: data.data });
-        });
+        res.json({ success: true, pages: data.data || [] });
     } catch (error) {
-        res.status(500).json({ success: false, error: "Error interno del servidor al procesar las páginas." });
+        console.error('Error listando páginas Meta:', error);
+        res.status(500).json({ success: false, error: 'Error interno al consultar páginas de Meta.' });
     }
 });
 
-// =========================================================================
-// 📊 1.2. OBTENER LEADS DE SQLITE PARA EL PIPELINE COMERCIAL
-// =========================================================================
-router.get('/leads', requireAuth, (req, res) => {
-    db.all(`SELECT * FROM leads ORDER BY created_at DESC`, [], (err, rows) => {
-        if (err) {
-            return res.status(500).json({ success: false, error: err.message });
-        }
-        res.json({ success: true, leads: rows });
-    });
-});
-
-// =========================================================================
-// 📥 RECIBIR LEADS DESDE LAS LANDING PAGES (SITIOS / EMBUDOS)
-// =========================================================================
-router.post('/leads', requireAuth, (req, res) => {
-    const { name, email, phone, value, source, stage, notes } = req.body;
-    
-    if (!name || (!phone && !email)) {
-        return res.status(400).json({ success: false, error: "El nombre y al menos un método de contacto son obligatorios." });
-    }
-
-    const leadId = 'lead_' + Date.now();
-    const leadValue = parseInt(value) || 150000;
-    const leadStage = stage || 'lead_entrante';
-    const leadSource = source || 'Landing Page';
-    const leadTags = JSON.stringify(['Sitio Web', notes ? notes : 'Formulario Web']);
-
-    db.run(
-        `INSERT INTO leads (id, name, email, phone, value, stage, source, status, tags) VALUES (?, ?, ?, ?, ?, ?, ?, 'Abierto', ?)`,
-        [leadId, name, email || 'sin_correo@stelafunnels.com', phone || 'Sin teléfono', leadValue, leadStage, leadSource, leadTags],
-        function(err) {
-            if (err) {
-                return res.status(500).json({ success: false, error: err.message });
-            }
-            console.log(`✅ ¡Nuevo lead captado desde la Landing Page: ${name} (${phone})!`);
-            res.json({ success: true, message: "¡Lead capturado con éxito!", leadId });
-        }
-    );
-});
-
-// =========================================================================
-// 🎯 1.1. SELECCIONAR PÁGINA Y SUSCRIBIR WEBHOOKS DE LEADS
-// =========================================================================
 router.post('/select-page', requireAuth, async (req, res) => {
-    const { pageId, pageAccessToken } = req.body;
-    
+    const { pageId, pageAccessToken, pageName } = req.body;
+    const tenantId = req.session.user.tenantId;
+
     if (!pageId) {
         return res.status(400).json({ success: false, error: 'El ID de la página es obligatorio.' });
     }
 
     try {
-        const userId = req.session.user.id;
+        let finalPageToken = pageAccessToken;
+        let finalPageName = pageName || 'Página de Facebook';
 
-        db.get(`SELECT meta_access_token FROM users WHERE id = ?`, [userId], async (err, row) => {
-            const tokenToUse = pageAccessToken || (row ? row.meta_access_token : global.metaAccessToken);
-
-            const subscribeUrl = `https://graph.facebook.com/v19.0/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${tokenToUse}`;
-            const subscribeResp = await fetch(subscribeUrl, { method: 'POST' });
-            const subData = await subscribeResp.json();
-
-            if (subData.error) {
-                return res.status(400).json({ success: false, error: subData.error.message });
+        if (!finalPageToken) {
+            const userToken = await getTenantMetaToken(tenantId);
+            if (!userToken) {
+                return res.status(401).json({ success: false, error: 'Cuenta de Meta no conectada.' });
             }
-
-            if (req.session.user) {
-                req.session.selectedPageId = pageId;
+            const accResp = await fetch(`https://graph.facebook.com/${META_API_VERSION}/me/accounts?access_token=${encodeURIComponent(userToken)}`);
+            const accData = await accResp.json();
+            const found = (accData.data || []).find((p) => p.id === pageId);
+            if (!found || !found.access_token) {
+                return res.status(404).json({ success: false, error: 'No se encontró acceso a la página seleccionada.' });
             }
-
-            res.json({ success: true, message: 'Página vinculada y webhooks suscritos correctamente', subData });
-        });
-    } catch (error) {
-        res.status(500).json({ success: false, error: 'Error al conectar con la API de Meta.' });
-    }
-});
-
-// =========================================================================
-// 🔔 WEBHOOK DE ENTRADA: Verificación y Recepción de LeadGen de Meta
-// =========================================================================
-
-// 1. Verificación Inicial del Webhook por Meta (GET)
-router.get('/webhook', (req, res) => {
-    const VERIFY_TOKEN = process.env.META_VERIFY_TOKEN || 'stelafunnels_secret_token';
-
-    const mode = req.query['hub.mode'];
-    const token = req.query['hub.verify_token'];
-    const challenge = req.query['hub.challenge'];
-
-    if (mode && token) {
-        if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-            console.log('✅ Webhook de Meta verificado correctamente con el servidor!');
-            return res.status(200).send(challenge);
-        } else {
-            return res.sendStatus(403);
+            finalPageToken = found.access_token;
+            finalPageName = found.name || finalPageName;
         }
+
+        const subscribeUrl = `https://graph.facebook.com/${META_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(finalPageToken)}`;
+        const subscribeResp = await fetch(subscribeUrl, { method: 'POST' });
+        const subData = await subscribeResp.json();
+
+        if (subData.error) {
+            return res.status(400).json({ success: false, error: subData.error.message });
+        }
+
+        await pool.query(
+            `INSERT INTO meta_pages (page_id, tenant_id, page_name, page_access_token, is_subscribed, updated_at)
+             VALUES ($1, $2, $3, $4, TRUE, NOW())
+             ON CONFLICT (page_id) DO UPDATE SET
+                tenant_id = EXCLUDED.tenant_id,
+                page_name = EXCLUDED.page_name,
+                page_access_token = EXCLUDED.page_access_token,
+                is_subscribed = TRUE,
+                updated_at = NOW()`,
+            [pageId, tenantId, finalPageName, encryptToken(finalPageToken)]
+        );
+
+        req.session.selectedPageId = pageId;
+        res.json({ success: true, message: 'Página vinculada y suscrita en producción.', subData });
+    } catch (error) {
+        console.error('Error en select-page:', error);
+        res.status(500).json({ success: false, error: 'Error al vincular la página con Meta.' });
     }
-    res.sendStatus(400);
 });
 
-// 2. Recepción de Leads en Tiempo Real (POST)
-router.post('/webhook', async (req, res) => {
+router.get('/leads', requireAuth, async (req, res) => {
     try {
-        const body = req.body;
-
-        if (body.object === 'page') {
-            for (const entry of body.entry) {
-                for (const change of entry.changes) {
-                    if (change.field === 'leadgen') {
-                        const leadgenId = change.value.leadgen_id;
-                        const pageId = change.value.page_id;
-                        console.log(`📩 Nuevo Lead detectado con ID: ${leadgenId} en la página: ${pageId}`);
-
-                        db.get(`SELECT meta_access_token FROM users WHERE meta_access_token IS NOT NULL LIMIT 1`, [], async (err, row) => {
-                            const userToken = (row ? row.meta_access_token : null) || process.env.META_ACCESS_TOKEN || global.metaAccessToken;
-
-                            let name = 'Lead de Meta (Prueba)';
-                            let email = 'lead_meta@stelafunnels.com';
-                            let phone = '+34 600 000 000';
-
-                            if (userToken) {
-                                try {
-                                    const leadRes = await fetch(`https://graph.facebook.com/v19.0/${leadgenId}?access_token=${userToken}`);
-                                    const leadData = await leadRes.json();
-
-                                    if (leadData && leadData.field_data) {
-                                        leadData.field_data.forEach(field => {
-                                            if (field.name === 'full_name' || field.name === 'nombre_completo') name = field.values[0];
-                                            if (field.name === 'email' || field.name === 'correo') email = field.values[0];
-                                            if (field.name === 'phone_number' || field.name === 'telefono') phone = field.values[0];
-                                        });
-                                    }
-                                } catch (apiErr) {
-                                    console.log("⚠️ No se pudo consultar la Graph API de Meta, usando datos base de la prueba.");
-                                }
-                            }
-
-                            console.log(`🎉 Lead Procesado: ${name} | ${email} | ${phone}`);
-
-                            // Guardar el lead en SQLite para que aparezca en el Pipeline y Contactos del CRM
-                            const leadId = Date.now().toString();
-                            db.run(
-                                `INSERT OR REPLACE INTO leads (id, name, email, phone, value, stage, source, status, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                                [leadId, name, email, phone, 150000, 'lead_entrante', 'Facebook Ads', 'Abierto', '["Lead Ads"]'],
-                                (dbErr) => {
-                                    if (dbErr) {
-                                        console.error("❌ Error guardando lead en BD:", dbErr);
-                                    } else {
-                                        console.log("✅ ¡Lead guardado en SQLite con éxito y listo para el CRM!");
-                                    }
-                                }
-                            );
-                        });
-                    }
-                }
-            }
-            res.status(200).send('EVENT_RECEIVED');
-        } else {
-            res.sendStatus(404);
-        }
-    } catch (error) {
-        console.error("❌ Error procesando webhook de Meta:", error);
-        res.sendStatus(500);
+        const result = await pool.query(
+            `SELECT * FROM leads WHERE tenant_id = $1 ORDER BY created_at DESC`,
+            [req.session.user.tenantId]
+        );
+        res.json({ success: true, leads: result.rows });
+    } catch (err) {
+        res.status(500).json({ success: false, error: 'Error al consultar leads.' });
     }
 });
 
-// ==========================================
-// ✍️ RESTO DE RUTAS DE PUBLICACIÓN (POST, FOTO, VIDEO)
-// ==========================================
+router.post('/leads', async (req, res) => {
+    try {
+        const {
+            name, email, phone, value, source, stage, notes,
+            funnelId, tenantId: bodyTenantId, customData,
+            utm_source, utm_campaign, utm_medium, utm_content, fbclid, fbc, fbp
+        } = req.body;
+
+        if (!name || (!phone && !email)) {
+            return res.status(400).json({
+                success: false,
+                error: 'El nombre y al menos un medio de contacto (teléfono o correo) son obligatorios.'
+            });
+        }
+
+        let resolvedTenantId = req.session?.user?.tenantId || null;
+        if (!resolvedTenantId && funnelId) {
+            const funnelRes = await pool.query('SELECT tenant_id FROM funnels WHERE id = $1', [funnelId]);
+            if (funnelRes.rows.length > 0) resolvedTenantId = funnelRes.rows[0].tenant_id;
+        }
+        if (!resolvedTenantId && bodyTenantId) {
+            const tenantRes = await pool.query('SELECT id FROM tenants WHERE id = $1', [bodyTenantId]);
+            if (tenantRes.rows.length > 0) resolvedTenantId = tenantRes.rows[0].id;
+        }
+
+        if (!resolvedTenantId) {
+            return res.status(400).json({ success: false, error: 'No se pudo identificar la empresa destino del lead.' });
+        }
+
+        const leadId = 'lead_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+        const leadValue = Number.isFinite(Number(value)) ? Number(value) : 0;
+        const attribution = { utm_source, utm_campaign, utm_medium, utm_content, fbclid, fbc, fbp };
+        const tags = ['Landing Page'];
+        if (notes) tags.push(notes);
+
+        await pool.query(
+            `INSERT INTO leads (
+                id, tenant_id, funnel_id, name, email, phone, value,
+                stage, source, status, tags, custom_data, attribution
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Abierto', $10::jsonb, $11::jsonb, $12::jsonb)`,
+            [
+                leadId,
+                resolvedTenantId,
+                funnelId || null,
+                name.trim(),
+                email || null,
+                phone || null,
+                leadValue,
+                stage || 'lead_entrante',
+                source || (utm_source ? `Paid Social (${utm_source})` : 'Landing Page'),
+                JSON.stringify(tags),
+                JSON.stringify(customData || {}),
+                JSON.stringify(attribution)
+            ]
+        );
+
+        res.status(201).json({ success: true, message: 'Lead capturado con éxito.', leadId });
+    } catch (err) {
+        console.error('Error guardando lead:', err);
+        res.status(500).json({ success: false, error: 'Error interno al registrar el lead.' });
+    }
+});
+
 router.post('/post', requireAuth, async (req, res) => {
     try {
-        const { pageId, pageToken, message } = req.body;
-        if (!pageId || !pageToken || !message) {
-            return res.status(400).json({ success: false, error: "Faltan parámetros obligatorios." });
+        const { pageId, pageToken, message, link } = req.body;
+        const token = pageToken || await getPageTokenForTenant(req.session.user.tenantId, pageId);
+        if (!pageId || !token || !message) {
+            return res.status(400).json({ success: false, error: 'Faltan parámetros obligatorios (pageId, message).' });
         }
-        const url = `https://graph.facebook.com/v19.0/${pageId}/feed`;
-        const response = await fetch(url, {
+
+        const payload = { message, access_token: token };
+        if (link) payload.link = link;
+
+        const response = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${pageId}/feed`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: message, access_token: pageToken })
+            body: JSON.stringify(payload)
         });
         const data = await response.json();
-        if (data.error) return res.status(500).json({ success: false, error: data.error.message });
-        res.json({ success: true, message: "¡Publicado con éxito!", postId: data.id });
+        if (data.error) return res.status(400).json({ success: false, error: data.error.message });
+
+        res.json({ success: true, message: '¡Publicado con éxito!', postId: data.id });
     } catch (error) {
-        res.status(500).json({ success: false, error: "Error interno al publicar." });
+        res.status(500).json({ success: false, error: 'Error interno al publicar.' });
     }
 });
 
 router.post('/photo', requireAuth, async (req, res) => {
     try {
         const { pageId, pageToken, imageUrl, caption } = req.body;
-        if (!pageId || !pageToken || !imageUrl) {
-            return res.status(400).json({ success: false, error: "Faltan parámetros obligatorios." });
+        const token = pageToken || await getPageTokenForTenant(req.session.user.tenantId, pageId);
+        if (!pageId || !token || !imageUrl) {
+            return res.status(400).json({ success: false, error: 'Faltan parámetros obligatorios.' });
         }
-        const url = `https://graph.facebook.com/v19.0/${pageId}/photos`;
-        const response = await fetch(url, {
+
+        const response = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${pageId}/photos`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: imageUrl, caption: caption || '', access_token: pageToken })
+            body: JSON.stringify({ url: imageUrl, caption: caption || '', access_token: token })
         });
         const data = await response.json();
-        if (data.error) return res.status(500).json({ success: false, error: data.error.message });
-        res.json({ success: true, message: "¡Fotografía publicada con éxito!", photoId: data.id });
+        if (data.error) return res.status(400).json({ success: false, error: data.error.message });
+
+        res.json({ success: true, message: '¡Fotografía publicada con éxito!', photoId: data.id });
     } catch (error) {
-        res.status(500).json({ success: false, error: "Error interno al subir la imagen." });
+        res.status(500).json({ success: false, error: 'Error interno al subir la imagen.' });
     }
 });
 
-router.post('/video', requireAuth, async (req, res) => {
+router.post('/video', requireAuth, upload.single('video'), async (req, res) => {
     try {
-        const { pageId, pageToken, videoUrl, description } = req.body;
-        if (!pageId || !pageToken || !videoUrl) {
-            return res.status(400).json({ success: false, error: "Faltan parámetros obligatorios." });
-        }
-        const videoResponse = await fetch(videoUrl);
-        if (!videoResponse.ok) return res.status(400).json({ success: false, error: "No se pudo descargar el video." });
+        const { pageId, pageToken, videoUrl, title, description, landingUrl } = req.body;
+        const token = pageToken || await getPageTokenForTenant(req.session.user.tenantId, pageId);
 
-        const arrayBuffer = await videoResponse.arrayBuffer();
-        const videoBuffer = Buffer.from(arrayBuffer);
-        const videoBlob = new Blob([videoBuffer], { type: 'video/mp4' });
+        if (!pageId || !token || (!req.file && !videoUrl)) {
+            return res.status(400).json({ success: false, error: 'Debes indicar pageId y adjuntar un video o videoUrl.' });
+        }
+
+        let videoBlob;
+        let filename = 'video.mp4';
+
+        if (req.file) {
+            videoBlob = new Blob([req.file.buffer], { type: req.file.mimetype || 'video/mp4' });
+            filename = req.file.originalname || 'video.mp4';
+        } else {
+            const videoResponse = await fetch(videoUrl);
+            if (!videoResponse.ok) {
+                return res.status(400).json({ success: false, error: 'No se pudo descargar el video desde la URL.' });
+            }
+            const buffer = Buffer.from(await videoResponse.arrayBuffer());
+            videoBlob = new Blob([buffer], { type: 'video/mp4' });
+        }
+
+        const fullDescription = [description || '', landingUrl ? `\n\n👉 Más información aquí: ${landingUrl}` : ''].join('').trim();
 
         const formData = new FormData();
-        formData.append('source', videoBlob, 'video.mp4');
-        formData.append('description', description || '');
-        formData.append('access_token', pageToken);
+        formData.append('source', videoBlob, filename);
+        if (title) formData.append('title', title);
+        formData.append('description', fullDescription);
+        formData.append('access_token', token);
 
-        const url = `https://graph.facebook.com/v19.0/${pageId}/videos`;
-        const response = await fetch(url, { method: 'POST', body: formData });
+        const response = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${pageId}/videos`, {
+            method: 'POST',
+            body: formData
+        });
         const data = await response.json();
 
-        if (data.error) return res.status(500).json({ success: false, error: data.error.message });
-        res.json({ success: true, message: "¡Video publicado con éxito!", videoId: data.id });
+        if (data.error) return res.status(400).json({ success: false, error: data.error.message });
+        res.json({ success: true, message: '¡Video publicado con éxito en Meta!', videoId: data.id });
     } catch (error) {
-        res.status(500).json({ success: false, error: "Error interno al subir el video." });
+        console.error('Error subiendo video a Meta:', error);
+        res.status(500).json({ success: false, error: 'Error interno al subir el video.' });
     }
 });
 
