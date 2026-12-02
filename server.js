@@ -17,7 +17,6 @@ const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
 app.set('trust proxy', 1);
 
-<<<<<<< HEAD
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: true, credentials: true }));
 
@@ -25,17 +24,6 @@ app.use(express.json({
     limit: '10mb',
     verify: (req, res, buf) => {
         req.rawBody = buf;
-=======
-// ==========================================
-// 📦 CONFIGURACIÓN DE LA BASE DE DATOS SQLITE
-// ==========================================
-const dbPath = path.join(__dirname, 'database.sqlite');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('❌ Error al conectar con la base de datos SQLite:', err.message);
-    } else {
-        console.log('📦 Conectado a la Base de Datos SQLite de producción.');
->>>>>>> 38d992d46cc8319715adaf2910359917acea33ea
     }
 }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -205,7 +193,6 @@ app.post('/api/auth/login', async (req, res) => {
             return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
         }
 
-<<<<<<< HEAD
         req.session.user = {
             id: user.id,
             tenantId: user.tenant_id,
@@ -223,73 +210,6 @@ app.post('/api/auth/login', async (req, res) => {
     } catch (error) {
         console.error('Error en login:', error);
         res.status(500).json({ success: false, error: 'Error interno al procesar el ingreso.' });
-=======
-// ==========================================
-// 🔑 RUTAS DE AUTENTICACIÓN CON META (FACEBOOK)
-// ==========================================
-app.get('/auth/facebook', (req, res) => {
-    const appId = process.env.FACEBOOK_APP_ID;
-    const host = req.get('host');
-    const protocol = req.protocol;
-    const redirectUri = encodeURIComponent(`${protocol}://${host}/auth/facebook/callback`);
-    const scopes = ['pages_show_list', 'pages_read_engagement', 'leads_retrieval', 'pages_manage_metadata'].join(',');
-
-    if (!appId) {
-        console.error("❌ Error: FACEBOOK_APP_ID no está definido");
-        return res.status(500).send("Falta FACEBOOK_APP_ID en las variables de entorno.");
-    }
-
-    res.redirect(`https://www.facebook.com/v25.0/dialog/oauth?client_id=${appId}&redirect_uri=${redirectUri}&scope=${scopes}&response_type=code`);
-});
-
-app.get('/auth/facebook/callback', async (req, res) => {
-    const { code, error } = req.query;
-    if (error) return res.redirect('/?error=auth_failed');
-    
-    try {
-        const appId = process.env.FACEBOOK_APP_ID;
-        const appSecret = process.env.FACEBOOK_APP_SECRET;
-        const host = req.get('host');
-        const protocol = req.protocol;
-        const redirectUri = `${protocol}://${host}/auth/facebook/callback`;
-
-        const tokenUrl = `https://graph.facebook.com/v25.0/oauth/access_token?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${appSecret}&code=${code}`;
-        const response = await fetch(tokenUrl);
-        const data = await response.json();
-
-        if (data.error) return res.redirect('/?error=token_exchange_failed');
-
-        const longLivedUrl = `https://graph.facebook.com/v25.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${data.access_token}`;
-        const llResponse = await fetch(longLivedUrl);
-        const llData = await llResponse.json();
-
-        const accessToken = llData.access_token || data.access_token;
-
-        // 👈 AJUSTE APLICADO EXACTAMENTE COMO LO SOLICITASTE:
-        if (req.session && req.session.user && req.session.user.id) {
-            const userId = req.session.user.id;
-            db.run(`UPDATE users SET meta_access_token = ? WHERE id = ?`, [accessToken, userId], (err) => {
-                if (err) console.error("Error guardando token de Meta:", err);
-                res.redirect('/?success=meta_connected');
-            });
-        } else {
-            // Fallback en caso de que la sesión se pierda durante la redirección de OAuth
-            db.get(`SELECT * FROM users ORDER BY created_at ASC LIMIT 1`, [], (dbErr, user) => {
-                if (user) {
-                    req.session.user = { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status };
-                    db.run(`UPDATE users SET meta_access_token = ? WHERE id = ?`, [accessToken, user.id], () => {
-                        req.session.save(() => res.redirect('/?success=meta_connected'));
-                    });
-                } else {
-                    res.redirect('/?error=unauthorized');
-                }
-            });
-        }
-
-    } catch (err) {
-        console.error("Error crítico en callback Facebook:", err);
-        res.redirect('/?error=server_error');
->>>>>>> 38d992d46cc8319715adaf2910359917acea33ea
     }
 });
 
