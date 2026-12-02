@@ -78,15 +78,66 @@ router.get('/pages', requireAuth, async (req, res) => {
     }
 });
 
+<<<<<<< HEAD
 router.post('/select-page', requireAuth, async (req, res) => {
     const { pageId, pageAccessToken, pageName } = req.body;
     const tenantId = req.session.user.tenantId;
+=======
+// =========================================================================
+// 📊 1.2. OBTENER LEADS DE SQLITE PARA EL PIPELINE COMERCIAL
+// =========================================================================
+router.get('/leads', requireAuth, (req, res) => {
+    db.all(`SELECT * FROM leads ORDER BY created_at DESC`, [], (err, rows) => {
+        if (err) {
+            return res.status(500).json({ success: false, error: err.message });
+        }
+        res.json({ success: true, leads: rows });
+    });
+});
+
+// =========================================================================
+// 📥 RECIBIR LEADS DESDE LAS LANDING PAGES (SITIOS / EMBUDOS)
+// =========================================================================
+router.post('/leads', requireAuth, (req, res) => {
+    const { name, email, phone, value, source, stage, notes } = req.body;
+    
+    if (!name || (!phone && !email)) {
+        return res.status(400).json({ success: false, error: "El nombre y al menos un método de contacto son obligatorios." });
+    }
+
+    const leadId = 'lead_' + Date.now();
+    const leadValue = parseInt(value) || 150000;
+    const leadStage = stage || 'lead_entrante';
+    const leadSource = source || 'Landing Page';
+    const leadTags = JSON.stringify(['Sitio Web', notes ? notes : 'Formulario Web']);
+
+    db.run(
+        `INSERT INTO leads (id, name, email, phone, value, stage, source, status, tags) VALUES (?, ?, ?, ?, ?, ?, ?, 'Abierto', ?)`,
+        [leadId, name, email || 'sin_correo@stelafunnels.com', phone || 'Sin teléfono', leadValue, leadStage, leadSource, leadTags],
+        function(err) {
+            if (err) {
+                return res.status(500).json({ success: false, error: err.message });
+            }
+            console.log(`✅ ¡Nuevo lead captado desde la Landing Page: ${name} (${phone})!`);
+            res.json({ success: true, message: "¡Lead capturado con éxito!", leadId });
+        }
+    );
+});
+
+// =========================================================================
+// 🎯 1.1. SELECCIONAR PÁGINA Y SUSCRIBIR WEBHOOKS DE LEADS (DINÁMICO POR USUARIO)
+// =========================================================================
+router.post('/select-page', requireAuth, async (req, res) => {
+    const { pageId, pageAccessToken } = req.body;
+    const userId = req.session.user.id; // 👈 Identifica al usuario actual en sesión
+>>>>>>> 38d992d46cc8319715adaf2910359917acea33ea
 
     if (!pageId) {
         return res.status(400).json({ success: false, error: 'El ID de la página es obligatorio.' });
     }
 
     try {
+<<<<<<< HEAD
         let finalPageToken = pageAccessToken;
         let finalPageName = pageName || 'Página de Facebook';
 
@@ -103,6 +154,48 @@ router.post('/select-page', requireAuth, async (req, res) => {
             }
             finalPageToken = found.access_token;
             finalPageName = found.name || finalPageName;
+=======
+        db.get(`SELECT meta_access_token FROM users WHERE id = ?`, [userId], async (err, row) => {
+            const tokenToUse = pageAccessToken || (row ? row.meta_access_token : null);
+
+            // Suscribe la página a los webhooks de Meta usando el token del cliente específico
+            const subscribeUrl = `https://graph.facebook.com/v19.0/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${tokenToUse}`;
+            const subscribeResp = await fetch(subscribeUrl, { method: 'POST' });
+            const subData = await subscribeResp.json();
+
+            if (subData.error) {
+                return res.status(400).json({ success: false, error: subData.error.message });
+            }
+
+            // Guarda el ID de la página seleccionada en la sesión del usuario actual
+            req.session.selectedPageId = pageId;
+
+            res.json({ success: true, message: 'Página vinculada con éxito', subData });
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, error: 'Error al conectar con la API de Meta.' });
+    }
+});
+
+// =========================================================================
+// 🔔 WEBHOOK DE ENTRADA: Verificación y Recepción de LeadGen de Meta
+// =========================================================================
+
+// 1. Verificación Inicial del Webhook por Meta (GET)
+router.get('/webhook', (req, res) => {
+    const VERIFY_TOKEN = process.env.META_VERIFY_TOKEN || 'stelafunnels_secret_token';
+
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+
+    if (mode && token) {
+        if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+            console.log('✅ Webhook de Meta verificado correctamente con el servidor!');
+            return res.status(200).send(challenge);
+        } else {
+            return res.sendStatus(403);
+>>>>>>> 38d992d46cc8319715adaf2910359917acea33ea
         }
 
         const subscribeUrl = `https://graph.facebook.com/${META_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(finalPageToken)}`;
