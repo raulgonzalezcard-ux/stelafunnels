@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cargando página...</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link id="dynamic-font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <style>
+        body { margin: 0; min-height: 100vh; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-white">
+
+    <div id="page-loader" class="min-h-screen flex flex-col items-center justify-center gap-3">
+        <div class="w-9 h-9 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
+        <span class="text-xs font-bold tracking-wider uppercase text-white/70">Cargando...</span>
+    </div>
+
+    <div id="page-error" class="hidden min-h-screen flex items-center justify-center p-6 text-center">
+        <div class="max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-3">
+            <h1 class="text-xl font-extrabold text-white">Página no disponible</h1>
+            <p id="page-error-msg" class="text-xs text-slate-400">El enlace solicitado no existe o no está publicado.</p>
+        </div>
+    </div>
+
+    <div id="page-root" class="hidden min-h-screen flex flex-col justify-between relative">
+        <div id="page-bg-overlay" class="fixed inset-0 pointer-events-none"></div>
+
+        <!-- CABECERA -->
+        <header class="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4">
+            <div id="brand-logo-wrap" class="flex items-center gap-3"></div>
+            <a id="header-phone-btn" href="#" class="hidden px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-lg transition-all"></a>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 my-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+                <!-- COLUMNA IZQUIERDA: OFERTA Y BENEFICIOS -->
+                <div class="lg:col-span-6 space-y-5">
+                    <div id="content-badge-wrap" class="hidden">
+                        <span id="content-badge" class="inline-block px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider"></span>
+                    </div>
+
+                    <h1 id="content-headline" class="font-extrabold leading-tight tracking-tight"></h1>
+                    <p id="content-subheadline" class="leading-relaxed opacity-90"></p>
+
+                    <ul id="content-benefits" class="space-y-2.5 pt-2"></ul>
+                </div>
+
+                <!-- COLUMNA DERECHA: FORMULARIO DINÁMICO -->
+                <div class="lg:col-span-6">
+                    <div id="form-card" class="rounded-3xl p-7 sm:p-8 shadow-2xl border border-black/5">
+                        <div id="form-container">
+                            <div class="mb-5">
+                                <h2 id="form-title" class="font-extrabold tracking-tight"></h2>
+                                <p id="form-subtitle" class="opacity-75 mt-1"></p>
+                            </div>
+
+                            <form id="dynamic-lead-form" onsubmit="PublicLanding.submitForm(event)" class="space-y-4">
+                                <div id="dynamic-fields-slot" class="space-y-3.5"></div>
+
+                                <div id="form-error-box" class="hidden p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"></div>
+
+                                <button type="submit" id="form-submit-btn"
+                                    class="w-full py-3.5 px-5 rounded-xl font-extrabold shadow-lg transition-all hover:opacity-95">
+                                </button>
+                            </form>
+                        </div>
+
+                        <div id="form-success-box" class="hidden text-center py-8 space-y-4">
+                            <div id="success-icon-circle" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl font-black">✓</div>
+                            <h3 id="success-title" class="text-2xl font-extrabold">¡Solicitud recibida!</h3>
+                            <p id="success-message" class="text-sm opacity-80 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- PIE DE PÁGINA -->
+        <footer class="relative z-10 w-full max-w-6xl mx-auto px-6 py-5 text-center text-[11px] opacity-70">
+            <p id="footer-text"></p>
+        </footer>
+    </div>
+
+    <script>
+        const GOOGLE_FONTS = {
+            'Plus Jakarta Sans': 'Plus+Jakarta+Sans:wght@400;500;600;700;800',
+            'Inter': 'Inter:wght@400;500;600;700;800',
+            'Montserrat': 'Montserrat:wght@400;500;600;700;800',
+            'Poppins': 'Poppins:wght@400;500;600;700;800',
+            'Playfair Display': 'Playfair+Display:wght@500;600;700;800',
+            'Roboto': 'Roboto:wght@400;500;700;900',
+            'Lato': 'Lato:wght@400;700;900'
+        };
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        const PublicLanding = {
+            slug: '',
+            site: null,
+
+            async init() {
+                const pathParts = window.location.pathname.split('/').filter(Boolean);
+                const params = new URLSearchParams(window.location.search);
+                this.slug = params.get('slug') || (pathParts[0] === 'p' ? pathParts[1] : '');
+
+                if (!this.slug) {
+                    this.showError('No se especificó ninguna página.');
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/api/sites/public/${encodeURIComponent(this.slug)}`);
+                    const data = await res.json();
+                    if (!data.success || !data.site) {
+                        this.showError(data.error || 'Página no encontrada.');
+                        return;
+                    }
+                    this.site = data.site;
+                    this.renderPage();
+                } catch (err) {
+                    this.showError('Error de conexión al cargar la página.');
+                }
+            },
+
+            showError(msg) {
+                document.getElementById('page-loader').classList.add('hidden');
+                document.getElementById('page-error-msg').textContent = msg;
+                document.getElementById('page-error').classList.remove('hidden');
+            },
+
+            renderPage() {
+                const s = this.site;
+                const d = s.design_config || {};
+                const c = s.content_config || {};
+                const fields = Array.isArray(s.form_fields) ? s.form_fields : [];
+
+                document.title = c.headline ? `${c.headline} | ${s.tenant_name}` : s.name;
+
+                // Tipografía
+                const fontFamily = d.fontFamily || 'Plus Jakarta Sans';
+                if (GOOGLE_FONTS[fontFamily]) {
+                    document.getElementById('dynamic-font-link').href = `https://fonts.googleapis.com/css2?family=${GOOGLE_FONTS[fontFamily]}&display=swap`;
+                }
+                document.body.style.fontFamily = `'${fontFamily}', sans-serif`;
+
+                // Fondo personalizado (Color sólido, Degradado o Imagen)
+                const root = document.getElementById('page-root');
+                const overlay = document.getElementById('page-bg-overlay');
+                const bgType = d.bgType || 'gradient';
+                const bgColor = d.bgColor || '#0f172a';
+                const bgColor2 = d.bgColor2 || '#1e3a5f';
+                const bgImage = d.bgImageUrl || '';
+                const overlayOpacity = typeof d.bgOverlayOpacity === 'number' ? d.bgOverlayOpacity : 0.65;
+
+                if (bgType === 'image' && bgImage) {
+                    root.style.backgroundImage = `url('${bgImage}')`;
+                    root.style.backgroundSize = 'cover';
+                    root.style.backgroundPosition = 'center';
+                    root.style.backgroundAttachment = 'fixed';
+                    overlay.style.backgroundColor = `rgba(0, 0, 0, ${overlayOpacity})`;
+                } else if (bgType === 'solid') {
+                    root.style.background = bgColor;
+                    overlay.style.backgroundColor = 'transparent';
+                } else {
+                    root.style.background = `linear-gradient(135deg, ${bgColor} 0%, ${bgColor2} 100%)`;
+                    overlay.style.backgroundColor = 'transparent';
+                }
+
+                // Colores generales
+                const heroTextColor = d.heroTextColor || '#ffffff';
+                const accentColor = d.accentColor || '#10b981';
+                const btnTextColor = d.btnTextColor || '#ffffff';
+                const cardBgColor = d.cardBgColor || '#ffffff';
+                const cardTextColor = d.cardTextColor || '#0f172a';
+
+                root.style.color = heroTextColor;
+
+                // Logo
+                const logoWrap = document.getElementById('brand-logo-wrap');
+                const logoWidth = Number(d.logoWidth) || 160;
+                if (d.logoUrl) {
+                    logoWrap.innerHTML = `<img src="${escapeHtml(d.logoUrl)}" alt="${escapeHtml(s.tenant_name)}" style="max-width:${logoWidth}px; max-height:72px; object-fit:contain;">`;
+                } else {
+                    logoWrap.innerHTML = `<span class="text-xl font-black tracking-tight" style="color:${heroTextColor}">${escapeHtml(s.tenant_name)}</span>`;
+                }
+
+                // Teléfono cabecera
+                const phoneBtn = document.getElementById('header-phone-btn');
+                if (c.headerPhone) {
+                    phoneBtn.textContent = `Llámanos: ${c.headerPhone}`;
+                    phoneBtn.href = `tel:${c.headerPhone.replace(/\s+/g, '')}`;
+                    phoneBtn.style.backgroundColor = cardBgColor;
+                    phoneBtn.style.color = cardTextColor;
+                    phoneBtn.classList.remove('hidden');
+                }
+
+                // Badge, Título y Subtítulo con tamaños personalizados
+                if (c.badge) {
+                    const badge = document.getElementById('content-badge');
+                    badge.textContent = c.badge;
+                    badge.style.backgroundColor = `${accentColor}26`;
+                    badge.style.color = accentColor;
+                    badge.style.border = `1px solid ${accentColor}55`;
+                    document.getElementById('content-badge-wrap').classList.remove('hidden');
+                }
+
+                const headline = document.getElementById('content-headline');
+                headline.textContent = c.headline || s.name;
+                headline.style.fontSize = `${Number(d.titleSize) || 44}px`;
+
+                const subheadline = document.getElementById('content-subheadline');
+                subheadline.textContent = c.subheadline || '';
+                subheadline.style.fontSize = `${Number(d.subtitleSize) || 17}px`;
+
+                // Beneficios
+                const benefits = Array.isArray(c.benefits) ? c.benefits.filter(Boolean) : [];
+                const benefitsUl = document.getElementById('content-benefits');
+                benefitsUl.innerHTML = benefits.map(b => `
+                    <li class="flex items-start gap-2.5" style="font-size:${Number(d.bodySize) || 14}px;">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5"
+                              style="background:${accentColor}; color:${btnTextColor};">✓</span>
+                        <span>${escapeHtml(b)}</span>
+                    </li>
+                `).join('');
+
+                // Tarjeta de formulario
+                const card = document.getElementById('form-card');
+                card.style.backgroundColor = cardBgColor;
+                card.style.color = cardTextColor;
+
+                const formTitle = document.getElementById('form-title');
+                formTitle.textContent = c.formTitle || 'Solicita información ahora';
+                formTitle.style.fontSize = `${Math.max(18, (Number(d.subtitleSize) || 17) + 6)}px`;
+
+                const formSub = document.getElementById('form-subtitle');
+                formSub.textContent = c.formSubtitle || 'Rellena el formulario y nos pondremos en contacto contigo.';
+                formSub.style.fontSize = `${Number(d.bodySize) || 14}px`;
+
+                // Renderizado dinámico de campos
+                const slot = document.getElementById('dynamic-fields-slot');
+                const bodySize = Number(d.bodySize) || 14;
+                slot.innerHTML = fields.map(f => this.renderFieldInput(f, bodySize, s.tenant_currency)).join('');
+
+                // Botón CTA
+                const submitBtn = document.getElementById('form-submit-btn');
+                submitBtn.textContent = c.ctaText || 'Enviar solicitud';
+                submitBtn.style.backgroundColor = accentColor;
+                submitBtn.style.color = btnTextColor;
+                submitBtn.style.fontSize = `${bodySize}px`;
+
+                // Icono de éxito y pie
+                const circle = document.getElementById('success-icon-circle');
+                circle.style.backgroundColor = `${accentColor}22`;
+                circle.style.color = accentColor;
+                document.getElementById('success-message').textContent = c.thankYouMessage || 'Hemos recibido tus datos correctamente. Un asesor se pondrá en contacto contigo en breve.';
+                document.getElementById('footer-text').textContent = c.footerText || `© ${new Date().getFullYear()} ${s.tenant_name} · Todos los derechos reservados.`;
+
+                document.getElementById('page-loader').classList.add('hidden');
+                document.getElementById('page-root').classList.remove('hidden');
+            },
+
+            renderFieldInput(f, bodySize, currency) {
+                const reqAttr = f.is_required ? 'required' : '';
+                const reqMark = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
+                const commonClass = 'w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-blue-500';
+                const labelHtml = `<label class="block font-bold mb-1" style="font-size:${Math.max(11, bodySize - 2)}px;">${escapeHtml(f.name)}${reqMark}</label>`;
+                const ph = escapeHtml(f.placeholder || '');
+
+                if (f.field_type === 'textarea') {
+                    return `<div>${labelHtml}<textarea name="${escapeHtml(f.field_key)}" rows="3" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;"></textarea></div>`;
+                }
+                if (f.field_type === 'select') {
+                    const opts = Array.isArray(f.options) ? f.options : [];
+                    return `<div>${labelHtml}<select name="${escapeHtml(f.field_key)}" ${reqAttr} class="${commonClass}" style="font-size:${bodySize}px;">
+                        <option value="">Selecciona una opción...</option>
+                        ${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
+                    </select></div>`;
+                }
+                if (f.field_type === 'currency') {
+                    return `<div>${labelHtml}<div class="relative"><span class="absolute left-3.5 top-2.5 font-bold text-slate-400" style="font-size:${bodySize}px;">${escapeHtml(currency)}</span><input type="number" step="any" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass} pl-14" style="font-size:${bodySize}px;"></div></div>`;
+                }
+                if (f.field_type === 'image') {
+                    return `<div>${labelHtml}<input type="file" accept="image/*" name="${escapeHtml(f.field_key)}" ${reqAttr} class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-700 p-2.5 text-xs"></div>`;
+                }
+
+                const htmlType = ({
+                    number: 'number',
+                    date: 'date',
+                    phone: 'tel',
+                    email: 'email'
+                })[f.field_type] || 'text';
+
+                return `<div>${labelHtml}<input type="${htmlType}" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;"></div>`;
+            },
+
+            async submitForm(e) {
+                e.preventDefault();
+                const errBox = document.getElementById('form-error-box');
+                const btn = document.getElementById('form-submit-btn');
+                errBox.classList.add('hidden');
+
+                const form = document.getElementById('dynamic-lead-form');
+                const formData = new FormData(form);
+
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('utm_source')) formData.append('_utm_source', params.get('utm_source'));
+                if (params.get('utm_medium')) formData.append('_utm_medium', params.get('utm_medium'));
+                if (params.get('utm_campaign')) formData.append('_utm_campaign', params.get('utm_campaign'));
+                if (params.get('fbclid')) formData.append('_fbclid', params.get('fbclid'));
+
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Enviando...';
+
+                try {
+                    const res = await fetch(`/api/sites/public/${encodeURIComponent(this.slug)}/submit`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        errBox.textContent = data.error || 'No se pudo enviar el formulario.';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+                    document.getElementById('form-container').classList.add('hidden');
+                    document.getElementById('form-success-box').classList.remove('hidden');
+                } catch (err) {
+                    errBox.textContent = 'Error de conexión. Inténtalo de nuevo.';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                }
+            }
+        };
+
+        window.onload = () => PublicLanding.init();
+    </script>
+</body>
+</html>

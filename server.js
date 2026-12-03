@@ -587,6 +587,7 @@ const webhookRoutes = require('./routes/webhooks');
 const stripeRoutes = require('./routes/stripe');
 const superadminRoutes = require('./routes/superadmin');
 const objectsRoutes = require('./routes/objects');
+const sitesRoutes = require('./routes/sites');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -594,8 +595,13 @@ app.use('/api/meta', metaRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/superadmin', superadminRoutes);
 app.use('/api/objects', objectsRoutes);
+app.use('/api/sites', sitesRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/p/:slug', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'p.html'));
+});
 
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));

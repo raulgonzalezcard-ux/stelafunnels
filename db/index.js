@@ -167,6 +167,15 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            ALTER TABLE leads
+            ADD COLUMN IF NOT EXISTS funnel_id TEXT,
+            ADD COLUMN IF NOT EXISTS currency TEXT DEFAULT 'EUR',
+            ADD COLUMN IF NOT EXISTS tags JSONB DEFAULT '[]'::jsonb,
+            ADD COLUMN IF NOT EXISTS custom_data JSONB DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS attribution JSONB DEFAULT '{}'::jsonb;
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS funnels (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -252,6 +261,35 @@ async function initDatabase() {
             );
         `);
 
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_sites (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                slug TEXT UNIQUE NOT NULL,
+                offer_purpose TEXT DEFAULT '',
+                status TEXT DEFAULT 'published',
+                design_config JSONB DEFAULT '{}'::jsonb,
+                content_config JSONB DEFAULT '{}'::jsonb,
+                form_fields JSONB DEFAULT '[]'::jsonb,
+                views_count INTEGER DEFAULT 0,
+                leads_count INTEGER DEFAULT 0,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS site_assets (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                filename TEXT,
+                mime_type TEXT NOT NULL,
+                file_data BYTEA NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
         await client.query(`CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON users(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
@@ -260,6 +298,9 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_objects_tenant_id ON crm_objects(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_object_fields_tenant_id ON crm_object_fields(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_object_fields_object_id ON crm_object_fields(object_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_tenant_id ON crm_sites(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_slug ON crm_sites(slug);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_site_assets_tenant_id ON site_assets(tenant_id);`);
 
         await ensureSuperadmin(client);
 
