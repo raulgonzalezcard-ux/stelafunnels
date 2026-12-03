@@ -221,11 +221,45 @@ async function initDatabase() {
             );
         `);
 
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS custom_objects (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                key TEXT NOT NULL,
+                name_singular TEXT NOT NULL,
+                name_plural TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                is_standard BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(tenant_id, key)
+            );
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS custom_fields (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                object_id TEXT NOT NULL REFERENCES custom_objects(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                field_key TEXT NOT NULL,
+                field_type TEXT NOT NULL,
+                folder TEXT DEFAULT 'General',
+                options JSONB DEFAULT '[]'::jsonb,
+                is_required BOOLEAN DEFAULT FALSE,
+                placeholder TEXT DEFAULT '',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(tenant_id, object_id, field_key)
+            );
+        `);
+
         await client.query(`CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON users(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_funnels_tenant_id ON funnels(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_meta_pages_tenant_id ON meta_pages(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_objects_tenant_id ON custom_objects(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_fields_tenant_id ON custom_fields(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_fields_object_id ON custom_fields(object_id);`);
 
         await ensureSuperadmin(client);
 

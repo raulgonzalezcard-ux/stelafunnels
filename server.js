@@ -586,12 +586,14 @@ const metaRoutes = require('./routes/meta');
 const webhookRoutes = require('./routes/webhooks');
 const stripeRoutes = require('./routes/stripe');
 const superadminRoutes = require('./routes/superadmin');
+const objectsRoutes = require('./routes/objects');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
 app.use('/api/meta', metaRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/superadmin', superadminRoutes);
+app.use('/api/objects', objectsRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
