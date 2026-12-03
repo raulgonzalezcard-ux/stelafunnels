@@ -105,7 +105,7 @@ app.post('/api/auth/register', async (req, res) => {
         const normalizedEmail = email.trim().toLowerCase();
         const existing = await client.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
         if (existing.rows.length > 0) {
-            return res.status(400).json({ success: false, error: 'El correo ya está registrado.' });
+            return res.status(400).json({ success: false, error: 'El correo ya está registrado. Inicia sesión.' });
         }
 
         await client.query('BEGIN');
@@ -184,7 +184,7 @@ app.post('/api/auth/login', async (req, res) => {
             return res.status(403).json({
                 success: false,
                 suspended: true,
-                error: 'Esta cuenta está pausada por falta de pago o renovación.'
+                error: 'Esta cuenta está pausada. Contacta con soporte.'
             });
         }
 
@@ -273,25 +273,34 @@ app.post('/api/funnels', requireAuth, async (req, res) => {
     }
 });
 
-app.get('/auth/facebook', requireAuth, (req, res) => {
+app.get('/auth/facebook', (req, res) => {
     const appId = process.env.FACEBOOK_APP_ID;
     if (!appId) return res.status(500).send('Falta FACEBOOK_APP_ID en las variables de entorno.');
 
     const redirectUri = `${getBaseUrl(req)}/auth/facebook/callback`;
-    const scopes = (process.env.META_OAUTH_SCOPES || [
+    const isLoggedClient = Boolean(
+        req.session &&
+        req.session.user &&
+        req.session.user.tenantId &&
+        req.session.user.role !== 'superadmin'
+    );
+
+    const baseScopes = [
+        'email',
+        'public_profile',
         'pages_show_list',
         'pages_read_engagement',
         'leads_retrieval',
         'pages_manage_metadata',
         'pages_manage_posts',
-        'ads_management',
-        'ads_read',
         'business_management'
-    ].join(','));
+    ];
+    const scopes = process.env.META_OAUTH_SCOPES || baseScopes.join(',');
 
     const state = signOAuthState({
-        tenantId: req.session.user.tenantId,
-        userId: req.session.user.id,
+        mode: isLoggedClient ? 'connect' : 'login',
+        tenantId: isLoggedClient ? req.session.user.tenantId : null,
+        userId: isLoggedClient ? req.session.user.id : null,
         ts: Date.now()
     });
 
@@ -309,12 +318,8 @@ app.get('/auth/facebook/callback', async (req, res) => {
     const { code, error, state } = req.query;
     if (error || !code) return res.redirect('/?error=meta_auth_failed');
 
-    const verifiedState = verifyOAuthState(state);
-    const tenantId = (req.session.user && req.session.user.tenantId) || (verifiedState && verifiedState.tenantId);
-
-    if (!tenantId) {
-        return res.redirect('/?error=unauthorized_state');
-    }
+    const verifiedState = verifyOAuthState(state) || {};
+    const client = await pool.connect();
 
     try {
         const appId = process.env.FACEBOOK_APP_ID;
@@ -342,19 +347,122 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const llData = await llResp.json();
         const finalToken = llData.access_token || data.access_token;
 
-        await pool.query(
-            `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
-             VALUES ($1, 'meta', $2, NOW())
-             ON CONFLICT (tenant_id, provider) DO UPDATE SET
-                access_token = EXCLUDED.access_token,
-                updated_at = NOW()`,
-            [tenantId, encryptToken(finalToken)]
+        // Modo 1: Cliente ya autenticado conectando su página de Meta
+        if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
+            await client.query(
+                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
+                 VALUES ($1, 'meta', $2, NOW())
+                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                    access_token = EXCLUDED.access_token,
+                    updated_at = NOW()`,
+                [verifiedState.tenantId, encryptToken(finalToken)]
+            );
+            return res.redirect('/?success=meta_connected');
+        }
+
+        // Modo 2: Inicio de sesión o registro directo con Facebook
+        const profileResp = await fetch(
+            `https://graph.facebook.com/${META_API_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(finalToken)}`
+        );
+        const fbProfile = await profileResp.json();
+        if (fbProfile.error || !fbProfile.id) {
+            console.error('Error perfil Meta:', fbProfile.error);
+            return res.redirect('/?error=meta_profile_failed');
+        }
+
+        const normalizedEmail = (
+            fbProfile.email || `fb_${fbProfile.id}@facebook.stelafunnels.local`
+        ).trim().toLowerCase();
+        const displayName = (fbProfile.name || 'Empresa Stelafunnels').trim();
+        const pictureUrl = fbProfile.picture?.data?.url || null;
+
+        const existing = await client.query(
+            `SELECT u.*, t.industry, t.currency, t.subscription_status
+             FROM users u JOIN tenants t ON t.id = u.tenant_id
+             WHERE u.email = $1`,
+            [normalizedEmail]
         );
 
-        res.redirect('/?success=meta_connected');
+        let sessionUser;
+        if (existing.rows.length > 0) {
+            const u = existing.rows[0];
+            if (u.role === 'superadmin') {
+                return res.redirect('/?error=invalid_client_role');
+            }
+            if (u.status === 'suspended' || u.subscription_status === 'suspended') {
+                return res.redirect('/?error=account_suspended');
+            }
+
+            await client.query(
+                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
+                 VALUES ($1, 'meta', $2, NOW())
+                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                    access_token = EXCLUDED.access_token,
+                    updated_at = NOW()`,
+                [u.tenant_id, encryptToken(finalToken)]
+            );
+
+            sessionUser = {
+                id: u.id,
+                tenantId: u.tenant_id,
+                name: u.name,
+                email: u.email,
+                picture: pictureUrl,
+                industry: u.industry,
+                currency: u.currency,
+                role: u.role,
+                status: u.status
+            };
+        } else {
+            await client.query('BEGIN');
+            const tenantId = 'ten_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+            const userId = 'usr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+            const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + tenantId.slice(-4);
+            const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+
+            await client.query(`INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)`, [tenantId, displayName, slug]);
+            await client.query(
+                `INSERT INTO users (id, tenant_id, name, email, password, role, status)
+                 VALUES ($1, $2, $3, $4, $5, 'admin', 'active')`,
+                [userId, tenantId, displayName, normalizedEmail, randomPass]
+            );
+            await client.query(
+                `INSERT INTO custom_values (tenant_id, key, label, value, folder) VALUES
+                 ($1, 'nombre_de_negocio', 'Nombre de Negocio', $2, 'Empresa'),
+                 ($1, 'correo_empresa', 'Correo Empresa', $3, 'Empresa')`,
+                [tenantId, displayName, normalizedEmail]
+            );
+            await client.query(
+                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
+                 VALUES ($1, 'meta', $2, NOW())
+                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                    access_token = EXCLUDED.access_token,
+                    updated_at = NOW()`,
+                [tenantId, encryptToken(finalToken)]
+            );
+            await client.query('COMMIT');
+
+            sessionUser = {
+                id: userId,
+                tenantId,
+                name: displayName,
+                email: normalizedEmail,
+                picture: pictureUrl,
+                industry: 'general',
+                currency: 'EUR',
+                role: 'admin',
+                status: 'active'
+            };
+        }
+
+        req.session.user = sessionUser;
+        req.session.save(() => res.redirect('/?success=facebook_connected'));
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Facebook:', err);
         res.redirect('/?error=meta_server_error');
+    } finally {
+        client.release();
     }
 });
 
@@ -412,6 +520,9 @@ app.get('/auth/google/callback', async (req, res) => {
         let sessionUser;
         if (existing.rows.length > 0) {
             const u = existing.rows[0];
+            if (u.role === 'superadmin') {
+                return res.redirect('/?error=invalid_client_role');
+            }
             if (u.status === 'suspended' || u.subscription_status === 'suspended') {
                 return res.redirect('/?error=account_suspended');
             }
@@ -439,6 +550,12 @@ app.get('/auth/google/callback', async (req, res) => {
                 `INSERT INTO users (id, tenant_id, name, email, password, role, status) VALUES ($1, $2, $3, $4, $5, 'admin', 'active')`,
                 [userId, tenantId, displayName, normalizedEmail, randomPass]
             );
+            await client.query(
+                `INSERT INTO custom_values (tenant_id, key, label, value, folder) VALUES
+                 ($1, 'nombre_de_negocio', 'Nombre de Negocio', $2, 'Empresa'),
+                 ($1, 'correo_empresa', 'Correo Empresa', $3, 'Empresa')`,
+                [tenantId, displayName, normalizedEmail]
+            );
             await client.query('COMMIT');
 
             sessionUser = {
@@ -457,7 +574,7 @@ app.get('/auth/google/callback', async (req, res) => {
         req.session.user = sessionUser;
         req.session.save(() => res.redirect('/?success=google_connected'));
     } catch (err) {
-        await client.query('ROLLBACK');
+        await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Google:', err);
         res.redirect('/?error=google_server_error');
     } finally {

@@ -42,40 +42,11 @@
         .node-line-last::after {
             display: none;
         }
-
-        .builder-element {
-            position: relative;
-            transition: all 0.15s ease-in-out;
-            cursor: pointer;
-        }
-        .builder-element:hover {
-            outline: 2px dashed #f97316 !important;
-            outline-offset: 2px;
-        }
-        .builder-element.active-selected {
-            outline: 2px solid #f97316 !important;
-            outline-offset: 2px;
-        }
-        .builder-element.active-selected::after {
-            content: attr(data-element-type);
-            position: absolute;
-            bottom: -22px;
-            right: 0;
-            background-color: #f97316;
-            color: #ffffff;
-            font-size: 10px;
-            font-weight: 800;
-            padding: 1px 6px;
-            border-radius: 3px;
-            text-transform: uppercase;
-            z-index: 50;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
     </style>
 </head>
 <body class="h-screen flex overflow-hidden text-slate-800 selection:bg-blue-500 selection:text-white">
 
-    <!-- VISTA PÚBLICA EXTERNA PARA META ADS (LANDING PAGE INDEPENDIENTE) -->
+    <!-- VISTA PÚBLICA EXTERNA PARA LANDING PAGE -->
     <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'); background-size: cover; background-position: center;">
         <div class="w-full max-w-xl flex justify-between items-center py-4">
             <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">Stelafunnels</div>
@@ -97,7 +68,7 @@
         <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Cargando StelaFunnels...</span>
     </div>
 
-    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN -->
+    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN (SOLO CLIENTES) -->
     <div id="view-login" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center hidden">
         <div class="w-full h-full grid grid-cols-1 md:grid-cols-2 bg-white">
             <div class="p-8 md:p-16 flex flex-col justify-between bg-white text-left overflow-y-auto custom-scrollbar">
@@ -106,11 +77,13 @@
                         <img src="img/imageInmueble2.png" alt="Stelafunnels Logo" class="h-10 object-contain" onerror="this.src='img/imageInmueble3.png'">
                     </div>
 
+                    <div id="oauth-status-banner" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+
                     <!-- MÓDULO 1: INICIO DE SESIÓN -->
                     <div id="auth-mode-login" class="space-y-5">
                         <div>
                             <h2 class="text-2xl font-black text-slate-900 tracking-tight">Inicie sesión</h2>
-                            <p class="text-xs text-slate-500 mt-1">Inicie sesión para acceder a su cuenta empresarial.</p>
+                            <p class="text-xs text-slate-500 mt-1">Accede a tu espacio de trabajo empresarial.</p>
                         </div>
 
                         <form onsubmit="App.handlePasswordLogin(event)" class="space-y-4">
@@ -120,8 +93,7 @@
                             </div>
                             <div>
                                 <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-xs font-bold text-slate-700">Password *</label>
-                                    <a href="#" class="text-[11px] text-slate-500 hover:text-blue-600">Restablecer contraseña</a>
+                                    <label class="block text-xs font-bold text-slate-700">Contraseña *</label>
                                 </div>
                                 <input type="password" id="auth-password" required placeholder="Introduzca su contraseña" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all placeholder-slate-400">
                             </div>
@@ -133,53 +105,19 @@
                             </button>
                         </form>
 
-                        <button onclick="App.switchAuthMode('otp')" type="button" class="w-full bg-white hover:bg-slate-50 text-red-600 border border-red-200 font-bold text-xs py-2.5 rounded-lg transition-all">
-                            Inicie sesión con un código de seguridad
-                        </button>
-
-                        <div class="text-center pt-2">
+                        <div class="text-center pt-1">
                             <p class="text-xs text-slate-500">
                                 ¿Es nuevo por aquí? 
-                                <button onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Registrarse</button>
+                                <button onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Crear cuenta</button>
                             </p>
                         </div>
                     </div>
 
-                    <!-- MÓDULO 2: OTP -->
-                    <div id="auth-mode-otp" class="hidden space-y-5">
-                        <div>
-                            <h2 class="text-2xl font-black text-slate-900 tracking-tight">Inicie sesión con código</h2>
-                            <p class="text-xs text-slate-500 mt-1">Introduzca su correo para recibir un código acceso.</p>
-                        </div>
-
-                        <form onsubmit="App.handleOtpRequest(event)" class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico *</label>
-                                <input type="email" id="otp-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
-                            </div>
-
-                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3 rounded-lg shadow-md transition-all">
-                                Generar código seguro
-                            </button>
-                        </form>
-
-                        <button onclick="App.switchAuthMode('login')" type="button" class="w-full bg-white hover:bg-slate-50 text-red-600 border border-red-200 font-bold text-xs py-2.5 rounded-lg transition-all">
-                            Inicie sesión con una contraseña
-                        </button>
-
-                        <div class="text-center pt-2">
-                            <p class="text-xs text-slate-500">
-                                ¿Es nuevo por aquí? 
-                                <button onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Registrarse</button>
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- MÓDULO 3: REGISTRO -->
+                    <!-- MÓDULO 2: REGISTRO -->
                     <div id="auth-mode-signup" class="hidden space-y-5">
                         <div>
-                            <h2 class="text-2xl font-black text-slate-900 tracking-tight">Registrarse</h2>
-                            <p class="text-xs text-slate-500 mt-1">Configure el acceso a su cuenta en unos segundos.</p>
+                            <h2 class="text-2xl font-black text-slate-900 tracking-tight">Crear cuenta</h2>
+                            <p class="text-xs text-slate-500 mt-1">Registra tu empresa y accede de inmediato al CRM.</p>
                         </div>
 
                         <form onsubmit="App.handleRegisterSubmit(event)" class="space-y-4">
@@ -192,18 +130,18 @@
                                 <input type="email" id="reg-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
-                                <input type="password" id="reg-password" required placeholder="Introduzca su contraseña" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña *</label>
+                                <input type="password" id="reg-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
                             </div>
 
                             <div id="reg-alert-box" class="hidden p-3 rounded-lg text-xs font-medium"></div>
 
                             <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3 rounded-lg shadow-md transition-all">
-                                Regístrese y active su cuenta
+                                Registrarme y entrar
                             </button>
                         </form>
 
-                        <div class="text-center pt-2">
+                        <div class="text-center pt-1">
                             <p class="text-xs text-slate-500">
                                 ¿Ya tiene una cuenta? 
                                 <button onclick="App.switchAuthMode('login')" class="text-blue-600 font-bold hover:underline">Inicie sesión</button>
@@ -213,7 +151,7 @@
 
                     <div class="relative flex py-2 items-center">
                         <div class="flex-grow border-t border-slate-200"></div>
-                        <span class="flex-shrink mx-4 text-[10px] text-slate-400 uppercase font-bold">O con red social</span>
+                        <span class="flex-shrink mx-4 text-[10px] text-slate-400 uppercase font-bold">O continuar con</span>
                         <div class="flex-grow border-t border-slate-200"></div>
                     </div>
 
@@ -222,13 +160,13 @@
                             <i data-lucide="chrome" class="w-4 h-4 text-red-500"></i> Google
                         </button>
                         <button onclick="window.location.href='/auth/facebook'" type="button" class="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs py-2.5 px-3 rounded-lg border border-blue-200 transition-all">
-                            <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Meta
+                            <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Facebook
                         </button>
                     </div>
                 </div>
 
                 <div class="max-w-md w-full mx-auto pt-8 flex justify-between items-center text-xs text-slate-400">
-                    <span>© Enterprise Sales CRM</span>
+                    <span>© Stelafunnels CRM</span>
                     <a href="mailto:soporte@stelafunnels.com" class="hover:underline">Soporte técnico</a>
                 </div>
             </div>
@@ -251,12 +189,11 @@
                     <p class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">CRM SALES</p>
                 </div>
             </div>
-            <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2 flex items-center justify-between cursor-pointer hover:bg-slate-800 transition-all">
+            <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2 flex items-center justify-between">
                 <div class="truncate">
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
                     <p id="sidebar-tenant-name" class="text-xs text-white font-medium truncate">Cuenta Activa</p>
                 </div>
-                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-500"></i>
             </div>
         </div>
         
@@ -271,7 +208,6 @@
             </button>
             <button onclick="App.navigate('conversations')" id="nav-conversations" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
                 <span class="flex items-center gap-3"><i data-lucide="message-square" class="w-4 h-4"></i> Conversaciones</span>
-                <span class="bg-rose-500 text-white text-[9px] px-1.5 py-0.2 rounded-full font-bold">2</span>
             </button>
             <button onclick="App.navigate('pipeline')" id="nav-pipeline" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
                 <i data-lucide="kanban-square" class="w-4 h-4"></i> Oportunidades (Opps)
@@ -284,9 +220,8 @@
             <button onclick="window.location.href='/video-publisher.html'" id="nav-video-publisher" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="video" class="w-4 h-4"></i> Video a Meta + Landing
             </button>
-            <button onclick="App.navigate('ads-manager')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
-                <span class="flex items-center gap-3"><i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios</span>
-                <span class="bg-blue-500/20 text-blue-400 text-[9px] px-1.5 py-0.2 rounded font-bold">21</span>
+            <button onclick="App.navigate('ads-manager')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios
             </button>
             <button onclick="App.navigate('funnels')" id="nav-funnels" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
                 <i data-lucide="layers" class="w-4 h-4"></i> Sitios
@@ -320,10 +255,6 @@
                 <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block">Tablero de Control</h2>
             </div>
             <div class="flex items-center gap-3">
-                <div class="relative hidden sm:block">
-                    <input type="text" placeholder="Buscar prospectos, tratos o workflows..." class="w-64 bg-slate-50 border border-slate-200 text-xs px-3 py-1.5 pl-9 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
-                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
-                </div>
                 <button onclick="App.openCreateModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Oportunidad
                 </button>
@@ -335,7 +266,7 @@
             <section id="view-launchpad" class="hidden space-y-6">
                 <div>
                     <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Launchpad Inicial</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Conecta tus canales esenciales para habilitar la publicación, el tráfico y la sincronización de leads.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Conecta tus canales esenciales para habilitar la publicación y la captura de leads.</p>
                 </div>
 
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm divide-y divide-slate-100 overflow-hidden">
@@ -343,8 +274,8 @@
                         <div class="flex items-start gap-4">
                             <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></div>
                             <div>
-                                <h4 class="text-xs font-bold text-slate-900">Google Business Profile</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso rápido y gestión de perfil.</p>
+                                <h4 class="text-xs font-bold text-slate-900">Google Account</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo.</p>
                             </div>
                         </div>
                         <button onclick="window.location.href='/auth/google'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
@@ -426,7 +357,7 @@
             <section id="view-conversations" class="hidden h-[calc(100vh-140px)] bg-white border border-slate-200 rounded-xl shadow-sm flex overflow-hidden">
                 <div class="w-80 border-r border-slate-200 flex flex-col bg-slate-50 shrink-0">
                     <div class="p-3 border-b border-slate-200 bg-white flex items-center gap-2">
-                        <input type="text" placeholder="Filtrar por nombre o canal..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
+                        <input type="text" placeholder="Filtrar por nombre..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
                     </div>
                     <div class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100" id="chat-list-dom"></div>
                 </div>
@@ -578,14 +509,6 @@
                     <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Origen de Tráfico</label><select id="form-lead-source" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"><option value="Facebook Ads">Facebook Ads</option><option value="Landing Page">Landing Page</option><option value="Google Ads">Google Ads</option><option value="WhatsApp Inbound">WhatsApp Inbound</option></select></div>
                 </div>
                 <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline Comercial</label><select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"></select></div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Estatus Comercial</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="border border-slate-200 p-2 rounded-lg text-center block cursor-pointer text-xs font-semibold has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500"><input type="radio" name="form-lead-status" value="Abierto" checked class="sr-only"> Abierto</label>
-                        <label class="border border-slate-200 p-2 rounded-lg text-center block cursor-pointer text-xs font-semibold has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500"><input type="radio" name="form-lead-status" value="Ganado" class="sr-only"> Ganado</label>
-                        <label class="border border-slate-200 p-2 rounded-lg text-center block cursor-pointer text-xs font-semibold has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500"><input type="radio" name="form-lead-status" value="Perdido" class="sr-only"> Perdido</label>
-                    </div>
-                </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-100"><button type="button" onclick="App.closeModal()" class="border px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors">Cancelar</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-md">Guardar Datos</button></div>
             </form>
         </div>
@@ -728,17 +651,24 @@
             chartInstance: null,
 
             switchAuthMode(mode) {
-                ['login', 'otp', 'signup'].forEach(m => {
+                ['login', 'signup'].forEach(m => {
                     const el = document.getElementById(`auth-mode-${m}`);
                     if (el) el.classList.toggle('hidden', m !== mode);
                 });
+            },
+
+            showAuthError(msg) {
+                const alertBox = document.getElementById('auth-alert-box');
+                if (!alertBox) return;
+                alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                alertBox.textContent = msg;
+                alertBox.classList.remove('hidden');
             },
 
             async handlePasswordLogin(e) {
                 e.preventDefault();
                 const email = document.getElementById('auth-email').value.trim();
                 const password = document.getElementById('auth-password').value;
-                const alertBox = document.getElementById('auth-alert-box');
 
                 try {
                     const res = await fetch('/api/auth/login', {
@@ -749,21 +679,18 @@
                     const data = await res.json();
                     if (data.success && data.user) {
                         if (data.user.role === 'superadmin') {
-                            window.location.href = '/superadmin.html';
+                            await fetch('/api/logout', { method: 'POST' });
+                            this.showAuthError('Esta cuenta no es de cliente. Inicia sesión con una cuenta de empresa.');
                             return;
                         }
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         this.navigate('launchpad');
                     } else {
-                        alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
-                        alertBox.textContent = data.error || 'Credenciales inválidas.';
-                        alertBox.classList.remove('hidden');
+                        this.showAuthError(data.error || 'Credenciales inválidas.');
                     }
                 } catch (err) {
-                    alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
-                    alertBox.textContent = 'Error de conexión al iniciar sesión.';
-                    alertBox.classList.remove('hidden');
+                    this.showAuthError('Error de conexión al iniciar sesión.');
                 }
             },
 
@@ -797,11 +724,6 @@
                 }
             },
 
-            handleOtpRequest(e) {
-                e.preventDefault();
-                alert('Código de seguridad enviado a tu correo.');
-            },
-
             async init() {
                 Store.init();
                 this.populateStageSelectors();
@@ -813,6 +735,29 @@
                     }
                 };
 
+                const urlParams = new URLSearchParams(window.location.search);
+                const oauthError = urlParams.get('error');
+                const oauthSuccess = urlParams.get('success');
+                const banner = document.getElementById('oauth-status-banner');
+
+                if (banner && oauthError) {
+                    const errorMessages = {
+                        account_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
+                        google_auth_failed: 'No se pudo completar el acceso con Google.',
+                        google_token_failed: 'Error validando token de Google.',
+                        meta_auth_failed: 'No se pudo completar el acceso con Facebook/Meta.',
+                        meta_token_failed: 'Error validando acceso con Facebook/Meta.',
+                        invalid_client_role: 'Usa una cuenta de cliente para ingresar aquí.'
+                    };
+                    banner.className = 'p-3 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    banner.textContent = errorMessages[oauthError] || 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+                    banner.classList.remove('hidden');
+                }
+
+                if (oauthError || oauthSuccess) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+
                 if (window.location.hash === '#public-funnel') {
                     hideLoader();
                     this.openPublicFunnel();
@@ -823,20 +768,10 @@
                     const res = await fetch('/api/user-session');
                     const data = await res.json();
                     
-                    if (data.loggedIn && data.user) {
-                        if (data.user.role === 'superadmin') {
-                            window.location.href = '/superadmin.html';
-                            return;
-                        }
+                    if (data.loggedIn && data.user && data.user.role !== 'superadmin') {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
-                        
-                        const pathSegments = window.location.pathname.split('/').filter(Boolean);
-                        const lastSegment = pathSegments[pathSegments.length - 1];
-                        const validViews = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels'];
-                        
-                        const activeView = validViews.includes(lastSegment) ? lastSegment : 'launchpad';
-                        this.navigate(activeView);
+                        this.navigate('launchpad');
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
                     }
@@ -977,7 +912,7 @@
                 try {
                     const res = await fetch('/api/meta/leads');
                     const data = await res.json();
-                    if (data.success && Array.isArray(data.leads) && data.leads.length > 0) {
+                    if (data.success && Array.isArray(data.leads)) {
                         Store.leads = data.leads.map(item => ({
                             ...item,
                             value: Number(item.value) || 0,
