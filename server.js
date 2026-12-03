@@ -285,36 +285,44 @@ app.get('/auth/facebook', (req, res) => {
         req.session.user.role !== 'superadmin'
     );
 
-    const baseScopes = [
-        'email',
-        'public_profile',
-        'pages_show_list',
-        'pages_read_engagement',
-        'leads_retrieval',
-        'pages_manage_metadata',
-        'pages_manage_posts',
-        'ads_management',
-        'ads_read',
-        'business_management'
-    ];
-    
-    const scopes = process.env.META_OAUTH_SCOPES || baseScopes.join(',');
+    const referer = req.get('referer') || '';
+    const returnTo = referer.includes('/ads-launcher.html') ? '/ads-launcher.html' : '/';
 
     const state = signOAuthState({
         mode: isLoggedClient ? 'connect' : 'login',
         tenantId: isLoggedClient ? req.session.user.tenantId : null,
         userId: isLoggedClient ? req.session.user.id : null,
+        returnTo,
         ts: Date.now()
     });
 
-    res.redirect(
-        `https://www.facebook.com/${META_API_VERSION}/dialog/oauth` +
-        `?client_id=${appId}` +
-        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-        `&scope=${encodeURIComponent(scopes)}` +
-        `&state=${encodeURIComponent(state)}` +
-        `&response_type=code`
-    );
+    const configId = process.env.META_CONFIG_ID || '1106994318746806';
+
+    const params = new URLSearchParams({
+        client_id: appId,
+        redirect_uri: redirectUri,
+        state,
+        response_type: 'code'
+    });
+
+    if (configId) {
+        params.set('config_id', configId);
+        params.set('override_default_response_type', 'true');
+    } else {
+        const baseScopes = [
+            'pages_show_list',
+            'pages_read_engagement',
+            'leads_retrieval',
+            'pages_manage_metadata',
+            'pages_manage_posts',
+            'ads_management',
+            'ads_read',
+            'business_management'
+        ];
+        params.set('scope', process.env.META_OAUTH_SCOPES || baseScopes.join(','));
+    }
+
+    res.redirect(`https://www.facebook.com/${META_API_VERSION}/dialog/oauth?${params.toString()}`);
 });
 
 app.get('/auth/facebook/callback', async (req, res) => {
@@ -350,7 +358,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const llData = await llResp.json();
         const finalToken = llData.access_token || data.access_token;
 
-        // Modo 1: Cliente ya autenticado conectando su página de Meta
+        // Modo 1: Cliente ya autenticado conectando su página y cuenta publicitaria de Meta
         if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
             await client.query(
                 `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
@@ -360,7 +368,8 @@ app.get('/auth/facebook/callback', async (req, res) => {
                     updated_at = NOW()`,
                 [verifiedState.tenantId, encryptToken(finalToken)]
             );
-            return res.redirect('/?success=meta_connected');
+            const dest = verifiedState.returnTo === '/ads-launcher.html' ? '/ads-launcher.html' : '/';
+            return res.redirect(`${dest}?success=meta_connected`);
         }
 
         // Modo 2: Inicio de sesión o registro directo con Facebook
