@@ -18,6 +18,13 @@
             .lp-fields-grid { grid-template-columns: 1fr !important; }
             .lp-fields-grid > div { grid-column: span 1 / span 1 !important; }
         }
+        .slide-enter {
+            animation: slideFade 0.22s ease-out;
+        }
+        @keyframes slideFade {
+            from { opacity: 0; transform: translateX(12px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between bg-slate-950 text-white">
@@ -38,14 +45,22 @@
         <div id="page-bg-overlay" class="fixed inset-0 pointer-events-none"></div>
 
         <!-- CABECERA -->
-        <header class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between gap-3">
+        <header id="page-header" class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-3">
             <div id="brand-logo-wrap" class="flex items-center gap-3"></div>
             <a id="header-phone-btn" href="#" class="hidden px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-extrabold shadow-lg transition-all whitespace-nowrap"></a>
         </header>
 
         <!-- CONTENIDO PRINCIPAL -->
-        <main class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-6 my-auto">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
+        <main class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-6 my-auto">
+
+            <!-- MODO 1: BOTONES (ESTILO LINKTREE) -->
+            <div id="buttons-mode-section" class="hidden max-w-md mx-auto space-y-4">
+                <div id="buttons-stack-slot" class="space-y-3"></div>
+                <div id="buttons-contact-slot" class="text-center pt-4 space-y-1"></div>
+            </div>
+
+            <!-- MODO 2: HERO + FORMULARIO O FORMULARIO ABIERTO DESDE BOTÓN -->
+            <div id="hero-form-section" class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
 
                 <!-- COLUMNA HERO -->
                 <div id="hero-column" class="lg:col-span-6 space-y-3 sm:space-y-5 text-center lg:text-left">
@@ -63,16 +78,47 @@
                 <div id="form-column" class="lg:col-span-6 w-full">
                     <div id="form-card" class="rounded-3xl p-5 sm:p-8 shadow-2xl border border-black/5">
                         <div id="form-container">
+                            <button type="button" id="btn-back-to-buttons" onclick="PublicLanding.closeFormModal()"
+                                class="hidden text-xs font-bold opacity-70 hover:opacity-100 mb-3">
+                                ← Volver a opciones
+                            </button>
+
+                            <div id="carousel-progress-wrap" class="hidden mb-4 space-y-1.5">
+                                <div class="flex items-center justify-between text-[11px] font-bold opacity-75">
+                                    <span id="carousel-step-label">Paso 1 de 1</span>
+                                    <span id="carousel-step-pct">100%</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                    <div id="carousel-progress-bar" class="h-full transition-all duration-300"></div>
+                                </div>
+                            </div>
+
                             <div class="mb-4 text-center lg:text-left">
                                 <h2 id="form-title" class="font-extrabold tracking-tight"></h2>
                                 <p id="form-subtitle" class="opacity-75 mt-0.5"></p>
                             </div>
 
-                            <form id="dynamic-lead-form" onsubmit="PublicLanding.submitForm(event)" class="space-y-3.5">
+                            <form id="dynamic-lead-form" novalidate onsubmit="PublicLanding.submitForm(event)" class="space-y-4">
                                 <div id="dynamic-fields-slot" class="lp-fields-grid grid grid-cols-2 gap-3"></div>
 
                                 <div id="form-error-box" class="hidden p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"></div>
 
+                                <!-- CONTROLES CARRUSEL -->
+                                <div id="carousel-nav-controls" class="hidden flex items-center gap-2.5 pt-1">
+                                    <button type="button" id="btn-step-prev" onclick="PublicLanding.prevStep()"
+                                        class="hidden w-1/3 py-3.5 px-4 rounded-xl font-bold border border-slate-300 text-slate-700 transition-all hover:bg-slate-50">
+                                        ← Atrás
+                                    </button>
+                                    <button type="button" id="btn-step-next" onclick="PublicLanding.nextStep()"
+                                        class="flex-1 py-3.5 px-5 rounded-xl font-extrabold shadow-lg transition-all hover:opacity-95">
+                                        Siguiente →
+                                    </button>
+                                    <button type="submit" id="btn-step-submit"
+                                        class="hidden flex-1 py-3.5 px-5 rounded-xl font-extrabold shadow-lg transition-all hover:opacity-95">
+                                    </button>
+                                </div>
+
+                                <!-- BOTÓN CLÁSICO -->
                                 <button type="submit" id="form-submit-btn"
                                     class="w-full py-3.5 px-5 rounded-xl font-extrabold shadow-lg transition-all hover:opacity-95">
                                 </button>
@@ -83,6 +129,10 @@
                             <div id="success-icon-circle" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl font-black">✓</div>
                             <h3 id="success-title" class="text-2xl font-extrabold">¡Solicitud recibida!</h3>
                             <p id="success-message" class="text-sm opacity-80 leading-relaxed"></p>
+                            <button type="button" id="btn-success-back" onclick="PublicLanding.closeFormModal()"
+                                class="hidden mt-2 px-5 py-2.5 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50">
+                                Volver al inicio
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -91,12 +141,19 @@
         </main>
 
         <!-- PIE DE PÁGINA -->
-        <footer class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 text-center text-[11px] opacity-70">
+        <footer class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 text-center space-y-1.5 text-[11px] opacity-85">
             <p id="footer-text"></p>
+            <div id="footer-privacy-wrap" class="hidden">
+                <a id="footer-privacy-link" href="#" target="_blank" rel="noopener noreferrer" class="underline font-semibold hover:opacity-100"></a>
+            </div>
+            <p id="footer-disclaimer" class="hidden text-[10px] opacity-60 max-w-2xl mx-auto leading-relaxed pt-1"></p>
         </footer>
     </div>
 
     <script>
+        const DEFAULT_PRIVACY_URL = 'https://s3.privyr.com/privacy/privacy-policy.html?d=eyJlbWFpbCI6InZpY3RvcmN1ZXN0b0B4dHVjYXNhLmNvbSIsImNvbXBhbnkiOiJ4dHVjYXNhIHNvbHVjaW9uZXMgaW5tb2JpbGlhcmlhcyBTLkwiLCJnZW5fYXQiOiIyMDI1LTEwLTAyVDExOjM4OjI2LjYwNFoifQ==';
+        const DEFAULT_FOOTER_TEXT = 'Hecho por Stelafunnels · {{year}} · {{empresa}} | Todos los derechos reservados';
+
         const GOOGLE_FONTS = {
             'Plus Jakarta Sans': 'Plus+Jakarta+Sans:wght@400;500;600;700;800',
             'Inter': 'Inter:wght@400;500;600;700;800',
@@ -115,9 +172,19 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function formatFooterTemplate(template, companyName) {
+            const year = String(new Date().getFullYear());
+            return String(template || DEFAULT_FOOTER_TEXT)
+                .replace(/\{\{\s*year\s*\}\}/gi, year)
+                .replace(/\{\{\s*empresa\s*\}\}/gi, companyName || 'Stelafunnels');
+        }
+
         const PublicLanding = {
             slug: '',
             site: null,
+            isCarousel: false,
+            currentStep: 0,
+            selectedButtonTitle: '',
 
             async init() {
                 const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -155,7 +222,11 @@
                 const c = s.content_config || {};
                 const fields = Array.isArray(s.form_fields) ? s.form_fields : [];
 
-                document.title = c.headline ? `${c.headline} | ${s.tenant_name}` : s.name;
+                const layoutMode = d.layoutMode || 'hero_form';
+                this.isCarousel = d.formStyle === 'carousel' && fields.length > 1;
+                this.currentStep = 0;
+
+                document.title = c.headline ? `${c.headline} | ${s.tenant_name}` : `${s.name} | ${s.tenant_name}`;
 
                 // Tipografía
                 const fontFamily = d.fontFamily || 'Plus Jakarta Sans';
@@ -164,30 +235,24 @@
                 }
                 document.body.style.fontFamily = `'${fontFamily}', sans-serif`;
 
-                // Variables CSS de tamaño de fuente (se adaptan automáticamente en móvil)
                 document.documentElement.style.setProperty('--lp-title-size', `${Number(d.titleSize) || 42}px`);
                 document.documentElement.style.setProperty('--lp-sub-size', `${Number(d.subtitleSize) || 16}px`);
 
-                // Orden en móviles (Formulario primero si está activado)
-                if (d.mobileFormFirst) {
-                    document.getElementById('form-column').classList.add('order-1', 'lg:order-2');
-                    document.getElementById('hero-column').classList.add('order-2', 'lg:order-1');
-                }
-
-                // Fondo personalizado
+                // Fondo adaptable
                 const root = document.getElementById('page-root');
                 const overlay = document.getElementById('page-bg-overlay');
                 const bgType = d.bgType || 'gradient';
                 const bgColor = d.bgColor || '#0f172a';
                 const bgColor2 = d.bgColor2 || '#1e3a5f';
                 const bgImage = d.bgImageUrl || '';
+                const bgPosition = d.bgPosition || 'center center';
                 const overlayOpacity = typeof d.bgOverlayOpacity === 'number' ? d.bgOverlayOpacity : 0.65;
 
                 if (bgType === 'image' && bgImage) {
                     root.style.backgroundImage = `url('${bgImage}')`;
                     root.style.backgroundSize = 'cover';
-                    root.style.backgroundPosition = 'center';
-                    root.style.backgroundAttachment = 'fixed';
+                    root.style.backgroundRepeat = 'no-repeat';
+                    root.style.backgroundPosition = bgPosition;
                     overlay.style.backgroundColor = `rgba(0, 0, 0, ${overlayOpacity})`;
                 } else if (bgType === 'solid') {
                     root.style.background = bgColor;
@@ -208,46 +273,89 @@
 
                 // Logo
                 const logoWrap = document.getElementById('brand-logo-wrap');
-                const logoWidth = Number(d.logoWidth) || 150;
+                const logoWidth = Number(d.logoWidth) || 160;
                 if (d.logoUrl) {
-                    logoWrap.innerHTML = `<img src="${escapeHtml(d.logoUrl)}" alt="${escapeHtml(s.tenant_name)}" class="max-h-11 sm:max-h-16 object-contain" style="max-width:${logoWidth}px;">`;
+                    logoWrap.innerHTML = `<img src="${escapeHtml(d.logoUrl)}" alt="${escapeHtml(s.tenant_name)}" class="max-h-12 sm:max-h-16 object-contain" style="max-width:${logoWidth}px;">`;
                 } else {
-                    logoWrap.innerHTML = `<span class="text-lg sm:text-xl font-black tracking-tight" style="color:${heroTextColor}">${escapeHtml(s.tenant_name)}</span>`;
+                    logoWrap.innerHTML = `<span class="text-xl sm:text-2xl font-black tracking-tight" style="color:${heroTextColor}">${escapeHtml(s.tenant_name)}</span>`;
                 }
 
-                // Teléfono cabecera
-                const phoneBtn = document.getElementById('header-phone-btn');
-                if (c.headerPhone) {
-                    phoneBtn.textContent = `Llámanos: ${c.headerPhone}`;
-                    phoneBtn.href = `tel:${c.headerPhone.replace(/\s+/g, '')}`;
-                    phoneBtn.style.backgroundColor = cardBgColor;
-                    phoneBtn.style.color = cardTextColor;
-                    phoneBtn.classList.remove('hidden');
+                // Modo Botones vs Modo Clásico
+                if (layoutMode === 'buttons_modal') {
+                    document.getElementById('page-header').classList.remove('justify-between');
+                    document.getElementById('page-header').classList.add('justify-center');
+                    document.getElementById('buttons-mode-section').classList.remove('hidden');
+                    document.getElementById('hero-form-section').classList.add('hidden');
+                    document.getElementById('hero-column').classList.add('hidden');
+                    document.getElementById('form-column').classList.remove('lg:col-span-6');
+                    document.getElementById('form-column').classList.add('lg:col-span-12', 'max-w-md', 'mx-auto');
+                    document.getElementById('btn-back-to-buttons').classList.remove('hidden');
+                    document.getElementById('btn-success-back').classList.remove('hidden');
+
+                    const buttons = Array.isArray(c.buttons) ? c.buttons : [];
+                    document.getElementById('buttons-stack-slot').innerHTML = buttons.map((b, idx) => {
+                        if (b.action === 'url' && b.url) {
+                            return `<a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer"
+                                class="block w-full py-4 px-5 rounded-xl shadow-lg text-center transition-all hover:scale-[1.01]"
+                                style="background:${cardBgColor}; color:${cardTextColor};">
+                                <span class="block font-extrabold" style="font-size:${bodySize + 1}px;">${escapeHtml(b.title)}</span>
+                                ${b.subtitle ? `<span class="block text-xs opacity-70 mt-0.5">${escapeHtml(b.subtitle)}</span>` : ''}
+                            </a>`;
+                        }
+                        return `<button type="button" onclick="PublicLanding.openFormModal(${idx})"
+                            class="w-full py-4 px-5 rounded-xl shadow-lg text-center transition-all hover:scale-[1.01]"
+                            style="background:${cardBgColor}; color:${cardTextColor};">
+                            <span class="block font-extrabold" style="font-size:${bodySize + 1}px;">${escapeHtml(b.title)}</span>
+                            ${b.subtitle ? `<span class="block text-xs opacity-70 mt-0.5">${escapeHtml(b.subtitle)}</span>` : ''}
+                        </button>`;
+                    }).join('');
+
+                    const contactLines = [
+                        c.headerPhone ? `<p>📞 ${escapeHtml(c.headerPhone)}</p>` : '',
+                        c.contactEmail ? `<p>✉️ ${escapeHtml(c.contactEmail)}</p>` : '',
+                        c.address ? `<p>📍 ${escapeHtml(c.address)}</p>` : ''
+                    ].filter(Boolean).join('');
+
+                    document.getElementById('buttons-contact-slot').innerHTML = `
+                        <p class="font-extrabold text-sm">${escapeHtml(s.tenant_name)}</p>
+                        <div class="text-xs opacity-85 space-y-0.5">${contactLines}</div>
+                    `;
+                } else {
+                    if (d.mobileFormFirst) {
+                        document.getElementById('form-column').classList.add('order-1', 'lg:order-2');
+                        document.getElementById('hero-column').classList.add('order-2', 'lg:order-1');
+                    }
+
+                    const phoneBtn = document.getElementById('header-phone-btn');
+                    if (c.headerPhone) {
+                        phoneBtn.textContent = `Llámanos: ${c.headerPhone}`;
+                        phoneBtn.href = `tel:${c.headerPhone.replace(/\s+/g, '')}`;
+                        phoneBtn.style.backgroundColor = cardBgColor;
+                        phoneBtn.style.color = cardTextColor;
+                        phoneBtn.classList.remove('hidden');
+                    }
+
+                    if (c.badge) {
+                        const badge = document.getElementById('content-badge');
+                        badge.textContent = c.badge;
+                        badge.style.backgroundColor = `${accentColor}26`;
+                        badge.style.color = accentColor;
+                        badge.style.border = `1px solid ${accentColor}55`;
+                        document.getElementById('content-badge-wrap').classList.remove('hidden');
+                    }
+
+                    document.getElementById('content-headline').textContent = c.headline || s.name;
+                    document.getElementById('content-subheadline').textContent = c.subheadline || '';
+
+                    const benefits = Array.isArray(c.benefits) ? c.benefits.filter(Boolean) : [];
+                    document.getElementById('content-benefits').innerHTML = benefits.map(b => `
+                        <li class="flex items-start gap-2" style="font-size:${bodySize}px;">
+                            <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5"
+                                  style="background:${accentColor}; color:${btnTextColor};">✓</span>
+                            <span>${escapeHtml(b)}</span>
+                        </li>
+                    `).join('');
                 }
-
-                // Badge, Título y Subtítulo
-                if (c.badge) {
-                    const badge = document.getElementById('content-badge');
-                    badge.textContent = c.badge;
-                    badge.style.backgroundColor = `${accentColor}26`;
-                    badge.style.color = accentColor;
-                    badge.style.border = `1px solid ${accentColor}55`;
-                    document.getElementById('content-badge-wrap').classList.remove('hidden');
-                }
-
-                document.getElementById('content-headline').textContent = c.headline || s.name;
-                document.getElementById('content-subheadline').textContent = c.subheadline || '';
-
-                // Beneficios
-                const benefits = Array.isArray(c.benefits) ? c.benefits.filter(Boolean) : [];
-                const benefitsUl = document.getElementById('content-benefits');
-                benefitsUl.innerHTML = benefits.map(b => `
-                    <li class="flex items-start gap-2" style="font-size:${bodySize}px;">
-                        <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5"
-                              style="background:${accentColor}; color:${btnTextColor};">✓</span>
-                        <span>${escapeHtml(b)}</span>
-                    </li>
-                `).join('');
 
                 // Tarjeta de formulario
                 const card = document.getElementById('form-card');
@@ -262,72 +370,204 @@
                 formSub.textContent = c.formSubtitle || 'Rellena el formulario y nos pondremos en contacto contigo.';
                 formSub.style.fontSize = `${Math.max(12, bodySize - 1)}px`;
 
-                // Renderizado dinámico de campos (2 columnas compactas en campos cortos)
+                // Renderizar campos
                 const slot = document.getElementById('dynamic-fields-slot');
-                slot.innerHTML = fields.map((f, idx) => this.renderFieldInput(f, idx, fields.length, bodySize, s.tenant_currency)).join('');
+                if (this.isCarousel) {
+                    slot.className = 'space-y-3';
+                    slot.innerHTML = fields.map((f, idx) => this.renderFieldInput(f, idx, fields.length, bodySize, s.tenant_currency, true)).join('');
 
-                // Botón CTA
-                const submitBtn = document.getElementById('form-submit-btn');
-                submitBtn.textContent = c.ctaText || 'Enviar solicitud';
-                submitBtn.style.backgroundColor = accentColor;
-                submitBtn.style.color = btnTextColor;
-                submitBtn.style.fontSize = `${bodySize}px`;
+                    document.getElementById('carousel-progress-wrap').classList.remove('hidden');
+                    document.getElementById('carousel-progress-bar').style.backgroundColor = accentColor;
+                    document.getElementById('carousel-nav-controls').classList.remove('hidden');
+                    document.getElementById('form-submit-btn').classList.add('hidden');
 
-                // Éxito y pie
+                    const nextBtn = document.getElementById('btn-step-next');
+                    nextBtn.style.backgroundColor = accentColor;
+                    nextBtn.style.color = btnTextColor;
+                    nextBtn.style.fontSize = `${bodySize}px`;
+
+                    const stepSubmit = document.getElementById('btn-step-submit');
+                    stepSubmit.textContent = c.ctaText || 'Enviar solicitud';
+                    stepSubmit.style.backgroundColor = accentColor;
+                    stepSubmit.style.color = btnTextColor;
+                    stepSubmit.style.fontSize = `${bodySize}px`;
+
+                    this.updateCarouselView();
+                } else {
+                    slot.className = 'lp-fields-grid grid grid-cols-2 gap-3';
+                    slot.innerHTML = fields.map((f, idx) => this.renderFieldInput(f, idx, fields.length, bodySize, s.tenant_currency, false)).join('');
+
+                    const submitBtn = document.getElementById('form-submit-btn');
+                    submitBtn.textContent = c.ctaText || 'Enviar solicitud';
+                    submitBtn.style.backgroundColor = accentColor;
+                    submitBtn.style.color = btnTextColor;
+                    submitBtn.style.fontSize = `${bodySize}px`;
+                }
+
+                // Éxito
                 const circle = document.getElementById('success-icon-circle');
                 circle.style.backgroundColor = `${accentColor}22`;
                 circle.style.color = accentColor;
                 document.getElementById('success-message').textContent = c.thankYouMessage || 'Hemos recibido tus datos correctamente. Un asesor se pondrá en contacto contigo en breve.';
-                document.getElementById('footer-text').textContent = c.footerText || `© ${new Date().getFullYear()} ${s.tenant_name} · Todos los derechos reservados.`;
+
+                // Pie de página editable + Política de Privacidad + Aviso legal
+                document.getElementById('footer-text').textContent = formatFooterTemplate(c.footerText, s.tenant_name);
+
+                const privacyUrl = c.privacyUrl || DEFAULT_PRIVACY_URL;
+                const privacyLabel = c.privacyLabel || 'Política de Privacidad';
+                if (privacyUrl) {
+                    const pLink = document.getElementById('footer-privacy-link');
+                    pLink.href = privacyUrl;
+                    pLink.textContent = privacyLabel;
+                    document.getElementById('footer-privacy-wrap').classList.remove('hidden');
+                }
+                if (c.disclaimerText) {
+                    const discEl = document.getElementById('footer-disclaimer');
+                    discEl.textContent = c.disclaimerText;
+                    discEl.classList.remove('hidden');
+                }
 
                 document.getElementById('page-loader').classList.add('hidden');
                 document.getElementById('page-root').classList.remove('hidden');
             },
 
-            renderFieldInput(f, index, total, bodySize, currency) {
-                const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (index === total - 1 && total % 2 === 1);
-                const spanClass = isWide ? 'col-span-2' : 'col-span-1';
+            openFormModal(buttonIdx) {
+                const buttons = this.site?.content_config?.buttons || [];
+                const btnObj = buttons[buttonIdx];
+                this.selectedButtonTitle = btnObj ? btnObj.title : '';
+                if (btnObj && btnObj.title) {
+                    document.getElementById('form-title').textContent = btnObj.title;
+                }
+                this.currentStep = 0;
+                document.getElementById('form-success-box').classList.add('hidden');
+                document.getElementById('form-container').classList.remove('hidden');
+                document.getElementById('buttons-mode-section').classList.add('hidden');
+                document.getElementById('hero-form-section').classList.remove('hidden');
+                if (this.isCarousel) this.updateCarouselView();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            closeFormModal() {
+                document.getElementById('hero-form-section').classList.add('hidden');
+                document.getElementById('buttons-mode-section').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            renderFieldInput(f, index, total, bodySize, currency, carouselMode) {
+                const isWide = carouselMode || ['textarea', 'image', 'select'].includes(f.field_type) || (index === total - 1 && total % 2 === 1);
+                const spanClass = carouselMode ? 'carousel-slide' : (isWide ? 'col-span-2' : 'col-span-1');
                 const reqAttr = f.is_required ? 'required' : '';
                 const reqMark = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
-                const commonClass = 'w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500';
-                const labelHtml = `<label class="block font-bold mb-1 truncate" style="font-size:${Math.max(11, bodySize - 2)}px;">${escapeHtml(f.name)}${reqMark}</label>`;
+                const commonClass = 'w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-3 outline-none focus:ring-2 focus:ring-blue-500';
+                const labelSize = carouselMode ? bodySize : Math.max(11, bodySize - 2);
+                const labelHtml = `<label class="block font-bold mb-1.5" style="font-size:${labelSize}px;">${escapeHtml(f.name)}${reqMark}</label>`;
                 const ph = escapeHtml(f.placeholder || '');
 
+                let control = '';
                 if (f.field_type === 'textarea') {
-                    return `<div class="${spanClass}">${labelHtml}<textarea name="${escapeHtml(f.field_key)}" rows="2" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;"></textarea></div>`;
-                }
-                if (f.field_type === 'select') {
+                    control = `<textarea name="${escapeHtml(f.field_key)}" rows="3" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;"></textarea>`;
+                } else if (f.field_type === 'select') {
                     const opts = Array.isArray(f.options) ? f.options : [];
-                    return `<div class="${spanClass}">${labelHtml}<select name="${escapeHtml(f.field_key)}" ${reqAttr} class="${commonClass}" style="font-size:${bodySize}px;">
+                    control = `<select name="${escapeHtml(f.field_key)}" ${reqAttr} class="${commonClass}" style="font-size:${bodySize}px;">
                         <option value="">Selecciona una opción...</option>
                         ${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
-                    </select></div>`;
-                }
-                if (f.field_type === 'currency') {
-                    return `<div class="${spanClass}">${labelHtml}<div class="relative"><span class="absolute left-3 top-2.5 font-bold text-slate-400 text-xs">${escapeHtml(currency)}</span><input type="number" step="any" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass} pl-11" style="font-size:${bodySize}px;"></div></div>`;
-                }
-                if (f.field_type === 'image') {
-                    return `<div class="${spanClass}">${labelHtml}<input type="file" accept="image/*" name="${escapeHtml(f.field_key)}" ${reqAttr} class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-700 p-2 text-xs"></div>`;
+                    </select>`;
+                } else if (f.field_type === 'currency') {
+                    control = `<div class="relative"><span class="absolute left-3.5 top-3 font-bold text-slate-400 text-xs">${escapeHtml(currency)}</span><input type="number" step="any" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass} pl-12" style="font-size:${bodySize}px;"></div>`;
+                } else if (f.field_type === 'image') {
+                    control = `<input type="file" accept="image/*" name="${escapeHtml(f.field_key)}" ${reqAttr} class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-700 p-2.5 text-xs">`;
+                } else {
+                    const htmlType = ({ number: 'number', date: 'date', phone: 'tel', email: 'email' })[f.field_type] || 'text';
+                    control = `<input type="${htmlType}" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;">`;
                 }
 
-                const htmlType = ({
-                    number: 'number',
-                    date: 'date',
-                    phone: 'tel',
-                    email: 'email'
-                })[f.field_type] || 'text';
+                return `<div class="${spanClass}" data-step-index="${index}">${labelHtml}${control}</div>`;
+            },
 
-                return `<div class="${spanClass}">${labelHtml}<input type="${htmlType}" name="${escapeHtml(f.field_key)}" ${reqAttr} placeholder="${ph}" class="${commonClass}" style="font-size:${bodySize}px;"></div>`;
+            updateCarouselView() {
+                const slides = document.querySelectorAll('#dynamic-fields-slot .carousel-slide');
+                const total = slides.length;
+                if (!total) return;
+
+                slides.forEach((slide, idx) => {
+                    const active = idx === this.currentStep;
+                    slide.classList.toggle('hidden', !active);
+                    if (active) {
+                        slide.classList.remove('slide-enter');
+                        void slide.offsetWidth;
+                        slide.classList.add('slide-enter');
+                    }
+                });
+
+                const pct = Math.round(((this.currentStep + 1) / total) * 100);
+                document.getElementById('carousel-step-label').textContent = `Paso ${this.currentStep + 1} de ${total}`;
+                document.getElementById('carousel-step-pct').textContent = `${pct}%`;
+                document.getElementById('carousel-progress-bar').style.width = `${pct}%`;
+
+                const isFirst = this.currentStep === 0;
+                const isLast = this.currentStep === total - 1;
+                document.getElementById('btn-step-prev').classList.toggle('hidden', isFirst);
+                document.getElementById('btn-step-next').classList.toggle('hidden', isLast);
+                document.getElementById('btn-step-submit').classList.toggle('hidden', !isLast);
+            },
+
+            validateContainer(container) {
+                const errBox = document.getElementById('form-error-box');
+                errBox.classList.add('hidden');
+                const inputs = container.querySelectorAll('input, select, textarea');
+                for (const el of inputs) {
+                    if (!el.hasAttribute('required')) continue;
+                    const isEmpty = el.type === 'file' ? (!el.files || !el.files.length) : !String(el.value || '').trim();
+                    if (isEmpty) {
+                        errBox.textContent = 'Por favor completa este campo obligatorio para continuar.';
+                        errBox.classList.remove('hidden');
+                        el.focus();
+                        return false;
+                    }
+                    if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim())) {
+                        errBox.textContent = 'Introduce un correo electrónico válido.';
+                        errBox.classList.remove('hidden');
+                        el.focus();
+                        return false;
+                    }
+                }
+                return true;
+            },
+
+            nextStep() {
+                const activeSlide = document.querySelector(`#dynamic-fields-slot .carousel-slide[data-step-index="${this.currentStep}"]`);
+                if (activeSlide && !this.validateContainer(activeSlide)) return;
+                const total = document.querySelectorAll('#dynamic-fields-slot .carousel-slide').length;
+                if (this.currentStep < total - 1) {
+                    this.currentStep++;
+                    this.updateCarouselView();
+                }
+            },
+
+            prevStep() {
+                document.getElementById('form-error-box').classList.add('hidden');
+                if (this.currentStep > 0) {
+                    this.currentStep--;
+                    this.updateCarouselView();
+                }
             },
 
             async submitForm(e) {
                 e.preventDefault();
-                const errBox = document.getElementById('form-error-box');
-                const btn = document.getElementById('form-submit-btn');
-                errBox.classList.add('hidden');
-
                 const form = document.getElementById('dynamic-lead-form');
+                const targetToValidate = this.isCarousel
+                    ? document.querySelector(`#dynamic-fields-slot .carousel-slide[data-step-index="${this.currentStep}"]`)
+                    : form;
+
+                if (targetToValidate && !this.validateContainer(targetToValidate)) return;
+
+                const errBox = document.getElementById('form-error-box');
+                const activeBtn = this.isCarousel
+                    ? document.getElementById('btn-step-submit')
+                    : document.getElementById('form-submit-btn');
+
                 const formData = new FormData(form);
+                if (this.selectedButtonTitle) formData.append('opcion_seleccionada', this.selectedButtonTitle);
 
                 const params = new URLSearchParams(window.location.search);
                 if (params.get('utm_source')) formData.append('_utm_source', params.get('utm_source'));
@@ -335,9 +575,9 @@
                 if (params.get('utm_campaign')) formData.append('_utm_campaign', params.get('utm_campaign'));
                 if (params.get('fbclid')) formData.append('_fbclid', params.get('fbclid'));
 
-                const originalText = btn.textContent;
-                btn.disabled = true;
-                btn.textContent = 'Enviando...';
+                const originalText = activeBtn.textContent;
+                activeBtn.disabled = true;
+                activeBtn.textContent = 'Enviando...';
 
                 try {
                     const res = await fetch(`/api/sites/public/${encodeURIComponent(this.slug)}/submit`, {
@@ -356,8 +596,8 @@
                     errBox.textContent = 'Error de conexión. Inténtalo de nuevo.';
                     errBox.classList.remove('hidden');
                 } finally {
-                    btn.disabled = false;
-                    btn.textContent = originalText;
+                    activeBtn.disabled = false;
+                    activeBtn.textContent = originalText;
                 }
             }
         };

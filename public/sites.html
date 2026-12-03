@@ -42,7 +42,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-lg font-extrabold text-slate-900">Tus Landing Pages y Embudos</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Crea páginas personalizadas con tu marca y tus campos dinámicos para conectarlas a tus vídeos de Meta.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Crea landings clásicas o con botones + formulario en carrusel, listas para conectar a tus vídeos de Meta.</p>
             </div>
             <button onclick="SitesApp.newSite()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
                 <i data-lucide="plus" class="w-4 h-4"></i> Crear Nueva Landing Page
@@ -56,7 +56,7 @@
                         <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
                             <th class="p-4">Nombre / Oferta</th>
                             <th class="p-4">URL Pública</th>
-                            <th class="p-4">Campos</th>
+                            <th class="p-4">Formato / Campos</th>
                             <th class="p-4">Visitas / Leads</th>
                             <th class="p-4">Estado</th>
                             <th class="p-4 text-right">Acciones</th>
@@ -77,11 +77,16 @@
                     ← Mis Sitios
                 </button>
                 <div class="h-5 w-px bg-slate-200"></div>
-                <span id="builder-url-preview" class="text-[11px] font-mono text-blue-600 font-bold truncate max-w-[220px] xl:max-w-sm"></span>
+                <span id="builder-url-preview" class="text-[11px] font-mono text-blue-600 font-bold truncate max-w-[200px] xl:max-w-sm"></span>
             </div>
 
-            <!-- SELECTOR DE DIMENSIONES DE DISPOSITIVOS -->
+            <!-- SELECTOR DE DIMENSIONES Y VISTA PREVIA -->
             <div class="flex flex-wrap items-center gap-2">
+                <div id="preview-mode-toggle" class="hidden flex items-center gap-1 bg-indigo-50 p-1 rounded-lg border border-indigo-200 text-[11px] font-bold">
+                    <button onclick="SitesApp.setButtonsPreviewView('buttons')" id="pm-buttons" class="px-2.5 py-1 rounded bg-white text-indigo-700 shadow-sm">Vista Botones</button>
+                    <button onclick="SitesApp.setButtonsPreviewView('form')" id="pm-form" class="px-2.5 py-1 rounded text-indigo-600 hover:bg-white/60">Vista Formulario</button>
+                </div>
+
                 <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                     <span class="text-[10px] font-bold uppercase text-slate-500">Dimensiones:</span>
                     <select id="device-preset-select" onchange="SitesApp.selectDevice(this.value)"
@@ -140,11 +145,32 @@
 
                 <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
 
-                    <!-- PESTAÑA 1: OFERTA Y CONTENIDO -->
+                    <!-- PESTAÑA 1: OFERTA, BOTONES, FORMULARIO Y PIE DE PÁGINA -->
                     <div id="epanel-content" class="space-y-3.5">
+                        <!-- TIPO DE LANDING Y ESTILO DE FORMULARIO -->
+                        <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5">
+                            <p class="text-[10px] font-black uppercase text-blue-700">Estructura de la Landing</p>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-1">Tipo de Diseño</label>
+                                <select id="ed-layout-mode" onchange="SitesApp.toggleLayoutControls(); SitesApp.syncFromInputs();"
+                                    class="w-full bg-white border border-blue-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
+                                    <option value="hero_form">Clásica (Oferta + Formulario visible)</option>
+                                    <option value="buttons_modal">Con Botones (Abre Formulario Dinámico)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-1">Estilo del Formulario</label>
+                                <select id="ed-form-style" onchange="SitesApp.syncFromInputs()"
+                                    class="w-full bg-white border border-blue-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
+                                    <option value="carousel">Carrusel (Paso a paso interactivo)</option>
+                                    <option value="classic">Clásico (Todos los campos a la vez)</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nombre interno de la Landing *</label>
-                            <input type="text" id="ed-name" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Valoración Gratuita / Primera Consulta"
+                            <input type="text" id="ed-name" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Valoración Gratuita / Linktree Clientes"
                                 class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-semibold">
                         </div>
                         <div>
@@ -157,11 +183,23 @@
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">¿Para qué es esta Landing / Oferta?</label>
-                            <input type="text" id="ed-purpose" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Captación de propietarios / Promo 20% dto"
+                            <input type="text" id="ed-purpose" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Captación de clientes desde Meta Ads"
                                 class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
                         </div>
 
-                        <div class="border-t border-slate-100 pt-3 space-y-3">
+                        <!-- EDITOR DE BOTONES (SOLO EN MODO BOTONES) -->
+                        <div id="buttons-editor-block" class="hidden p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between">
+                                <p class="text-[10px] font-black uppercase text-slate-600">Botones de Acción</p>
+                                <button type="button" onclick="SitesApp.addActionButton()" class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">
+                                    + Añadir Botón
+                                </button>
+                            </div>
+                            <div id="action-buttons-list" class="space-y-2.5"></div>
+                        </div>
+
+                        <!-- TEXTOS DE OFERTA -->
+                        <div id="hero-texts-block" class="border-t border-slate-100 pt-3 space-y-3">
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Etiqueta superior (Badge)</label>
                                 <input type="text" id="ed-badge" oninput="SitesApp.syncFromInputs()" placeholder="Ej. OFERTA LIMITADA / SIN COMPROMISO"
@@ -174,7 +212,7 @@
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Subtítulo / Descripción</label>
-                                <textarea id="ed-subheadline" rows="3" oninput="SitesApp.syncFromInputs()"
+                                <textarea id="ed-subheadline" rows="2" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
                             </div>
                             <div>
@@ -182,33 +220,66 @@
                                 <textarea id="ed-benefits" rows="3" oninput="SitesApp.syncFromInputs()" placeholder="Atención personalizada&#10;Respuesta rápida&#10;Sin compromiso"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
                             </div>
-                            <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teléfono visible en cabecera (opcional)</label>
-                                <input type="text" id="ed-phone" oninput="SitesApp.syncFromInputs()" placeholder="+34 600 000 000"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
-                            </div>
                         </div>
 
-                        <div class="border-t border-slate-100 pt-3 space-y-3">
+                        <!-- DATOS DE CONTACTO VISIBLES -->
+                        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+                            <p class="text-[10px] font-black uppercase text-slate-500">Datos de Contacto (opcionales)</p>
+                            <input type="text" id="ed-phone" oninput="SitesApp.syncFromInputs()" placeholder="Teléfono: +34 600 000 000"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            <input type="text" id="ed-contact-email" oninput="SitesApp.syncFromInputs()" placeholder="Correo: info@empresa.com"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            <input type="text" id="ed-address" oninput="SitesApp.syncFromInputs()" placeholder="Dirección física o ciudad"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        </div>
+
+                        <!-- TEXTOS DEL FORMULARIO -->
+                        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+                            <p class="text-[10px] font-black uppercase text-slate-500">Textos del Formulario</p>
                             <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Título de la tarjeta del formulario</label>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Título de la tarjeta del formulario</label>
                                 <input type="text" id="ed-form-title" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Subtítulo del formulario</label>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Subtítulo del formulario</label>
                                 <input type="text" id="ed-form-subtitle" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Texto del botón (CTA)</label>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del botón final (CTA)</label>
                                 <input type="text" id="ed-cta" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Mensaje tras enviar el formulario</label>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Mensaje tras enviar el formulario</label>
                                 <textarea id="ed-thanks" rows="2" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- PIE DE PÁGINA EDITABLE + POLÍTICA DE PRIVACIDAD -->
+                        <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                            <p class="text-[10px] font-black uppercase text-slate-600">Pie de Página y Privacidad (Editable)</p>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del pie (usa {{year}} y {{empresa}})</label>
+                                <input type="text" id="ed-footer-text" oninput="SitesApp.syncFromInputs()"
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del enlace de Privacidad</label>
+                                <input type="text" id="ed-privacy-label" oninput="SitesApp.syncFromInputs()"
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">URL Política de Privacidad</label>
+                                <input type="url" id="ed-privacy-url" oninput="SitesApp.syncFromInputs()"
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Aviso legal Meta / Facebook (opcional)</label>
+                                <textarea id="ed-disclaimer" rows="2" oninput="SitesApp.syncFromInputs()"
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px] outline-none focus:border-blue-500"></textarea>
                             </div>
                         </div>
                     </div>
@@ -221,7 +292,7 @@
                             <label class="flex items-start gap-2.5 cursor-pointer">
                                 <input type="checkbox" id="ed-mobile-form-first" onchange="SitesApp.syncFromInputs()" class="mt-0.5 w-4 h-4 rounded text-emerald-600">
                                 <span class="text-[11px] font-semibold text-slate-700 leading-snug">
-                                    Mostrar el formulario arriba de todo en móviles (ideal para conversión directa sin scroll).
+                                    Mostrar el formulario arriba de todo en móviles (modo Clásico).
                                 </span>
                             </label>
                         </div>
@@ -235,20 +306,20 @@
                                 class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] outline-none">
                             <div>
                                 <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                                    <span>Tamaño del logo</span><span id="lbl-logo-w">150px</span>
+                                    <span>Tamaño del logo</span><span id="lbl-logo-w">160px</span>
                                 </div>
-                                <input type="range" id="ed-logo-width" min="80" max="260" value="150" oninput="SitesApp.syncFromInputs()" class="w-full">
+                                <input type="range" id="ed-logo-width" min="80" max="280" value="160" oninput="SitesApp.syncFromInputs()" class="w-full">
                             </div>
                         </div>
 
-                        <!-- FONDO -->
+                        <!-- FONDO ADAPTABLE (IMAGEN, DEGRADADO O COLOR) -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                            <p class="text-[10px] font-black uppercase text-slate-500">Fondo de la Landing</p>
+                            <p class="text-[10px] font-black uppercase text-slate-500">Fondo de la Landing (Adaptable)</p>
                             <select id="ed-bg-type" onchange="SitesApp.toggleBgControls(); SitesApp.syncFromInputs();"
                                 class="w-full bg-white border border-slate-200 rounded-lg p-2 font-semibold outline-none">
+                                <option value="image">Imagen adaptable de fondo</option>
                                 <option value="gradient">Degradado de colores</option>
                                 <option value="solid">Color sólido</option>
-                                <option value="image">Imagen personalizada de fondo</option>
                             </select>
 
                             <div id="bg-colors-row" class="grid grid-cols-2 gap-2">
@@ -262,14 +333,22 @@
                                 </div>
                             </div>
 
-                            <div id="bg-image-wrap" class="hidden space-y-2.5">
+                            <div id="bg-image-wrap" class="space-y-2.5">
                                 <input type="file" id="upload-bg-file" accept="image/*" onchange="SitesApp.uploadAsset('bg', this)"
                                     class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-bold">
                                 <input type="text" id="ed-bg-url" oninput="SitesApp.syncFromInputs()" placeholder="O pega URL de imagen de fondo..."
                                     class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] outline-none">
                                 <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Encuadre de imagen</label>
+                                    <select id="ed-bg-position" onchange="SitesApp.syncFromInputs()" class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] font-semibold outline-none">
+                                        <option value="center center">Centrada (adaptable)</option>
+                                        <option value="center top">Alineada arriba</option>
+                                        <option value="center bottom">Alineada abajo</option>
+                                    </select>
+                                </div>
+                                <div>
                                     <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                                        <span>Oscuridad sobre imagen</span><span id="lbl-bg-opacity">65%</span>
+                                        <span>Filtro oscuro sobre imagen</span><span id="lbl-bg-opacity">65%</span>
                                     </div>
                                     <input type="range" id="ed-bg-opacity" min="0" max="90" value="65" oninput="SitesApp.syncFromInputs()" class="w-full">
                                 </div>
@@ -328,7 +407,7 @@
                                     <input type="color" id="ed-hero-text" value="#ffffff" oninput="SitesApp.syncFromInputs()" class="w-full h-9 rounded-lg border cursor-pointer">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Fondo tarjeta form</label>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Fondo tarjeta / botones</label>
                                     <input type="color" id="ed-card-bg" value="#ffffff" oninput="SitesApp.syncFromInputs()" class="w-full h-9 rounded-lg border cursor-pointer">
                                 </div>
                             </div>
@@ -349,7 +428,7 @@
                         </div>
 
                         <div class="space-y-2">
-                            <p class="text-[10px] font-black uppercase text-slate-500">Campos activos en esta Landing</p>
+                            <p class="text-[10px] font-black uppercase text-slate-500">Campos activos en esta Landing (el orden define los pasos del carrusel)</p>
                             <div id="active-fields-list" class="space-y-2"></div>
                         </div>
                     </div>
@@ -368,6 +447,10 @@
     </div>
 
     <script>
+        const DEFAULT_PRIVACY_URL = 'https://s3.privyr.com/privacy/privacy-policy.html?d=eyJlbWFpbCI6InZpY3RvcmN1ZXN0b0B4dHVjYXNhLmNvbSIsImNvbXBhbnkiOiJ4dHVjYXNhIHNvbHVjaW9uZXMgaW5tb2JpbGlhcmlhcyBTLkwiLCJnZW5fYXQiOiIyMDI1LTEwLTAyVDExOjM4OjI2LjYwNFoifQ==';
+        const DEFAULT_FOOTER_TEXT = 'Hecho por Stelafunnels · {{year}} · {{empresa}} | Todos los derechos reservados';
+        const DEFAULT_DISCLAIMER = 'Este sitio no forma parte del sitio web de Facebook o Facebook Inc. Además, este sitio NO está respaldado por Facebook de ninguna manera. FACEBOOK es una marca registrada de FACEBOOK, Inc.';
+
         const DEVICE_PRESETS = {
             desktop:      { name: 'Responsive',         width: null, height: null, mode: 'desktop' },
             iphone_se:    { name: 'iPhone SE',          width: 375,  height: 667,  mode: 'mobile' },
@@ -400,12 +483,21 @@
                 .slice(0, 64);
         }
 
+        function formatFooterTemplate(template, companyName) {
+            const year = String(new Date().getFullYear());
+            return String(template || DEFAULT_FOOTER_TEXT)
+                .replace(/\{\{\s*year\s*\}\}/gi, year)
+                .replace(/\{\{\s*empresa\s*\}\}/gi, companyName || 'Tu Empresa');
+        }
+
         const SitesApp = {
             user: null,
             sites: [],
             availableFields: [],
             currentSiteId: null,
             currentDeviceKey: 'desktop',
+            buttonsPreviewView: 'buttons',
+            previewStepIndex: 0,
             state: null,
 
             async init() {
@@ -467,6 +559,8 @@
                     const liveUrl = `${window.location.origin}/p/${s.slug}`;
                     const fieldCount = Array.isArray(s.form_fields) ? s.form_fields.length : 0;
                     const published = s.status === 'published';
+                    const layoutLabel = s.design_config?.layoutMode === 'buttons_modal' ? 'Botones + Form' : 'Oferta + Form';
+                    const styleLabel = s.design_config?.formStyle === 'carousel' ? 'Carrusel' : 'Clásico';
 
                     return `
                         <tr class="hover:bg-slate-50">
@@ -480,7 +574,7 @@
                                     <button onclick="SitesApp.copyUrl('${liveUrl}')" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button>
                                 </div>
                             </td>
-                            <td class="p-4 font-semibold text-slate-600">${fieldCount} campos</td>
+                            <td class="p-4 font-semibold text-slate-600">${layoutLabel} · ${styleLabel} (${fieldCount})</td>
                             <td class="p-4 font-semibold text-slate-700">${s.views_count || 0} visitas · <span class="text-emerald-600 font-extrabold">${s.leads_count || 0} leads</span></td>
                             <td class="p-4">
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${published ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
@@ -521,12 +615,15 @@
                     offer_purpose: 'Captación de clientes desde Meta Ads',
                     status: 'published',
                     design_config: {
+                        layoutMode: 'hero_form',
+                        formStyle: 'carousel',
                         logoUrl: '',
-                        logoWidth: 150,
+                        logoWidth: 160,
                         bgType: 'gradient',
                         bgColor: '#0f172a',
                         bgColor2: '#1e3a5f',
                         bgImageUrl: '',
+                        bgPosition: 'center center',
                         bgOverlayOpacity: 0.65,
                         fontFamily: 'Plus Jakarta Sans',
                         titleSize: 42,
@@ -545,11 +642,21 @@
                         subheadline: 'Déjanos tus datos y un especialista de nuestro equipo te contactará con una solución adaptada a tus necesidades.',
                         benefits: ['Respuesta rápida en menos de 24h', 'Asesoramiento 100% personalizado', 'Sin compromiso'],
                         headerPhone: '',
+                        contactEmail: this.user?.email || '',
+                        address: '',
+                        buttons: [
+                            { title: 'Solicitar Presupuesto / Valoración', subtitle: 'Completa el formulario en 1 minuto', action: 'form', url: '' },
+                            { title: 'Ver Catálogo de Servicios', subtitle: 'Descubre nuestras soluciones', action: 'form', url: '' },
+                            { title: 'Contáctanos Directamente', subtitle: 'Atención personalizada', action: 'form', url: '' }
+                        ],
                         formTitle: 'Rellena el formulario',
                         formSubtitle: 'Te contactaremos lo antes posible.',
                         ctaText: 'Solicitar información ahora',
                         thankYouMessage: '¡Gracias! Hemos recibido tus datos y ya están registrados en nuestro equipo.',
-                        footerText: ''
+                        footerText: DEFAULT_FOOTER_TEXT,
+                        privacyLabel: 'Política de Privacidad',
+                        privacyUrl: DEFAULT_PRIVACY_URL,
+                        disclaimerText: DEFAULT_DISCLAIMER
                     },
                     form_fields: defaultFields.length ? defaultFields : [
                         { id: 'base_1', name: 'Nombre completo', field_key: 'nombre', field_type: 'text', options: [], is_required: true, placeholder: 'Tu nombre' },
@@ -561,6 +668,8 @@
 
             newSite() {
                 this.currentSiteId = null;
+                this.previewStepIndex = 0;
+                this.buttonsPreviewView = 'buttons';
                 this.state = this.defaultState();
                 this.showBuilderUI();
             },
@@ -569,6 +678,8 @@
                 const found = this.sites.find(s => s.id === siteId);
                 if (!found) return;
                 this.currentSiteId = found.id;
+                this.previewStepIndex = 0;
+                this.buttonsPreviewView = 'buttons';
                 const def = this.defaultState();
                 this.state = {
                     name: found.name,
@@ -579,6 +690,18 @@
                     content_config: { ...def.content_config, ...(found.content_config || {}) },
                     form_fields: Array.isArray(found.form_fields) ? found.form_fields : def.form_fields
                 };
+                if (!Array.isArray(this.state.content_config.buttons) || !this.state.content_config.buttons.length) {
+                    this.state.content_config.buttons = def.content_config.buttons;
+                }
+                if (!this.state.content_config.footerText) {
+                    this.state.content_config.footerText = DEFAULT_FOOTER_TEXT;
+                }
+                if (!this.state.content_config.privacyUrl) {
+                    this.state.content_config.privacyUrl = DEFAULT_PRIVACY_URL;
+                }
+                if (!this.state.content_config.privacyLabel) {
+                    this.state.content_config.privacyLabel = 'Política de Privacidad';
+                }
                 this.showBuilderUI();
             },
 
@@ -591,6 +714,8 @@
                 const d = s.design_config;
                 const c = s.content_config;
 
+                document.getElementById('ed-layout-mode').value = d.layoutMode || 'hero_form';
+                document.getElementById('ed-form-style').value = d.formStyle || 'carousel';
                 document.getElementById('ed-name').value = s.name;
                 document.getElementById('ed-slug').value = s.slug;
                 document.getElementById('ed-purpose').value = s.offer_purpose;
@@ -599,18 +724,25 @@
                 document.getElementById('ed-subheadline').value = c.subheadline || '';
                 document.getElementById('ed-benefits').value = Array.isArray(c.benefits) ? c.benefits.join('\n') : '';
                 document.getElementById('ed-phone').value = c.headerPhone || '';
+                document.getElementById('ed-contact-email').value = c.contactEmail || '';
+                document.getElementById('ed-address').value = c.address || '';
                 document.getElementById('ed-form-title').value = c.formTitle || '';
                 document.getElementById('ed-form-subtitle').value = c.formSubtitle || '';
                 document.getElementById('ed-cta').value = c.ctaText || '';
                 document.getElementById('ed-thanks').value = c.thankYouMessage || '';
+                document.getElementById('ed-footer-text').value = c.footerText || DEFAULT_FOOTER_TEXT;
+                document.getElementById('ed-privacy-label').value = c.privacyLabel || 'Política de Privacidad';
+                document.getElementById('ed-privacy-url').value = c.privacyUrl || DEFAULT_PRIVACY_URL;
+                document.getElementById('ed-disclaimer').value = c.disclaimerText || '';
 
                 document.getElementById('ed-mobile-form-first').checked = Boolean(d.mobileFormFirst);
                 document.getElementById('ed-logo-url').value = d.logoUrl || '';
-                document.getElementById('ed-logo-width').value = d.logoWidth || 150;
+                document.getElementById('ed-logo-width').value = d.logoWidth || 160;
                 document.getElementById('ed-bg-type').value = d.bgType || 'gradient';
                 document.getElementById('ed-bg-color').value = d.bgColor || '#0f172a';
                 document.getElementById('ed-bg-color2').value = d.bgColor2 || '#1e3a5f';
                 document.getElementById('ed-bg-url').value = d.bgImageUrl || '';
+                document.getElementById('ed-bg-position').value = d.bgPosition || 'center center';
                 document.getElementById('ed-bg-opacity').value = Math.round((typeof d.bgOverlayOpacity === 'number' ? d.bgOverlayOpacity : 0.65) * 100);
                 document.getElementById('ed-font-family').value = d.fontFamily || 'Plus Jakarta Sans';
                 document.getElementById('ed-title-size').value = d.titleSize || 42;
@@ -621,7 +753,9 @@
                 document.getElementById('ed-hero-text').value = d.heroTextColor || '#ffffff';
                 document.getElementById('ed-card-bg').value = d.cardBgColor || '#ffffff';
 
+                this.toggleLayoutControls();
                 this.toggleBgControls();
+                this.renderActionButtonsEditor();
                 this.switchEditorTab('content');
                 this.renderActiveFields();
                 this.selectDevice(this.currentDeviceKey || 'desktop');
@@ -641,6 +775,71 @@
                         ? 'py-3 border-b-2 border-blue-600 text-blue-600 bg-white'
                         : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800';
                 });
+            },
+
+            toggleLayoutControls() {
+                const mode = document.getElementById('ed-layout-mode').value;
+                const isButtons = mode === 'buttons_modal';
+                document.getElementById('buttons-editor-block').classList.toggle('hidden', !isButtons);
+                document.getElementById('hero-texts-block').classList.toggle('hidden', isButtons);
+                document.getElementById('preview-mode-toggle').classList.toggle('hidden', !isButtons);
+            },
+
+            setButtonsPreviewView(view) {
+                this.buttonsPreviewView = view;
+                document.getElementById('pm-buttons').className = view === 'buttons'
+                    ? 'px-2.5 py-1 rounded bg-white text-indigo-700 shadow-sm'
+                    : 'px-2.5 py-1 rounded text-indigo-600 hover:bg-white/60';
+                document.getElementById('pm-form').className = view === 'form'
+                    ? 'px-2.5 py-1 rounded bg-white text-indigo-700 shadow-sm'
+                    : 'px-2.5 py-1 rounded text-indigo-600 hover:bg-white/60';
+                this.renderPreview();
+            },
+
+            renderActionButtonsEditor() {
+                const wrap = document.getElementById('action-buttons-list');
+                const buttons = this.state.content_config.buttons || [];
+                wrap.innerHTML = buttons.map((b, idx) => `
+                    <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black text-slate-400">BOTÓN ${idx + 1}</span>
+                            <button type="button" onclick="SitesApp.removeActionButton(${idx})" class="text-rose-500 text-[10px] font-bold hover:underline">Quitar</button>
+                        </div>
+                        <input type="text" value="${escapeHtml(b.title)}" oninput="SitesApp.updateActionButton(${idx}, 'title', this.value)"
+                            placeholder="Texto principal del botón" class="w-full border border-slate-200 rounded-lg p-1.5 font-bold outline-none focus:border-blue-500">
+                        <input type="text" value="${escapeHtml(b.subtitle || '')}" oninput="SitesApp.updateActionButton(${idx}, 'subtitle', this.value)"
+                            placeholder="Subtítulo opcional (ej. Gana 500€)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] outline-none focus:border-blue-500">
+                        <select onchange="SitesApp.updateActionButton(${idx}, 'action', this.value)" class="w-full border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-[11px] font-semibold outline-none">
+                            <option value="form" ${b.action !== 'url' ? 'selected' : ''}>Acción: Abrir Formulario Dinámico</option>
+                            <option value="url" ${b.action === 'url' ? 'selected' : ''}>Acción: Ir a Enlace URL</option>
+                        </select>
+                        ${b.action === 'url' ? `<input type="url" value="${escapeHtml(b.url || '')}" oninput="SitesApp.updateActionButton(${idx}, 'url', this.value)" placeholder="https://..." class="w-full border border-slate-200 rounded-lg p-1.5 font-mono text-[11px] outline-none">` : ''}
+                    </div>
+                `).join('');
+            },
+
+            addActionButton() {
+                if (!Array.isArray(this.state.content_config.buttons)) this.state.content_config.buttons = [];
+                this.state.content_config.buttons.push({
+                    title: 'Nuevo Botón',
+                    subtitle: '',
+                    action: 'form',
+                    url: ''
+                });
+                this.renderActionButtonsEditor();
+                this.renderPreview();
+            },
+
+            updateActionButton(idx, key, val) {
+                this.state.content_config.buttons[idx][key] = val;
+                if (key === 'action') this.renderActionButtonsEditor();
+                this.renderPreview();
+            },
+
+            removeActionButton(idx) {
+                this.state.content_config.buttons.splice(idx, 1);
+                this.renderActionButtonsEditor();
+                this.renderPreview();
             },
 
             toggleBgControls() {
@@ -697,19 +896,28 @@
                 c.subheadline = document.getElementById('ed-subheadline').value;
                 c.benefits = document.getElementById('ed-benefits').value.split('\n').map(s => s.trim()).filter(Boolean);
                 c.headerPhone = document.getElementById('ed-phone').value;
+                c.contactEmail = document.getElementById('ed-contact-email').value;
+                c.address = document.getElementById('ed-address').value;
                 c.formTitle = document.getElementById('ed-form-title').value;
                 c.formSubtitle = document.getElementById('ed-form-subtitle').value;
                 c.ctaText = document.getElementById('ed-cta').value;
                 c.thankYouMessage = document.getElementById('ed-thanks').value;
+                c.footerText = document.getElementById('ed-footer-text').value;
+                c.privacyLabel = document.getElementById('ed-privacy-label').value;
+                c.privacyUrl = document.getElementById('ed-privacy-url').value.trim();
+                c.disclaimerText = document.getElementById('ed-disclaimer').value;
 
                 const d = this.state.design_config;
+                d.layoutMode = document.getElementById('ed-layout-mode').value;
+                d.formStyle = document.getElementById('ed-form-style').value;
                 d.mobileFormFirst = document.getElementById('ed-mobile-form-first').checked;
                 d.logoUrl = document.getElementById('ed-logo-url').value.trim();
-                d.logoWidth = Number(document.getElementById('ed-logo-width').value) || 150;
+                d.logoWidth = Number(document.getElementById('ed-logo-width').value) || 160;
                 d.bgType = document.getElementById('ed-bg-type').value;
                 d.bgColor = document.getElementById('ed-bg-color').value;
                 d.bgColor2 = document.getElementById('ed-bg-color2').value;
                 d.bgImageUrl = document.getElementById('ed-bg-url').value.trim();
+                d.bgPosition = document.getElementById('ed-bg-position').value || 'center center';
                 d.bgOverlayOpacity = Number(document.getElementById('ed-bg-opacity').value) / 100;
                 d.fontFamily = document.getElementById('ed-font-family').value;
                 d.titleSize = Number(document.getElementById('ed-title-size').value) || 42;
@@ -797,7 +1005,16 @@
 
             removeField(index) {
                 this.state.form_fields.splice(index, 1);
+                if (this.previewStepIndex >= this.state.form_fields.length) {
+                    this.previewStepIndex = Math.max(0, this.state.form_fields.length - 1);
+                }
                 this.renderActiveFields();
+                this.renderPreview();
+            },
+
+            stepPreviewCarousel(delta) {
+                const total = Math.max(1, (this.state.form_fields || []).length);
+                this.previewStepIndex = Math.max(0, Math.min(total - 1, this.previewStepIndex + delta));
                 this.renderPreview();
             },
 
@@ -812,7 +1029,7 @@
                 wrap.innerHTML = arr.map((f, idx) => `
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="font-bold text-slate-800 truncate">${escapeHtml(f.name)}</div>
+                            <div class="font-bold text-slate-800 truncate">${idx + 1}. ${escapeHtml(f.name)}</div>
                             <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(f.field_type)} · ${f.is_required ? 'Obligatorio' : 'Opcional'}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
@@ -823,6 +1040,91 @@
                         </div>
                     </div>
                 `).join('');
+            },
+
+            renderFieldPreviewInput(f, effBodySize) {
+                let inputHtml = `<input disabled placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-800" style="font-size:${effBodySize}px;">`;
+                if (f.field_type === 'textarea') {
+                    inputHtml = `<textarea disabled rows="2" placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;"></textarea>`;
+                } else if (f.field_type === 'select') {
+                    inputHtml = `<select disabled class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-800" style="font-size:${effBodySize}px;"><option>Selecciona una opción...</option></select>`;
+                } else if (f.field_type === 'image') {
+                    inputHtml = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-[11px] text-slate-500">Subir imagen (${escapeHtml(f.name)})</div>`;
+                }
+                return inputHtml;
+            },
+
+            renderFormCardPreview(isMobile, isStacked, effBodySize) {
+                const s = this.state;
+                const d = s.design_config;
+                const c = s.content_config;
+                const fields = s.form_fields || [];
+
+                const backToButtonsHtml = d.layoutMode === 'buttons_modal'
+                    ? `<button type="button" onclick="SitesApp.setButtonsPreviewView('buttons')" class="text-[11px] font-bold opacity-70 hover:opacity-100 mb-1">← Volver a botones</button>`
+                    : '';
+
+                if (d.formStyle === 'carousel' && fields.length > 0) {
+                    const idx = Math.min(this.previewStepIndex, fields.length - 1);
+                    const currentField = fields[idx];
+                    const pct = Math.round(((idx + 1) / fields.length) * 100);
+                    const req = currentField.is_required ? ' <span class="text-rose-500">*</span>' : '';
+                    const isLast = idx === fields.length - 1;
+
+                    return `
+                        <div class="rounded-3xl ${isMobile ? 'p-5' : 'p-6'} shadow-2xl space-y-4 w-full" style="background:${d.cardBgColor}; color:${d.cardTextColor};">
+                            ${backToButtonsHtml}
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-[11px] font-bold opacity-75">
+                                    <span>Paso ${idx + 1} de ${fields.length}</span>
+                                    <span>${pct}%</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                    <div class="h-full transition-all duration-300" style="width:${pct}%; background:${d.accentColor};"></div>
+                                </div>
+                            </div>
+
+                            <div class="${isStacked ? 'text-center' : ''}">
+                                <h3 class="font-extrabold" style="font-size:${isMobile ? 18 : Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
+                                <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
+                            </div>
+
+                            <div class="py-2 space-y-2">
+                                <label class="block font-extrabold" style="font-size:${effBodySize}px;">${escapeHtml(currentField.name)}${req}</label>
+                                ${this.renderFieldPreviewInput(currentField, effBodySize)}
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-1">
+                                ${idx > 0 ? `<button type="button" onclick="SitesApp.stepPreviewCarousel(-1)" class="w-1/3 py-3 rounded-xl font-bold border border-slate-300 text-slate-700" style="font-size:${effBodySize}px;">← Atrás</button>` : ''}
+                                <button type="button" onclick="${isLast ? '' : 'SitesApp.stepPreviewCarousel(1)'}" class="flex-1 py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
+                                    ${isLast ? escapeHtml(c.ctaText || 'Enviar') : 'Siguiente →'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Estilo clásico
+                const fieldsHtml = fields.map((f, i) => {
+                    const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (i === fields.length - 1 && fields.length % 2 === 1);
+                    const spanClass = isWide ? 'col-span-2' : 'col-span-1';
+                    const req = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
+                    return `<div class="${spanClass}"><label class="block font-bold mb-1 truncate" style="font-size:${Math.max(11, effBodySize - 2)}px;">${escapeHtml(f.name)}${req}</label>${this.renderFieldPreviewInput(f, effBodySize)}</div>`;
+                }).join('');
+
+                return `
+                    <div class="rounded-3xl ${isMobile ? 'p-5' : 'p-6'} shadow-2xl space-y-3.5 w-full" style="background:${d.cardBgColor}; color:${d.cardTextColor};">
+                        ${backToButtonsHtml}
+                        <div class="${isStacked ? 'text-center' : ''}">
+                            <h3 class="font-extrabold" style="font-size:${isMobile ? 18 : Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
+                            <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">${fieldsHtml}</div>
+                        <button type="button" class="w-full py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
+                            ${escapeHtml(c.ctaText || 'Enviar')}
+                        </button>
+                    </div>
+                `;
             },
 
             renderPreview() {
@@ -847,7 +1149,8 @@
                     canvas.style.background = '';
                     canvas.style.backgroundImage = `url('${d.bgImageUrl}')`;
                     canvas.style.backgroundSize = 'cover';
-                    canvas.style.backgroundPosition = 'center';
+                    canvas.style.backgroundRepeat = 'no-repeat';
+                    canvas.style.backgroundPosition = d.bgPosition || 'center center';
                     bgOverlayHtml = `<div class="absolute inset-0 pointer-events-none" style="background:rgba(0,0,0,${d.bgOverlayOpacity});"></div>`;
                 } else if (d.bgType === 'solid') {
                     canvas.style.backgroundImage = '';
@@ -857,16 +1160,68 @@
                     canvas.style.background = `linear-gradient(135deg, ${d.bgColor} 0%, ${d.bgColor2} 100%)`;
                 }
 
-                // Tamaños adaptados al dispositivo seleccionado
-                const effLogoW = isMobile ? Math.min(d.logoWidth, 125) : d.logoWidth;
+                const effLogoW = isMobile ? Math.min(d.logoWidth, 130) : d.logoWidth;
                 const effTitleSize = isMobile ? Math.min(d.titleSize, 28) : (isStacked ? Math.min(d.titleSize, 36) : d.titleSize);
                 const effSubSize = isMobile ? Math.min(d.subtitleSize, 14) : d.subtitleSize;
                 const effBodySize = isMobile ? Math.min(d.bodySize, 13) : d.bodySize;
 
                 const logoHtml = d.logoUrl
-                    ? `<img src="${escapeHtml(d.logoUrl)}" style="max-width:${effLogoW}px; max-height:${isMobile ? 42 : 64}px; object-fit:contain;">`
-                    : `<span class="${isMobile ? 'text-lg' : 'text-xl'} font-black tracking-tight">${escapeHtml(tenantName)}</span>`;
+                    ? `<img src="${escapeHtml(d.logoUrl)}" style="max-width:${effLogoW}px; max-height:${isMobile ? 48 : 70}px; object-fit:contain;">`
+                    : `<span class="${isMobile ? 'text-lg' : 'text-2xl'} font-black tracking-tight">${escapeHtml(tenantName)}</span>`;
 
+                const footerLine = formatFooterTemplate(c.footerText, tenantName);
+                const privacyHtml = c.privacyUrl
+                    ? `<a href="${escapeHtml(c.privacyUrl)}" target="_blank" class="underline hover:opacity-100 opacity-90 font-semibold">${escapeHtml(c.privacyLabel || 'Política de Privacidad')}</a>`
+                    : '';
+                const disclaimerHtml = c.disclaimerText
+                    ? `<p class="text-[10px] opacity-60 max-w-2xl mx-auto leading-relaxed mt-1">${escapeHtml(c.disclaimerText)}</p>`
+                    : '';
+
+                const footerBlock = `
+                    <div class="relative z-10 text-center space-y-1.5 ${isMobile ? 'pt-5' : 'pt-6'} text-[11px] opacity-85">
+                        <p>${escapeHtml(footerLine)}</p>
+                        ${privacyHtml ? `<div>${privacyHtml}</div>` : ''}
+                        ${disclaimerHtml}
+                    </div>
+                `;
+
+                if (d.layoutMode === 'buttons_modal') {
+                    const buttons = c.buttons || [];
+                    const buttonsStackHtml = buttons.map(b => `
+                        <button type="button" onclick="${b.action === 'form' ? "SitesApp.setButtonsPreviewView('form')" : ''}"
+                            class="w-full py-3.5 px-5 rounded-xl shadow-lg text-center transition-all hover:scale-[1.01]"
+                            style="background:${d.cardBgColor}; color:${d.cardTextColor};">
+                            <span class="block font-extrabold" style="font-size:${effBodySize + 1}px;">${escapeHtml(b.title)}</span>
+                            ${b.subtitle ? `<span class="block text-[11px] opacity-70 mt-0.5">${escapeHtml(b.subtitle)}</span>` : ''}
+                        </button>
+                    `).join('');
+
+                    const contactInfoLines = [
+                        c.headerPhone ? `📞 ${escapeHtml(c.headerPhone)}` : '',
+                        c.contactEmail ? `✉️ ${escapeHtml(c.contactEmail)}` : '',
+                        c.address ? `📍 ${escapeHtml(c.address)}` : ''
+                    ].filter(Boolean).map(line => `<p>${line}</p>`).join('');
+
+                    const centerContent = this.buttonsPreviewView === 'form'
+                        ? `<div class="w-full max-w-md mx-auto">${this.renderFormCardPreview(isMobile, true, effBodySize)}</div>`
+                        : `<div class="w-full max-w-md mx-auto space-y-3">
+                               ${buttonsStackHtml}
+                               <div class="text-center pt-4 space-y-1">
+                                   <p class="font-extrabold text-sm">${escapeHtml(tenantName)}</p>
+                                   <div class="text-[11px] opacity-85 space-y-0.5">${contactInfoLines}</div>
+                               </div>
+                           </div>`;
+
+                    canvas.innerHTML = `
+                        ${bgOverlayHtml}
+                        <div class="relative z-10 flex justify-center ${isMobile ? 'pb-4' : 'pb-6'}">${logoHtml}</div>
+                        <div class="relative z-10 my-auto w-full">${centerContent}</div>
+                        ${footerBlock}
+                    `;
+                    return;
+                }
+
+                // Modo Clásico (Oferta + Formulario)
                 const phoneHtml = c.headerPhone
                     ? `<span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold shadow whitespace-nowrap" style="background:${d.cardBgColor}; color:${d.cardTextColor};">📞 ${escapeHtml(c.headerPhone)}</span>`
                     : '';
@@ -882,23 +1237,6 @@
                     </li>
                 `).join('');
 
-                // Campos compactos en 2 columnas para campos cortos (como en móvil profesional)
-                const fields = s.form_fields || [];
-                const fieldsHtml = fields.map((f, i) => {
-                    const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (i === fields.length - 1 && fields.length % 2 === 1);
-                    const spanClass = isWide ? 'col-span-2' : 'col-span-1';
-                    const req = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
-                    let inputHtml = `<input disabled placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;">`;
-                    if (f.field_type === 'textarea') {
-                        inputHtml = `<textarea disabled rows="2" placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;"></textarea>`;
-                    } else if (f.field_type === 'select') {
-                        inputHtml = `<select disabled class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;"><option>Selecciona una opción...</option></select>`;
-                    } else if (f.field_type === 'image') {
-                        inputHtml = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">Subir imagen (${escapeHtml(f.name)})</div>`;
-                    }
-                    return `<div class="${spanClass}"><label class="block font-bold mb-1 truncate" style="font-size:${Math.max(11, effBodySize - 2)}px;">${escapeHtml(f.name)}${req}</label>${inputHtml}</div>`;
-                }).join('');
-
                 const heroBlock = `
                     <div class="${isStacked ? 'text-center space-y-2.5' : 'space-y-4'}">
                         <div>${badgeHtml}</div>
@@ -908,18 +1246,7 @@
                     </div>
                 `;
 
-                const formCardBlock = `
-                    <div class="rounded-3xl ${isMobile ? 'p-5' : 'p-6'} shadow-2xl space-y-3.5 w-full" style="background:${d.cardBgColor}; color:${d.cardTextColor};">
-                        <div class="${isStacked ? 'text-center' : ''}">
-                            <h3 class="font-extrabold" style="font-size:${isMobile ? 18 : Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
-                            <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">${fieldsHtml}</div>
-                        <button type="button" class="w-full py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
-                            ${escapeHtml(c.ctaText || 'Enviar')}
-                        </button>
-                    </div>
-                `;
+                const formCardBlock = this.renderFormCardPreview(isMobile, isStacked, effBodySize);
 
                 const mainGridStyle = isStacked
                     ? 'display:flex; flex-direction:column; gap:18px;'
@@ -940,9 +1267,7 @@
                         ${orderedBody}
                     </div>
 
-                    <div class="relative z-10 text-center text-[11px] opacity-70 ${isMobile ? 'pt-5' : 'pt-6'}">
-                        © ${new Date().getFullYear()} ${escapeHtml(tenantName)}
-                    </div>
+                    ${footerBlock}
                 `;
             },
 
