@@ -32,7 +32,7 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl }) {
     }
 
     const fromAddress = process.env.EMAIL_FROM || 'Stelafunnels CRM <onboarding@resend.dev>';
-    const loginLink = (appUrl || '[https://stelafunnels.com](https://stelafunnels.com)').replace(/\/$/, '');
+    const loginLink = (appUrl || 'https://stelafunnels.com').replace(/\/$/, '');
 
     try {
         const resend = new ResendClient(apiKey);

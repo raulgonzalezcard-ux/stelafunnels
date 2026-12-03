@@ -80,6 +80,9 @@ const requireAuth = (req, res, next) => {
         if (req.session.user.status === 'suspended') {
             return res.status(403).json({ success: false, suspended: true, error: 'Cuenta suspendida.' });
         }
+        if (req.session.user.status === 'pending') {
+            return res.status(403).json({ success: false, pending: true, error: 'Cuenta pendiente de aprobación y código de activación.' });
+        }
         return next();
     }
     return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión.' });
@@ -117,14 +120,14 @@ app.post('/api/auth/register', async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 12);
 
         await client.query(
-            `INSERT INTO tenants (id, name, slug, industry, country, currency, timezone)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            `INSERT INTO tenants (id, name, slug, industry, country, currency, timezone, subscription_status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
             [tenantId, companyName, slug, industry || 'general', country || 'ES', currency || 'EUR', timezone || 'Europe/Madrid']
         );
 
         await client.query(
             `INSERT INTO users (id, tenant_id, name, email, password, role, status)
-             VALUES ($1, $2, $3, $4, $5, 'admin', 'active')`,
+             VALUES ($1, $2, $3, $4, $5, 'admin', 'pending')`,
             [userId, tenantId, companyName, normalizedEmail, hashedPassword]
         );
 
@@ -137,19 +140,11 @@ app.post('/api/auth/register', async (req, res) => {
 
         await client.query('COMMIT');
 
-        req.session.user = {
-            id: userId,
-            tenantId,
-            name: companyName,
+        return res.status(201).json({
+            success: true,
+            pending: true,
             email: normalizedEmail,
-            industry: industry || 'general',
-            currency: currency || 'EUR',
-            role: 'admin',
-            status: 'active'
-        };
-
-        req.session.save(() => {
-            res.status(201).json({ success: true, message: 'Cuenta creada con éxito', user: req.session.user });
+            message: 'Solicitud registrada. Tu cuenta está en espera de firma de contrato y confirmación de pago.'
         });
     } catch (error) {
         await client.query('ROLLBACK');
@@ -180,6 +175,11 @@ app.post('/api/auth/login', async (req, res) => {
         }
 
         const user = result.rows[0];
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
+        }
+
         if (user.status === 'suspended' || user.subscription_status === 'suspended') {
             return res.status(403).json({
                 success: false,
@@ -188,9 +188,21 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
+        if (user.role !== 'superadmin' && (user.status === 'pending' || user.subscription_status === 'pending')) {
+            if (user.activation_code) {
+                return res.status(403).json({
+                    success: false,
+                    needsActivation: true,
+                    email: user.email,
+                    error: 'Tu cuenta fue aprobada. Ingresa el código de verificación enviado a tu correo para activar el acceso.'
+                });
+            }
+            return res.status(403).json({
+                success: false,
+                pending: true,
+                email: user.email,
+                error: 'Tu cuenta está en espera de firma de contrato y confirmación de pago. Cuando sea aprobada recibirás un código de verificación por correo.'
+            });
         }
 
         req.session.user = {
@@ -213,10 +225,105 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+app.post('/api/auth/verify-activation', async (req, res) => {
+    const client = await pool.connect();
+    try {
+        const email = (req.body.email || '').trim().toLowerCase();
+        const code = String(req.body.code || '').trim();
+
+        if (!email || !code) {
+            return res.status(400).json({ success: false, error: 'Ingresa tu correo y el código de verificación.' });
+        }
+
+        const result = await client.query(
+            `SELECT u.*, t.industry, t.currency, t.subscription_status
+             FROM users u
+             JOIN tenants t ON t.id = u.tenant_id
+             WHERE u.email = $1`,
+            [email]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'No encontramos ninguna solicitud con ese correo.' });
+        }
+
+        const user = result.rows[0];
+
+        if (user.status === 'suspended' || user.subscription_status === 'suspended') {
+            return res.status(403).json({ success: false, error: 'Esta cuenta está suspendida. Contacta con soporte.' });
+        }
+
+        if (user.status === 'active' && user.subscription_status === 'active') {
+            return res.status(400).json({ success: false, error: 'Tu cuenta ya está activa. Puedes iniciar sesión normalmente.' });
+        }
+
+        if (!user.activation_code) {
+            return res.status(403).json({
+                success: false,
+                pending: true,
+                error: 'Tu cuenta aún está pendiente de aprobación por el administrador. Aún no se ha emitido un código.'
+            });
+        }
+
+        if (String(user.activation_code).trim() !== code) {
+            return res.status(400).json({ success: false, error: 'Código de verificación incorrecto. Revísalo e inténtalo de nuevo.' });
+        }
+
+        await client.query('BEGIN');
+
+        await client.query(
+            `UPDATE tenants
+             SET subscription_status = 'active',
+                 plan_type = COALESCE(plan_type, 'annual'),
+                 current_period_end = COALESCE(current_period_end, NOW() + INTERVAL '1 year')
+             WHERE id = $1`,
+            [user.tenant_id]
+        );
+
+        await client.query(
+            `UPDATE users
+             SET status = 'active',
+                 activation_code = NULL
+             WHERE tenant_id = $1`,
+            [user.tenant_id]
+        );
+
+        await client.query('COMMIT');
+
+        req.session.user = {
+            id: user.id,
+            tenantId: user.tenant_id,
+            name: user.name,
+            email: user.email,
+            industry: user.industry || 'general',
+            currency: user.currency || 'EUR',
+            role: user.role,
+            status: 'active'
+        };
+
+        req.session.save(() => {
+            res.json({
+                success: true,
+                message: '¡Cuenta verificada y activada! Bienvenido a Stelafunnels CRM.',
+                user: req.session.user
+            });
+        });
+    } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Error verificando código de activación:', error);
+        res.status(500).json({ success: false, error: 'Error interno al validar el código.' });
+    } finally {
+        client.release();
+    }
+});
+
 app.get('/api/user-session', (req, res) => {
     if (req.session && req.session.user) {
         if (req.session.user.status === 'suspended') {
             return res.json({ loggedIn: false, suspended: true });
+        }
+        if (req.session.user.status === 'pending') {
+            return res.json({ loggedIn: false, pending: true });
         }
         return res.json({ loggedIn: true, user: req.session.user });
     }
@@ -372,7 +479,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             return res.redirect(`${dest}?success=meta_connected`);
         }
 
-        // Modo 2: Inicio de sesión o registro directo con Facebook
+        // Modo 2: Inicio de sesión o solicitud de registro directo con Facebook
         const profileResp = await fetch(
             `https://graph.facebook.com/${META_API_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(finalToken)}`
         );
@@ -404,6 +511,10 @@ app.get('/auth/facebook/callback', async (req, res) => {
             if (u.status === 'suspended' || u.subscription_status === 'suspended') {
                 return res.redirect('/?error=account_suspended');
             }
+            if (u.status === 'pending' || u.subscription_status === 'pending') {
+                const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
+                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}`);
+            }
 
             await client.query(
                 `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
@@ -432,10 +543,13 @@ app.get('/auth/facebook/callback', async (req, res) => {
             const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + tenantId.slice(-4);
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
-            await client.query(`INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)`, [tenantId, displayName, slug]);
+            await client.query(
+                `INSERT INTO tenants (id, name, slug, subscription_status) VALUES ($1, $2, $3, 'pending')`,
+                [tenantId, displayName, slug]
+            );
             await client.query(
                 `INSERT INTO users (id, tenant_id, name, email, password, role, status)
-                 VALUES ($1, $2, $3, $4, $5, 'admin', 'active')`,
+                 VALUES ($1, $2, $3, $4, $5, 'admin', 'pending')`,
                 [userId, tenantId, displayName, normalizedEmail, randomPass]
             );
             await client.query(
@@ -454,17 +568,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            sessionUser = {
-                id: userId,
-                tenantId,
-                name: displayName,
-                email: normalizedEmail,
-                picture: pictureUrl,
-                industry: 'general',
-                currency: 'EUR',
-                role: 'admin',
-                status: 'active'
-            };
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}`);
         }
 
         req.session.user = sessionUser;
@@ -538,6 +642,10 @@ app.get('/auth/google/callback', async (req, res) => {
             if (u.status === 'suspended' || u.subscription_status === 'suspended') {
                 return res.redirect('/?error=account_suspended');
             }
+            if (u.status === 'pending' || u.subscription_status === 'pending') {
+                const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
+                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}`);
+            }
             sessionUser = {
                 id: u.id,
                 tenantId: u.tenant_id,
@@ -557,9 +665,12 @@ app.get('/auth/google/callback', async (req, res) => {
             const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + tenantId.slice(-4);
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
-            await client.query(`INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)`, [tenantId, displayName, slug]);
             await client.query(
-                `INSERT INTO users (id, tenant_id, name, email, password, role, status) VALUES ($1, $2, $3, $4, $5, 'admin', 'active')`,
+                `INSERT INTO tenants (id, name, slug, subscription_status) VALUES ($1, $2, $3, 'pending')`,
+                [tenantId, displayName, slug]
+            );
+            await client.query(
+                `INSERT INTO users (id, tenant_id, name, email, password, role, status) VALUES ($1, $2, $3, $4, $5, 'admin', 'pending')`,
                 [userId, tenantId, displayName, normalizedEmail, randomPass]
             );
             await client.query(
@@ -570,17 +681,7 @@ app.get('/auth/google/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            sessionUser = {
-                id: userId,
-                tenantId,
-                name: displayName,
-                email: normalizedEmail,
-                picture: userData.picture || null,
-                industry: 'general',
-                currency: 'EUR',
-                role: 'admin',
-                status: 'active'
-            };
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}`);
         }
 
         req.session.user = sessionUser;
