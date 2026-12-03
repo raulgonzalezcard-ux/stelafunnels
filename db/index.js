@@ -222,7 +222,7 @@ async function initDatabase() {
         `);
 
         await client.query(`
-            CREATE TABLE IF NOT EXISTS custom_objects (
+            CREATE TABLE IF NOT EXISTS crm_objects (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
                 key TEXT NOT NULL,
@@ -236,10 +236,10 @@ async function initDatabase() {
         `);
 
         await client.query(`
-            CREATE TABLE IF NOT EXISTS custom_fields (
+            CREATE TABLE IF NOT EXISTS crm_object_fields (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-                object_id TEXT NOT NULL REFERENCES custom_objects(id) ON DELETE CASCADE,
+                object_id TEXT NOT NULL REFERENCES crm_objects(id) ON DELETE CASCADE,
                 name TEXT NOT NULL,
                 field_key TEXT NOT NULL,
                 field_type TEXT NOT NULL,
@@ -257,9 +257,9 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_funnels_tenant_id ON funnels(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_meta_pages_tenant_id ON meta_pages(tenant_id);`);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_objects_tenant_id ON custom_objects(tenant_id);`);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_fields_tenant_id ON custom_fields(tenant_id);`);
-        await client.query(`CREATE INDEX IF NOT EXISTS idx_custom_fields_object_id ON custom_fields(object_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_objects_tenant_id ON crm_objects(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_object_fields_tenant_id ON crm_object_fields(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_object_fields_object_id ON crm_object_fields(object_id);`);
 
         await ensureSuperadmin(client);
 
