@@ -78,7 +78,7 @@
     <!-- VISTA PÚBLICA EXTERNA PARA META ADS (LANDING PAGE INDEPENDIENTE) -->
     <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'); background-size: cover; background-position: center;">
         <div class="w-full max-w-xl flex justify-between items-center py-4">
-            <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">xtucasa</div>
+            <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">Stelafunnels</div>
             <button onclick="App.exitPublicFunnel()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2 rounded-xl backdrop-blur-md transition-all border border-white/20">Volver al CRM</button>
         </div>
         
@@ -87,8 +87,7 @@
         </div>
 
         <div class="w-full max-w-xl text-center text-white/70 text-xs py-4 space-y-1">
-            <p class="font-bold text-white">{{ custom_values.nombre_de_negocio }}</p>
-            <p class="font-mono text-[11px]">📞 +34 600 000 000 | ✉️ contacto@xtucasa.com</p>
+            <p id="public-funnel-business" class="font-bold text-white">Stelafunnels</p>
         </div>
     </div>
 
@@ -106,8 +105,6 @@
                     <div class="flex items-center gap-3 mb-8">
                         <img src="img/imageInmueble2.png" alt="Stelafunnels Logo" class="h-10 object-contain" onerror="this.src='img/imageInmueble3.png'">
                     </div>
-
-                    <div id="checkout-banner" class="hidden p-3 rounded-lg text-xs font-bold"></div>
 
                     <!-- MÓDULO 1: INICIO DE SESIÓN -->
                     <div id="auth-mode-login" class="space-y-5">
@@ -135,10 +132,6 @@
                                 Inicie sesión
                             </button>
                         </form>
-
-                        <button onclick="StripeBilling.startAnnualCheckout()" type="button" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-lg shadow-md transition-all flex items-center justify-center gap-2">
-                            <i data-lucide="credit-card" class="w-4 h-4"></i> Contratar Suscripción Anual (Stripe)
-                        </button>
 
                         <button onclick="App.switchAuthMode('otp')" type="button" class="w-full bg-white hover:bg-slate-50 text-red-600 border border-red-200 font-bold text-xs py-2.5 rounded-lg transition-all">
                             Inicie sesión con un código de seguridad
@@ -192,7 +185,7 @@
                         <form onsubmit="App.handleRegisterSubmit(event)" class="space-y-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo / Empresa *</label>
-                                <input type="text" id="reg-name" required placeholder="Su nombre o inmobiliaria" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
+                                <input type="text" id="reg-name" required placeholder="Nombre de su negocio" class="w-full text-xs bg-white border border-slate-300 text-slate-900 rounded-lg p-3 outline-none focus:border-blue-600 transition-all">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico *</label>
@@ -261,17 +254,13 @@
             <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2 flex items-center justify-between cursor-pointer hover:bg-slate-800 transition-all">
                 <div class="truncate">
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
-                    <p id="sidebar-tenant-name" class="text-xs text-white font-medium truncate">Cliente Enterprise Global</p>
+                    <p id="sidebar-tenant-name" class="text-xs text-white font-medium truncate">Cuenta Activa</p>
                 </div>
                 <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-500"></i>
             </div>
         </div>
         
         <nav class="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
-            <button onclick="App.navigate('superadmin')" id="nav-superadmin" class="hidden w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-extrabold transition-all bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
-                <i data-lucide="shield-check" class="w-4 h-4"></i> Superadmin
-            </button>
-
             <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Ecosistema Base</p>
             
             <button onclick="App.navigate('launchpad')" id="nav-launchpad" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
@@ -292,8 +281,8 @@
             </button>
 
             <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing & Tráfico</p>
-            <button onclick="App.navigate('social-media')" id="nav-social-media" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="share-2" class="w-4 h-4"></i> Publicador Orgánico
+            <button onclick="window.location.href='/video-publisher.html'" id="nav-video-publisher" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+                <i data-lucide="video" class="w-4 h-4"></i> Video a Meta + Landing
             </button>
             <button onclick="App.navigate('ads-manager')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
                 <span class="flex items-center gap-3"><i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios</span>
@@ -343,86 +332,19 @@
 
         <div class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-[#f8fafc]" id="main-view-router">
 
-            <!-- PANEL DE SUPERADMINISTRADOR -->
-            <section id="view-superadmin" class="hidden space-y-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div>
-                        <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Panel de Superadministrador</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Crea empresas/clientes al instante, activa o suspende suscripciones anuales y controla el acceso.</p>
-                    </div>
-                    <button onclick="SuperadminUI.loadTenants()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar Clientes
-                    </button>
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                    <h3 class="text-xs font-black uppercase text-slate-700 tracking-wider mb-4">Crear y Activar Nueva Cuenta de Cliente</h3>
-                    <form id="form-create-tenant" onsubmit="SuperadminUI.createTenant(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Empresa / Inmobiliaria *</label>
-                            <input type="text" id="sa-company" required placeholder="Ej. Inmobiliaria Sol" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Correo del Cliente *</label>
-                            <input type="email" id="sa-email" required placeholder="cliente@empresa.com" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Contraseña Inicial *</label>
-                            <input type="text" id="sa-password" required placeholder="ClaveAcceso2026!" class="w-full border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                        </div>
-                        <div class="flex items-end">
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-all">
-                                Crear y Activar
-                            </button>
-                        </div>
-                    </form>
-                    <div id="sa-status-msg" class="hidden mt-3 p-2.5 rounded-lg text-xs font-semibold"></div>
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto custom-scrollbar">
-                        <table class="w-full text-left border-collapse text-xs min-w-[760px]">
-                            <thead>
-                                <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
-                                    <th class="p-4">Empresa</th>
-                                    <th class="p-4">Correo Admin</th>
-                                    <th class="p-4">Plan</th>
-                                    <th class="p-4">Estado</th>
-                                    <th class="p-4 text-right">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody id="superadmin-tenants-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-            
             <section id="view-launchpad" class="hidden space-y-6">
                 <div>
                     <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Launchpad Inicial</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Conecta tus canales esenciales para habilitar la pauta publicitaria y la sincronización de leads.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Conecta tus canales esenciales para habilitar la publicación, el tráfico y la sincronización de leads.</p>
                 </div>
 
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm divide-y divide-slate-100 overflow-hidden">
                     <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
                         <div class="flex items-start gap-4">
-                            <div class="p-3 bg-slate-100 text-slate-800 rounded-2xl shrink-0"><i data-lucide="smartphone" class="w-6 h-6"></i></div>
-                            <div>
-                                <h4 class="text-xs font-bold text-slate-900">Descárguese nuestra aplicación</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Interactúe con sus clientes potenciales dondequiera que esté.</p>
-                            </div>
-                        </div>
-                        <button onclick="alert('Enlace de descarga enviado por SMS.');" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
-                            Enviar enlace
-                        </button>
-                    </div>
-
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
                             <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></div>
                             <div>
                                 <h4 class="text-xs font-bold text-slate-900">Google Business Profile</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Gestione su perfil desde su CRM. Supervise y responda a las reseñas de perfil.</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso rápido y gestión de perfil.</p>
                             </div>
                         </div>
                         <button onclick="window.location.href='/auth/google'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
@@ -430,7 +352,7 @@
                         </button>
                     </div>
 
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all border-b border-slate-100">
+                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all">
                         <div class="flex items-start gap-4">
                             <div class="p-3 bg-blue-600 text-white rounded-2xl shrink-0 shadow-sm flex items-center justify-center">
                                 <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
@@ -438,61 +360,15 @@
                                 </svg>
                             </div>
                             <div class="max-w-xl">
-                                <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Lead Ads & Messenger</h4>
+                                <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Pages & Leads</h4>
                                 <p id="meta-card-description" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                    Los clientes potenciales que genere a partir de los anuncios de formulario de Facebook se rellenarán automáticamente en su CRM.
+                                    Conecta tu página de Meta para publicar videos con enlace a tu landing page y recibir leads en tu CRM.
                                 </p>
                             </div>
                         </div>
                         <div id="meta-connection-action" class="flex items-center gap-2 shrink-0">
                             <button onclick="window.location.href='/auth/facebook'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
                                 Conectar
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-cyan-50 text-cyan-600 rounded-2xl shrink-0"><i data-lucide="message-square" class="w-6 h-6"></i></div>
-                            <div class="max-w-xl">
-                                <h4 class="text-xs font-bold text-slate-900">Widget Webchat de Sitio Web</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                                    Genere clientes potenciales desde su sitio web conectando el widget de webchat.
-                                </p>
-                            </div>
-                        </div>
-                        <button onclick="alert('Código widget copiado al portapapeles.');" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
-                            Conectar
-                        </button>
-                    </div>
-
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0"><i data-lucide="message-circle" class="w-6 h-6"></i></div>
-                            <div>
-                                <h4 class="text-xs font-bold text-slate-900">Integre WhatsApp Business API</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Comuníquese en tiempo real y llegue a sus clientes en su plataforma preferida.</p>
-                            </div>
-                        </div>
-                        <button onclick="alert('Asistente de conexión WhatsApp Cloud API iniciado.');" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
-                            Conectar
-                        </button>
-                    </div>
-
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-purple-50 text-purple-600 rounded-2xl shrink-0"><i data-lucide="credit-card" class="w-6 h-6"></i></div>
-                            <div>
-                                <h4 class="text-xs font-bold text-slate-900">Suscripción Anual y Facturación Stripe</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Gestiona tu plan anual de Stelafunnels o abre el portal de facturación de Stripe.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button onclick="StripeBilling.startAnnualCheckout()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all">
-                                Plan Anual
-                            </button>
-                            <button onclick="StripeBilling.openPortal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition-all">
-                                Portal Stripe
                             </button>
                         </div>
                     </div>
@@ -511,7 +387,7 @@
                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Valor del Pipeline</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-pipeline-value">€0</h3>
+                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-pipeline-value">0</h3>
                         </div>
                         <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="dollar-sign" class="w-5 h-5"></i></div>
                     </div>
@@ -524,8 +400,8 @@
                     </div>
                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
-                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Inversión Publicitaria</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1">€178.69</h3>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Oportunidades Activas</p>
+                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-open-opps">0</h3>
                         </div>
                         <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="wallet" class="w-5 h-5"></i></div>
                     </div>
@@ -534,101 +410,15 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
                         <div>
-                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider text-slate-400 mb-4">Conversión por Fase (Funnel)</h4>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Conversión por Fase (Funnel)</h4>
                         </div>
                         <div class="space-y-4 flex-1 flex flex-col justify-center" id="dash-funnel-container"></div>
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col">
-                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider text-slate-400 mb-4">Distribución Financiera del Pipeline</h4>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Distribución Financiera del Pipeline</h4>
                         <div class="flex-1 relative min-h-[240px]">
                             <canvas id="dash-chart-canvas"></canvas>
                         </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="view-social-media" class="hidden space-y-6">
-                <div class="flex justify-between items-center">
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-900 tracking-tight">Publicador Orgánico de Redes Sociales</h2>
-                        <p class="text-xs text-slate-500">Publica videos con enlace a tu landing page en tus páginas de Facebook vinculadas.</p>
-                    </div>
-                </div>
-
-                <div class="bg-white border border-slate-200 p-5 rounded-xl shadow-sm flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-                    <div class="flex-1 w-full">
-                        <label for="pageSelector" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Página activa de destino</label>
-                        <select id="pageSelector" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500">
-                            <option value="">-- Haz clic en "Sincronizar Páginas" primero --</option>
-                        </select>
-                    </div>
-                    <button id="btnLoadPages" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 self-end shrink-0 w-full sm:w-auto">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Páginas
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white border border-slate-200 p-5 rounded-xl shadow-sm flex flex-col justify-between">
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-2 border-b pb-2">
-                                <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="type" class="w-4 h-4"></i></div>
-                                <h3 class="text-xs font-black uppercase text-slate-700 tracking-wider">Post de Texto Plano</h3>
-                            </div>
-                            <form id="formTextPost" class="space-y-3">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Mensaje del Feed</label>
-                                    <textarea id="textMessage" rows="5" placeholder="¡Nueva actualización comercial disponible..." required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500 resize-none"></textarea>
-                                </div>
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-lg shadow-sm transition-all">Publicar Texto</button>
-                            </form>
-                        </div>
-                        <div id="statusText" class="mt-3 p-2.5 rounded-lg text-xs font-semibold hidden"></div>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 p-5 rounded-xl shadow-sm flex flex-col justify-between">
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-2 border-b pb-2">
-                                <div class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="image" class="w-4 h-4"></i></div>
-                                <h3 class="text-xs font-black uppercase text-slate-700 tracking-wider">Post con Fotografía</h3>
-                            </div>
-                            <form id="formPhotoPost" class="space-y-3">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">URL Pública de la Imagen</label>
-                                    <input type="text" id="photoUrl" placeholder="https://tusitio.com/imagenes/banner.jpg" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Pie de foto descriptivo</label>
-                                    <textarea id="photoCaption" rows="2" placeholder="Escribe el copy que acompañará la foto..." class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500 resize-none"></textarea>
-                                </div>
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-lg shadow-sm transition-all">Publicar Foto</button>
-                            </form>
-                        </div>
-                        <div id="statusPhoto" class="mt-3 p-2.5 rounded-lg text-xs font-semibold hidden"></div>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 p-5 rounded-xl shadow-sm flex flex-col justify-between">
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-2 border-b pb-2">
-                                <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="video" class="w-4 h-4"></i></div>
-                                <h3 class="text-xs font-black uppercase text-slate-700 tracking-wider">Post con Video + Landing Page</h3>
-                            </div>
-                            <form id="formVideoPost" class="space-y-3">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">URL Pública del Video (.MP4)</label>
-                                    <input type="text" id="videoUrl" placeholder="https://tusitio.com/videos/demo.mp4" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Enlace de la Landing Page</label>
-                                    <input type="text" id="videoLandingUrl" placeholder="https://tu-dominio/#public-funnel" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Descripción del Video</label>
-                                    <textarea id="videoDescription" rows="2" placeholder="Mira el recorrido y solicita tu valoración..." class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500 resize-none"></textarea>
-                                </div>
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-lg shadow-sm transition-all">Publicar Video con Landing</button>
-                            </form>
-                        </div>
-                        <div id="statusVideo" class="mt-3 p-2.5 rounded-lg text-xs font-semibold hidden"></div>
                     </div>
                 </div>
             </section>
@@ -647,20 +437,16 @@
                             <div>
                                 <h4 class="text-xs font-bold text-slate-800" id="chat-header-name">Selecciona un Lead</h4>
                                 <p class="text-[10px] text-emerald-500 font-bold flex items-center gap-1 mt-0.5">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span> Sincronizado vía Cloud API
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span> Sincronizado
                                 </p>
                             </div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"><i data-lucide="phone" class="w-4 h-4"></i></button>
-                            <button class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"><i data-lucide="mail" class="w-4 h-4"></i></button>
                         </div>
                     </div>
                     <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar flex flex-col" id="chat-messages-box"></div>
                     <div class="p-3 bg-white border-t border-slate-200 shrink-0 shadow-xl">
                         <form id="chat-input-form" class="flex gap-2" onsubmit="ChatEngine.sendMessage(event)">
-                            <input type="text" id="chat-text-input" placeholder="Escribe tu respuesta o selecciona una plantilla automatizada..." class="flex-1 text-xs border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 transition-all">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-blue-500/10">
+                            <input type="text" id="chat-text-input" placeholder="Escribe tu respuesta..." class="flex-1 text-xs border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 transition-all">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
                                 <span>Enviar</span> <i data-lucide="send" class="w-3.5 h-3.5"></i>
                             </button>
                         </form>
@@ -682,7 +468,7 @@
                                     <th class="p-4">Contacto Directo</th>
                                     <th class="p-4">Origen / Canal</th>
                                     <th class="p-4">Fase de Conversión</th>
-                                    <th class="p-4">Etiquetas Inteligentes</th>
+                                    <th class="p-4">Etiquetas</th>
                                     <th class="p-4 text-center">Acciones</th>
                                 </tr>
                             </thead>
@@ -693,145 +479,37 @@
             </section>
 
             <section id="view-ads-manager" class="hidden space-y-4">
-                <div class="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-semibold shrink-0">
-                    <button onclick="AdsManager.switchTab('list')" id="btn-ads-tab-list" class="px-4 py-2 border-b-2 border-blue-600 text-blue-600">Listado de Campañas</button>
-                    <button onclick="AdsManager.switchTab('builder')" id="btn-ads-tab-builder" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Constructor & Previsualizador</button>
-                </div>
-
-                <div id="subview-ads-list" class="space-y-4">
-                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm text-xs">
-                        <div class="flex flex-wrap gap-1.5">
-                            <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-semibold">Active <span class="ml-1 bg-slate-200 px-1 rounded text-[10px]">1</span></button>
-                            <button class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 font-bold border border-blue-200">Paused <span class="ml-1 bg-blue-100 px-1 rounded text-[10px]">20</span></button>
-                            <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-semibold">All Campaigns <span class="ml-1 bg-slate-200 px-1 rounded text-[10px]">21</span></button>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-slate-400 font-medium">Proveedor Integrado:</span>
-                            <button class="px-2.5 py-1.5 rounded-lg bg-white border text-slate-700 font-bold flex items-center gap-1"><span class="text-blue-600 font-black">∞</span> Facebook Ads</button>
-                            <button class="px-2.5 py-1.5 rounded-lg bg-white border text-slate-400 flex items-center gap-1"><span class="text-red-500 font-bold">G</span> Google</button>
-                        </div>
-                    </div>
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto custom-scrollbar">
-                            <table class="w-full text-left border-collapse min-w-[1000px]">
-                                <thead>
-                                    <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
-                                        <th class="p-4 w-10"></th>
-                                        <th class="p-4">Campaign Name</th>
-                                        <th class="p-4">Status</th>
-                                        <th class="p-4">Created Date</th>
-                                        <th class="p-4">Daily Budget</th>
-                                        <th class="p-4">Cost</th>
-                                        <th class="p-4">Impressions</th>
-                                        <th class="p-4">Results</th>
-                                        <th class="p-4">CPA</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 text-xs text-slate-700" id="ads-table-body"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="subview-ads-builder" class="hidden h-[calc(100vh-210px)] flex gap-4 overflow-hidden items-stretch">
-                    <div class="w-60 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between shrink-0 shadow-sm">
-                        <div class="space-y-4">
-                            <div>
-                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-2">Estructura del AdSet</p>
-                                <div class="space-y-1">
-                                    <button class="w-full text-left text-xs font-semibold p-2 rounded-lg text-slate-600 hover:bg-slate-50 flex items-center gap-2"><i data-lucide="layers" class="w-3.5 h-3.5"></i> Campaign Level</button>
-                                    <button class="w-full text-left text-xs font-bold p-2 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center gap-2"><i data-lucide="sliders" class="w-3.5 h-3.5"></i> Configuración Base</button>
-                                    <button class="w-full text-left text-xs font-medium p-2 rounded-lg text-slate-500 hover:bg-slate-50 flex justify-between items-center">
-                                        <span class="truncate">Custom Location | Global</span> <i data-lucide="chevron-down" class="w-3 h-3"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="space-y-2 border-t border-slate-100 pt-4">
-                            <div class="flex items-center justify-between text-xs p-1">
-                                <span class="font-bold text-slate-500">Estado: Pausado</span>
-                                <div class="w-8 h-4 bg-slate-200 rounded-full relative cursor-not-allowed"><div class="w-3 h-3 bg-white rounded-full absolute top-0.5 left-0.5 shadow-sm"></div></div>
-                            </div>
-                            <button class="w-full bg-blue-400 text-white font-bold text-xs py-2 rounded-lg cursor-not-allowed shadow-inner">Publicar Cambios</button>
-                        </div>
-                    </div>
-
-                    <div class="flex-1 bg-white border border-slate-200 rounded-xl p-5 overflow-y-auto custom-scrollbar space-y-5 shadow-sm">
-                        <div class="flex justify-between items-start border-b border-slate-100 pb-3">
-                            <div>
-                                <span class="text-[9px] font-black text-blue-600 uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Outcome Leads</span>
-                                <h3 class="text-base font-extrabold text-slate-900 mt-1">Delivery Register Data</h3>
-                            </div>
-                        </div>
-                        <div class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden text-xs shadow-sm">
-                            <div class="grid grid-cols-3 p-3 bg-white"><span class="font-semibold text-slate-400">Campaign Name</span><span class="col-span-2 font-black text-slate-800" id="builder-meta-name">-</span></div>
-                            <div class="grid grid-cols-3 p-3 bg-white"><span class="font-semibold text-slate-400">Objetivo Meta</span><span class="col-span-2 font-bold text-slate-700">Generación de Clientes Potenciales</span></div>
-                            <div class="grid grid-cols-3 p-3 bg-white items-center"><span class="font-semibold text-slate-400">Daily Budget</span><span class="col-span-2 font-black text-slate-800 flex items-center gap-1">€ 3.00/día <i data-lucide="pencil" class="w-3 h-3 text-slate-400"></i></span></div>
-                        </div>
-                        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-1">
-                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Plantilla del Sistema Sincronizada</p>
-                            <h4 class="text-xs font-black text-slate-800" id="builder-meta-template">-</h4>
-                            <p class="text-[11px] text-slate-400">Esta plantilla inyecta automáticamente los campos en el CRM al recibir un webhook.</p>
-                        </div>
-                    </div>
-
-                    <div class="w-80 bg-white border border-slate-200 rounded-xl p-4 flex flex-col shrink-0 overflow-y-auto custom-scrollbar shadow-sm">
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Vista de Feed Móvil (Mockup)</p>
-                        <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xl flex flex-col border-4 border-slate-900">
-                            <div class="bg-slate-900 px-4 py-1.5 flex justify-between items-center text-[10px] text-white font-medium shrink-0"><span>9:41</span><div class="w-12 h-3.5 bg-black rounded-full"></div><i data-lucide="battery" class="w-3.5 h-3.5"></i></div>
-                            <div class="relative aspect-[3/4] bg-slate-900 w-full overflow-hidden flex items-end">
-                                <img src="img/imageInmueble1.png" alt="Creative Advisor" class="absolute inset-0 w-full h-full object-cover opacity-90" onerror="this.src='https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80'">
-                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
-                                <div class="relative p-4 w-full text-center z-10"><span class="text-4xl font-black text-white tracking-tight drop-shadow-2xl">500€<span class="text-sm font-normal">/mes</span></span></div>
-                            </div>
-                            <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-                                <div class="flex-1 min-w-0">
-                                    <h5 class="text-[11px] font-black text-slate-800 truncate">💥 ¡Escala tus ventas sin estrés!</h5>
-                                    <p class="text-[10px] text-slate-500 truncate mt-0.5">💥 Automatiza tu negocio con nuestro plan.</p>
-                                </div>
-                                <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] px-3 py-2 rounded-lg shadow-md shrink-0 transition-all">Learn more</button>
-                            </div>
-                        </div>
-                    </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900">Campañas y Tráfico</h3>
+                    <p class="text-xs text-slate-500 mt-1">Usa la ficha <strong>Video a Meta + Landing</strong> del menú izquierdo para publicar videos con enlace directo a tu landing page.</p>
                 </div>
             </section>
 
             <section id="view-automations" class="hidden space-y-6">
                 <div>
                     <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Workflow Engine Visual</h2>
-                    <p class="text-xs text-slate-500">Automatizaciones lógicas ejecutadas en tiempo de ejecución de sub-cuenta.</p>
+                    <p class="text-xs text-slate-500">Flujo automático al capturar un lead desde la landing page.</p>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col items-center overflow-x-auto min-h-[500px] justify-start pt-10">
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col items-center overflow-x-auto min-h-[360px] justify-start pt-8">
                     <div class="w-64 bg-amber-50 border-2 border-amber-400 p-4 rounded-xl text-center shadow-md relative node-line">
-                        <span class="text-[9px] font-black bg-amber-400 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">DISPARADOR (TRIGGER)</span>
-                        <h4 class="text-xs font-black text-slate-800 mt-2">Formulario de Facebook Recibido</h4>
-                        <p class="text-[10px] text-slate-500 mt-1">Campaña vinculada: "500€ al mes"</p>
-                    </div>
-                    <div class="w-64 bg-white border-2 border-slate-200 p-4 rounded-xl text-center shadow-md relative mt-6 node-line">
-                        <span class="text-[9px] font-black bg-blue-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">ACCIÓN CRM</span>
-                        <h4 class="text-xs font-black text-slate-800 mt-2">Crear/Actualizar Oportunidad</h4>
-                        <p class="text-[10px] text-slate-500 mt-1">Fase: Lead Entrante · Estado: Abierto</p>
-                    </div>
-                    <div class="w-64 bg-white border-2 border-slate-200 p-4 rounded-xl text-center shadow-md relative mt-6 node-line">
-                        <span class="text-[9px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">COMUNICACIÓN OMNICANAL</span>
-                        <h4 class="text-xs font-black text-slate-800 mt-2">Enviar Mensaje de WhatsApp</h4>
-                        <p class="text-[10px] text-slate-500 mt-1">Plantilla: Auto-respuesta de bienvenida de IA</p>
+                        <span class="text-[9px] font-black bg-amber-400 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">DISPARADOR</span>
+                        <h4 class="text-xs font-black text-slate-800 mt-2">Formulario de Landing Enviado</h4>
+                        <p class="text-[10px] text-slate-500 mt-1">Captura desde video o campaña</p>
                     </div>
                     <div class="w-64 bg-white border-2 border-slate-200 p-4 rounded-xl text-center shadow-md relative mt-6 node-line-last">
-                        <span class="text-[9px] font-black bg-purple-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">NOTIFICACIÓN</span>
-                        <h4 class="text-xs font-black text-slate-800 mt-2">Alerta Push interna al Broker</h4>
-                        <p class="text-[10px] text-slate-500 mt-1">Asignado a: Administrador</p>
+                        <span class="text-[9px] font-black bg-blue-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">ACCIÓN CRM</span>
+                        <h4 class="text-xs font-black text-slate-800 mt-2">Registrar Lead en Pipeline</h4>
+                        <p class="text-[10px] text-slate-500 mt-1">Fase: Lead Entrante</p>
                     </div>
                 </div>
             </section>
 
-            <!-- MÓDULO INTEGRADO DE EMBUDOS Y PAGE BUILDER -->
             <section id="view-funnels" class="hidden h-full flex flex-col">
                 <div id="funnels-subview-list" class="p-6 space-y-4">
                     <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex justify-between items-center">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Embudos y Sitios Web</h3>
-                            <p class="text-xs text-slate-500">Administra tus embudos comerciales y páginas de captura.</p>
+                            <h3 class="text-sm font-bold text-slate-900">Embudos y Landing Pages</h3>
+                            <p class="text-xs text-slate-500">Gestiona tus páginas de captura vinculadas al CRM.</p>
                         </div>
                         <button onclick="PageBuilder.createNewFunnel()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Nuevo Embudo
@@ -859,139 +537,21 @@
                             <button onclick="PageBuilder.closeBuilder()" class="text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition-all">
                                 ← Atrás
                             </button>
-                            <div class="h-5 w-px bg-slate-200"></div>
-                            <div class="flex items-center gap-1 text-slate-600">
-                                <button title="Agregar Elemento (+)" onclick="PageBuilder.addElementPrompt()" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors font-bold text-xs flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i></button>
-                                <button title="Secciones" onclick="alert('Módulo de Secciones desplegado');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="layers" class="w-4 h-4"></i></button>
-                                <button title="Filas & Columnas" onclick="alert('Módulo de Filas y Columnas desplegado');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="columns" class="w-4 h-4"></i></button>
-                                <button title="Código Personalizado" onclick="alert('Inyector de Código HTML/CSS/JS habilitado');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="code" class="w-4 h-4"></i></button>
-                                <button title="Texto / Título" onclick="alert('Añadir Bloque de Texto');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="type" class="w-4 h-4"></i></button>
-                                <button title="Medias e Imágenes" onclick="alert('Añadir Galería / Imagen');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="image" class="w-4 h-4"></i></button>
-                                <button title="Botones de Acción" onclick="alert('Añadir Botón de Acción');" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><i data-lucide="square" class="w-4 h-4"></i></button>
-                            </div>
                         </div>
-
-                        <div class="flex items-center gap-4">
-                            <select id="builder-page-selector" onchange="PageBuilder.switchPageStep(this.value)" class="text-xs font-bold border border-slate-300 rounded-lg px-3 py-1 bg-white outline-none focus:border-blue-500 cursor-pointer">
-                                <option value="p1">Linktree para Clientes</option>
-                                <option value="p2">Linktree para Inmobiliaria</option>
-                                <option value="p3">Vendemos tu Casa</option>
-                            </select>
-                            <div class="h-4 w-px bg-slate-200"></div>
-                            <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-slate-600">
-                                <button onclick="PageBuilder.setViewport('desktop')" id="view-btn-desktop" class="p-1 rounded bg-white shadow-sm text-blue-600"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="PageBuilder.setViewport('tablet')" id="view-btn-tablet" class="p-1 rounded hover:bg-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="PageBuilder.setViewport('mobile')" id="view-btn-mobile" class="p-1 rounded hover:bg-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
-                            </div>
-                            <span class="text-[11px] font-mono text-slate-400 font-bold">100%</span>
-                        </div>
-
                         <div class="flex items-center gap-2">
                             <button title="Vista previa" onclick="App.openPublicFunnel()" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"><i data-lucide="eye" class="w-4 h-4"></i></button>
-                            <button title="Guardar borrador" onclick="PageBuilder.saveChanges(false)" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"><i data-lucide="save" class="w-4 h-4"></i></button>
                             <button onclick="PageBuilder.saveChanges(true)" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-4 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
                                 <i data-lucide="send" class="w-3.5 h-3.5"></i> Publicar
                             </button>
                         </div>
                     </div>
 
-                    <div class="bg-slate-50 border-b border-slate-200 py-1 px-4 text-center text-[11px] font-mono text-blue-600 flex items-center justify-center gap-2 shrink-0">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <a href="javascript:void(0)" onclick="App.openPublicFunnel()" id="builder-live-url-display" class="hover:underline font-bold">Abrir Vista Previa Interactiva (Landing Page)</a>
-                    </div>
-
-                    <div class="flex-1 flex overflow-hidden">
-                        <div class="flex-1 bg-slate-900/95 p-6 overflow-y-auto custom-scrollbar flex justify-center items-start relative border-r border-slate-800">
-                            <div id="builder-canvas-viewport" class="w-full max-w-xl transition-all duration-300">
-                                <div id="landing-preview-canvas" class="w-full bg-cover bg-center rounded-2xl p-8 border-2 border-slate-700 shadow-2xl space-y-6 relative min-h-[620px] flex flex-col justify-between" style="background-image: linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80');">
-                                    <div class="text-center pt-2">
-                                        <div id="el-logo-container" onclick="PageBuilder.selectElement('logo', event)" data-element-type="Image" class="builder-element inline-block bg-slate-200/90 text-slate-900 font-extrabold text-lg px-8 py-2.5 rounded-lg shadow-md">
-                                            <span id="preview-logo-text">xtucasa</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="builder-dynamic-canvas-slot"></div>
-
-                                    <div id="el-footer-container" onclick="PageBuilder.selectElement('footer', event)" data-element-type="Custom Values" class="builder-element text-center text-white space-y-1.5 pt-4 border-t border-white/10 text-[11px] p-2">
-                                        <h4 id="preview-business-name" class="font-bold tracking-wide">{{ custom_values.nombre_de_negocio }}</h4>
-                                        <div class="text-[10px] text-slate-300 space-y-0.5 font-mono">
-                                            <p>📞 {{ custom_values.telefono_inmobiliaria }}</p>
-                                            <p>✉️ {{ custom_values.correo_inmobiliaria }}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="flex-1 bg-slate-900/95 p-6 overflow-y-auto custom-scrollbar flex justify-center items-start">
+                        <div id="builder-canvas-viewport" class="w-full max-w-xl bg-white rounded-2xl p-8 shadow-2xl space-y-4">
+                            <h3 class="text-base font-black text-slate-900">Vista de Embudo</h3>
+                            <p class="text-xs text-slate-500">Abre la vista previa para probar el formulario y ver cómo entra el lead al CRM.</p>
+                            <button onclick="App.openPublicFunnel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Abrir Landing de Captura</button>
                         </div>
-
-                        <aside class="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 shadow-xl">
-                            <div class="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                                <h4 id="inspector-element-title" class="text-xs font-black text-slate-800 uppercase tracking-wider">Image (Logo)</h4>
-                                <button onclick="PageBuilder.deselectElement()" class="text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
-                            </div>
-
-                            <div class="flex border-b border-slate-200 text-xs font-bold text-center bg-slate-100/60">
-                                <button onclick="PageBuilder.switchInspectorTab('general')" id="tab-btn-general" class="flex-1 py-2.5 border-b-2 border-blue-600 text-blue-600">General</button>
-                                <button onclick="PageBuilder.switchInspectorTab('styles')" id="tab-btn-styles" class="flex-1 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Estilos</button>
-                                <button onclick="PageBuilder.switchInspectorTab('animations')" id="tab-btn-animations" class="flex-1 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Animaciones</button>
-                            </div>
-
-                            <div class="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-5 text-xs">
-                                <div id="tab-content-general" class="space-y-4">
-                                    <div>
-                                        <label class="block font-bold text-slate-600 mb-1">Nombre del elemento</label>
-                                        <input type="text" id="inspector-el-name" value="Logo Header" class="w-full border border-slate-200 p-2 rounded-lg font-semibold outline-none focus:border-blue-500">
-                                    </div>
-                                    <div class="border-t pt-3 space-y-3">
-                                        <p class="font-bold text-slate-400 uppercase text-[10px]">Acciones de imagen / enlace</p>
-                                        <select class="w-full border border-slate-200 p-2 rounded-lg bg-white outline-none">
-                                            <option>Ninguno</option>
-                                            <option>Abrir URL de StelaFunnels</option>
-                                        </select>
-                                    </div>
-                                    <div class="border-t pt-3 space-y-3">
-                                        <p class="font-bold text-slate-400 uppercase text-[10px]">Imagen / Variable</p>
-                                        <input type="text" id="inspector-img-val" value="{{ custom_values.logotipo }}" oninput="PageBuilder.updateElementProperty('logoText', this.value)" class="w-full border border-slate-200 p-2 rounded-lg font-mono text-[11px] outline-none focus:border-blue-500">
-                                        <label class="block font-medium text-slate-600 mt-2">Texto alternativo (¡para SEO!)</label>
-                                        <input type="text" placeholder="SEO Alt Text" class="w-full border border-slate-200 p-2 rounded-lg outline-none">
-                                    </div>
-                                </div>
-
-                                <div id="tab-content-styles" class="hidden space-y-4">
-                                    <div>
-                                        <label class="block font-bold text-slate-600 mb-1">Tamaño</label>
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <div><span class="text-[10px] text-slate-400 font-bold">Anchura</span><div class="flex border rounded-lg overflow-hidden"><input type="number" value="250" class="w-full p-2 text-xs outline-none"><span class="p-2 bg-slate-50 text-slate-400 font-bold border-l">px</span></div></div>
-                                            <div><span class="text-[10px] text-slate-400 font-bold">Altura</span><div class="flex border rounded-lg overflow-hidden"><input type="text" value="auto" readonly class="w-full p-2 text-xs outline-none bg-slate-50 text-slate-400"></div></div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t pt-3">
-                                        <label class="block font-bold text-slate-600 mb-1">Color de Fondo del Contenedor</label>
-                                        <input type="color" value="#e2e8f0" onchange="PageBuilder.updateBgColor(this.value)" class="w-full h-9 p-1 border rounded-lg cursor-pointer">
-                                    </div>
-                                </div>
-
-                                <div id="tab-content-animations" class="hidden space-y-4">
-                                    <p class="text-slate-400 italic text-[11px]">Configura efectos de entrada Fade-In / Bounce para este elemento al cargar la página.</p>
-                                </div>
-                            </div>
-
-                            <div class="p-3 border-t border-slate-200 bg-slate-50">
-                                <button onclick="PageBuilder.saveChanges(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl shadow transition-all">Guardar Cambios</button>
-                            </div>
-                        </aside>
-                    </div>
-                </div>
-            </section>
-
-            <section id="view-settings" class="hidden space-y-4">
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
-                    <h3 class="text-sm font-bold text-slate-900 border-b pb-2">Configuración del Perfil y Suscripción</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div><label class="block font-bold text-slate-500 mb-1 uppercase tracking-wider text-[10px]">Webhook de Leads</label><input type="text" readonly value="/api/meta/leads" class="w-full bg-slate-50 border p-2.5 rounded-lg font-mono text-slate-600 outline-none"></div>
-                        <div><label class="block font-bold text-slate-500 mb-1 uppercase tracking-wider text-[10px]">Ecosistema Integrador</label><input type="text" readonly value="Stelafunnels Multi-Tenant Production" class="w-full bg-slate-50 border p-2.5 rounded-lg text-slate-600 outline-none"></div>
-                    </div>
-                    <div class="pt-2">
-                        <button onclick="StripeBilling.openPortal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-lg">Abrir Portal de Facturación Stripe</button>
                     </div>
                 </div>
             </section>
@@ -1014,7 +574,7 @@
                     <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Teléfono Móvil</label><input type="text" id="form-lead-phone" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Comercial Trato (€)</label><input type="number" id="form-lead-value" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
+                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Comercial Trato</label><input type="number" id="form-lead-value" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
                     <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Origen de Tráfico</label><select id="form-lead-source" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"><option value="Facebook Ads">Facebook Ads</option><option value="Landing Page">Landing Page</option><option value="Google Ads">Google Ads</option><option value="WhatsApp Inbound">WhatsApp Inbound</option></select></div>
                 </div>
                 <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline Comercial</label><select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"></select></div>
@@ -1041,302 +601,14 @@
 
         const Store = {
             leads: [],
-            campaigns: [],
             funnels: [],
             activeChatId: null,
-            pagesData: [],
 
             init() {
-                this.campaigns = [
-                    { id: 'c1', name: '500€ al mes', status: 'Paused', created: '05/08/2026 08:02 PM', budget: 3.00, cost: 87.30, impressions: 8230, results: 4, cpa: 21.83, templateName: '500€ al mes 3' },
-                    { id: 'c2', name: 'contado 7 días', status: 'Paused', created: '05/08/2026 07:46 PM', budget: 3.00, cost: 86.16, impressions: 12272, results: 0, cpa: 0, templateName: 'contado 7 días template' },
-                    { id: 'c3', name: 'valoración', status: 'Paused', created: '05/08/2026 07:38 PM', budget: 1.00, cost: 5.23, impressions: 817, results: 0, cpa: 0, templateName: 'valoracion v1' }
-                ];
-
                 this.funnels = [
-                    { id: 'f1', name: 'Captaciones', updated: '05 Nov 2025 08:46 PM', steps: 24, url: '#public-funnel' },
-                    { id: 'f2', name: 'Captaciones 2.0 NUEVOS ANUNCIOS', updated: 'Apr 09, 2026 03:19 PM', steps: 11, url: '#public-funnel' },
-                    { id: 'f3', name: 'Compradores', updated: 'Feb 18, 2026 01:36 PM', steps: 2, url: '#public-funnel' }
+                    { id: 'f1', name: 'Embudo Principal de Captación', updated: 'Hoy', steps: 2, url: '#public-funnel' }
                 ];
-
-                this.leads = [
-                    { id: '1', name: 'Carlos Mendoza', email: 'carlos@mendoza.com', phone: '+34 655 123 456', value: 145000, stage: 'lead_entrante', source: 'Facebook Ads', status: 'Abierto', tags: ['Inversionista'], messages: [{ sender: 'lead', text: 'Hola, vi el anuncio comercial. Solicito información.' }, { sender: 'agent', text: 'Hola Carlos. Un gusto saludarte, ¿en qué podemos ayudarte?' }] },
-                    { id: '2', name: 'Laura Restrepo', email: 'laura.res@gmail.com', phone: '+34 600 987 654', value: 280000, stage: 'cita_agendada', source: 'Google Ads', status: 'Abierto', tags: ['Alta Gama'], messages: [{ sender: 'lead', text: 'Confirmado para la reunión del sábado.' }] }
-                ];
-            }
-        };
-
-        const StripeBilling = {
-            async startAnnualCheckout() {
-                try {
-                    const email = document.getElementById('auth-email')?.value || window.currentUser?.email || '';
-                    const res = await fetch('/api/stripe/create-checkout-session', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email })
-                    });
-                    const data = await res.json();
-                    if (data.success && data.url) {
-                        window.location.href = data.url;
-                    } else {
-                        alert(data.error || 'No se pudo iniciar el pago anual en Stripe.');
-                    }
-                } catch (e) {
-                    alert('Error conectando con el servidor de pagos.');
-                }
-            },
-
-            async openPortal() {
-                try {
-                    const res = await fetch('/api/stripe/portal', { method: 'POST' });
-                    const data = await res.json();
-                    if (data.success && data.url) {
-                        window.location.href = data.url;
-                    } else {
-                        alert(data.error || 'No se pudo abrir el portal de Stripe.');
-                    }
-                } catch (e) {
-                    alert('Error al abrir el portal de facturación.');
-                }
-            }
-        };
-
-        const SuperadminUI = {
-            async loadTenants() {
-                const tbody = document.getElementById('superadmin-tenants-body');
-                if (!tbody) return;
-                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-slate-400">Cargando cuentas...</td></tr>';
-                try {
-                    const res = await fetch('/api/superadmin/tenants');
-                    const data = await res.json();
-                    if (!data.success) {
-                        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-rose-600">${data.error || 'No autorizado'}</td></tr>`;
-                        return;
-                    }
-                    if (!data.tenants.length) {
-                        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-slate-400">Aún no hay clientes registrados.</td></tr>';
-                        return;
-                    }
-                    tbody.innerHTML = data.tenants.map(t => {
-                        const isActive = t.subscription_status === 'active';
-                        const nextStatus = isActive ? 'suspended' : 'active';
-                        return `
-                            <tr class="hover:bg-slate-50">
-                                <td class="p-4 font-bold text-slate-900">${t.name}</td>
-                                <td class="p-4 text-slate-600">${t.admin_email || '-'}</td>
-                                <td class="p-4 uppercase text-[10px] font-black text-blue-600">${t.plan_type || 'annual'}</td>
-                                <td class="p-4">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-                                        ${isActive ? 'Activa' : 'Suspendida'}
-                                    </span>
-                                </td>
-                                <td class="p-4 text-right">
-                                    <button onclick="SuperadminUI.toggleStatus('${t.id}', '${nextStatus}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${isActive ? 'bg-rose-50 text-rose-600 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'}">
-                                        ${isActive ? 'Suspender' : 'Activar'}
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
-                } catch (e) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-rose-600">Error consultando clientes.</td></tr>';
-                }
-            },
-
-            async createTenant(e) {
-                e.preventDefault();
-                const msgBox = document.getElementById('sa-status-msg');
-                const companyName = document.getElementById('sa-company').value.trim();
-                const email = document.getElementById('sa-email').value.trim();
-                const password = document.getElementById('sa-password').value;
-
-                try {
-                    const res = await fetch('/api/superadmin/tenants', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ companyName, email, password, planType: 'annual' })
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                        msgBox.className = 'mt-3 p-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                        msgBox.textContent = `Cuenta creada para ${email} y activada al instante.`;
-                        msgBox.classList.remove('hidden');
-                        document.getElementById('form-create-tenant').reset();
-                        this.loadTenants();
-                    } else {
-                        msgBox.className = 'mt-3 p-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-                        msgBox.textContent = data.error || 'Error al crear cuenta.';
-                        msgBox.classList.remove('hidden');
-                    }
-                } catch (err) {
-                    msgBox.className = 'mt-3 p-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-                    msgBox.textContent = 'Error de red al crear la cuenta.';
-                    msgBox.classList.remove('hidden');
-                }
-            },
-
-            async toggleStatus(tenantId, status) {
-                try {
-                    const res = await fetch(`/api/superadmin/tenants/${tenantId}/status`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ status })
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                        this.loadTenants();
-                    } else {
-                        alert(data.error || 'No se pudo cambiar el estado.');
-                    }
-                } catch (e) {
-                    alert('Error al actualizar el estado.');
-                }
-            }
-        };
-
-        const FunnelStepsEngine = {
-            currentStep: 1,
-            formData: {},
-
-            render() {
-                const container = document.getElementById('funnel-step-container');
-                if (!container) return;
-
-                if (this.currentStep === 1) {
-                    container.innerHTML = `
-                        <h3 class="font-extrabold text-xs text-slate-500 uppercase text-center mb-1">Rellena el siguiente Formulario para Vender tu Propiedad</h3>
-                        <h4 class="font-black text-base text-slate-900 text-center mb-4">¿Dónde está la propiedad? *</h4>
-                        <div class="space-y-2.5">
-                            <label class="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all font-semibold text-xs">
-                                <input type="radio" name="ubicacion" value="San Fernando (Cádiz)" class="w-4 h-4 text-blue-600" checked> En San Fernando (Cádiz)
-                            </label>
-                            <label class="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all font-semibold text-xs">
-                                <input type="radio" name="ubicacion" value="Resto de España" class="w-4 h-4 text-blue-600"> Resto de España
-                            </label>
-                        </div>
-                        <button onclick="FunnelStepsEngine.nextStep(1)" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-3.5 rounded-xl mt-4 shadow-lg transition-all flex items-center justify-center gap-1">Siguiente →</button>
-                    `;
-                } else if (this.currentStep === 2) {
-                    container.innerHTML = `
-                        <h3 class="font-extrabold text-xs text-slate-500 uppercase text-center mb-1">Rellena el siguiente Formulario para Vender tu Propiedad</h3>
-                        <h4 class="font-black text-base text-slate-900 text-center mb-4">Motivo de Venta *</h4>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Selecciona una opción</label>
-                            <select id="sel-motivo" class="w-full border border-slate-300 p-3 rounded-xl bg-white text-xs font-semibold outline-none focus:border-blue-600">
-                                <option value="Comprar otra vivienda">Comprar otra vivienda</option>
-                                <option value="Cambio de ciudad">Cambio de ciudad</option>
-                                <option value="Herencia">Herencia</option>
-                                <option value="No quiero seguir alquilando">No quiero seguir alquilando</option>
-                                <option value="Divorcio">Divorcio</option>
-                                <option value="Pagar una deuda">Pagar una deuda</option>
-                                <option value="Otros">Otros</option>
-                            </select>
-                        </div>
-                        <div class="flex gap-2.5 mt-4">
-                            <button onclick="FunnelStepsEngine.prevStep()" class="w-1/2 border border-slate-300 hover:bg-slate-50 py-3 rounded-xl font-bold text-xs transition-all">← Atrás</button>
-                            <button onclick="FunnelStepsEngine.nextStep(2)" class="w-1/2 bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl font-bold text-xs shadow-lg transition-all">Siguiente →</button>
-                        </div>
-                    `;
-                } else if (this.currentStep === 3) {
-                    container.innerHTML = `
-                        <h3 class="font-extrabold text-xs text-slate-500 uppercase text-center mb-1">Rellena el siguiente Formulario para Vender tu Propiedad</h3>
-                        <h4 class="font-black text-base text-slate-900 text-center mb-4">¿Cuándo quieres vender? *</h4>
-                        <div class="space-y-2.5">
-                            <label class="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 font-semibold text-xs"><input type="radio" name="plazo" value="Lo antes posible" class="w-4 h-4 text-blue-600" checked> Lo antes posible</label>
-                            <label class="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 font-semibold text-xs"><input type="radio" name="plazo" value="En 3 - 6 meses" class="w-4 h-4 text-blue-600"> En 3 - 6 meses</label>
-                            <label class="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 font-semibold text-xs"><input type="radio" name="plazo" value="En más de 6 meses" class="w-4 h-4 text-blue-600"> En más de 6 meses</label>
-                        </div>
-                        <div class="flex gap-2.5 mt-4">
-                            <button onclick="FunnelStepsEngine.prevStep()" class="w-1/2 border border-slate-300 py-3 rounded-xl font-bold text-xs">← Atrás</button>
-                            <button onclick="FunnelStepsEngine.nextStep(3)" class="w-1/2 bg-slate-900 text-white py-3 rounded-xl font-bold text-xs shadow-lg">Siguiente →</button>
-                        </div>
-                    `;
-                } else if (this.currentStep === 4) {
-                    container.innerHTML = `
-                        <h3 class="font-extrabold text-xs text-slate-500 uppercase text-center mb-1">Rellena el siguiente Formulario para Vender tu Propiedad</h3>
-                        <h4 class="font-black text-base text-slate-900 text-center mb-3">Tipo de Propiedad y Medidas *</h4>
-                        <div class="space-y-3">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Tipo de Propiedad</label>
-                                <select id="sel-tipo" class="w-full border border-slate-300 p-2.5 rounded-xl bg-white text-xs font-semibold">
-                                    <option value="Casa">Casa</option><option value="Piso">Piso</option><option value="Chalet">Chalet</option><option value="Edificio">Edificio</option><option value="Terreno">Terreno</option><option value="Local Comercial">Local Comercial</option>
-                                </select>
-                            </div>
-                            <div class="grid grid-cols-3 gap-2">
-                                <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Tamaño (m²)</label><input type="number" id="inp-tam" placeholder="120" value="120" class="w-full border border-slate-300 p-2.5 rounded-xl text-xs"></div>
-                                <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Baños</label><input type="number" id="inp-banos" placeholder="2" value="2" class="w-full border border-slate-300 p-2.5 rounded-xl text-xs"></div>
-                                <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Habitaciones</label><input type="number" id="inp-hab" placeholder="3" value="3" class="w-full border border-slate-300 p-2.5 rounded-xl text-xs"></div>
-                            </div>
-                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">¿Cuál sería tu precio no negociable? *</label><input type="number" id="inp-precio" placeholder="180000" value="180000" class="w-full border border-slate-300 p-2.5 rounded-xl text-xs font-bold text-blue-600"></div>
-                        </div>
-                        <div class="flex gap-2.5 mt-4">
-                            <button onclick="FunnelStepsEngine.prevStep()" class="w-1/2 border border-slate-300 py-3 rounded-xl font-bold text-xs">← Atrás</button>
-                            <button onclick="FunnelStepsEngine.finish()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-xs shadow-lg">Enviar Lead 🚀</button>
-                        </div>
-                    `;
-                }
-            },
-
-            nextStep(stepNum) {
-                if (stepNum === 1) {
-                    const checked = document.querySelector('input[name="ubicacion"]:checked');
-                    if (!checked) { alert("⚠️ Por favor selecciona una ubicación."); return; }
-                    this.formData.ubicacion = checked.value;
-                } else if (stepNum === 2) {
-                    this.formData.motivo = document.getElementById('sel-motivo').value;
-                } else if (stepNum === 3) {
-                    const checked = document.querySelector('input[name="plazo"]:checked');
-                    if (!checked) { alert("⚠️ Por favor selecciona un plazo."); return; }
-                    this.formData.plazo = checked.value;
-                }
-                this.currentStep++;
-                this.render();
-            },
-
-            prevStep() {
-                if (this.currentStep > 1) {
-                    this.currentStep--;
-                    this.render();
-                }
-            },
-
-            async finish() {
-                this.formData.tipo = document.getElementById('sel-tipo').value;
-                this.formData.tamano = document.getElementById('inp-tam').value;
-                this.formData.banos = document.getElementById('inp-banos').value;
-                this.formData.habitaciones = document.getElementById('inp-hab').value;
-                this.formData.precio = document.getElementById('inp-precio').value;
-
-                const leadPayload = {
-                    name: 'Propietario (' + (this.formData.ubicacion || 'San Fernando') + ')',
-                    email: 'lead.inmobiliaria@stelafunnels.com',
-                    phone: '+34 600 000 000',
-                    value: parseInt(this.formData.precio) || 180000,
-                    stage: 'lead_entrante',
-                    source: 'Landing Page',
-                    notes: `${this.formData.tipo || 'Piso'} · ${this.formData.motivo || 'Venta'}`,
-                    customData: { ...this.formData }
-                };
-
-                try {
-                    await fetch('/api/meta/leads', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(leadPayload)
-                    });
-                } catch (e) {}
-
-                alert("🎉 ¡Lead inmobiliario calificado y enviado al CRM StelaFunnels!");
-                Store.leads.unshift({
-                    id: Date.now().toString(),
-                    ...leadPayload,
-                    status: 'Abierto',
-                    tags: [this.formData.tipo || 'Piso', 'Landing Page'],
-                    messages: [{ sender: 'lead', text: `Hola, quiero vender mi ${this.formData.tipo} en ${this.formData.ubicacion}.` }]
-                });
-
-                this.currentStep = 1;
-                this.render();
+                this.leads = [];
             }
         };
 
@@ -1351,100 +623,66 @@
                 if (this.currentStep === 1) {
                     container.innerHTML = `
                         <div class="text-center space-y-1">
-                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider bg-blue-50 px-2.5 py-1 rounded-full">Paso 1 de 4</span>
-                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Vende tu Propiedad sin Complicaciones</h3>
-                            <h4 class="font-black text-lg text-slate-900">¿Dónde está ubicada la propiedad? *</h4>
+                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider bg-blue-50 px-2.5 py-1 rounded-full">Paso 1 de 2</span>
+                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Solicitud de Información</h3>
+                            <h4 class="font-black text-lg text-slate-900">¿Qué te interesa conocer? *</h4>
                         </div>
-                        <div class="space-y-3 pt-2">
-                            <label class="flex items-center gap-3 p-4 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition-all font-bold text-xs"><input type="radio" name="ubicacion" value="San Fernando (Cádiz)" class="w-4 h-4 text-blue-600" checked> En San Fernando (Cádiz)</label>
-                            <label class="flex items-center gap-3 p-4 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition-all font-bold text-xs"><input type="radio" name="ubicacion" value="Resto de España" class="w-4 h-4 text-blue-600"> Resto de España</label>
+                        <div class="space-y-2.5 pt-2">
+                            <input type="text" id="pub-interest" placeholder="Ej. Cotización, consulta, servicio..." class="w-full border border-slate-300 p-3.5 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
+                            <input type="number" id="pub-value" placeholder="Presupuesto estimado (opcional)" class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
                         </div>
-                        <button onclick="PublicFunnelEngine.nextStep(1)" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-4 rounded-2xl shadow-xl transition-all">Siguiente →</button>
+                        <button onclick="PublicFunnelEngine.nextStep()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-4 rounded-2xl shadow-xl transition-all">Siguiente →</button>
                     `;
                 } else if (this.currentStep === 2) {
                     container.innerHTML = `
                         <div class="text-center space-y-1">
-                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider bg-blue-50 px-2.5 py-1 rounded-full">Paso 2 de 4</span>
-                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Cualificación Inmobiliaria</h3>
-                            <h4 class="font-black text-lg text-slate-900">¿Cuál es el motivo principal de venta? *</h4>
+                            <span class="text-[10px] font-black uppercase text-emerald-600 tracking-wider bg-emerald-50 px-2.5 py-1 rounded-full">Paso 2 de 2</span>
+                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Datos de Contacto</h3>
+                            <h4 class="font-black text-lg text-slate-900">Déjanos tus datos para contactarte</h4>
                         </div>
-                        <div class="space-y-2 pt-2">
-                            <select id="pub-motivo" class="w-full border border-slate-300 p-3.5 rounded-2xl bg-white text-xs font-semibold outline-none focus:border-blue-600">
-                                <option value="Comprar otra vivienda">Comprar otra vivienda</option>
-                                <option value="Herencia">Herencia</option>
-                                <option value="Cambio de ciudad">Cambio de ciudad</option>
-                                <option value="Divorcio">Divorcio</option>
-                                <option value="Otros">Otros</option>
-                            </select>
+                        <div class="space-y-3">
+                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nombre Completo *</label><input type="text" id="pub-name" placeholder="Tu nombre" class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
+                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Teléfono *</label><input type="text" id="pub-phone" placeholder="+34 600..." class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
+                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Correo Electrónico *</label><input type="email" id="pub-email" placeholder="tú@correo.com" class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
                         </div>
                         <div class="flex gap-3 pt-2">
-                            <button onclick="PublicFunnelEngine.prevStep()" class="w-1/2 border border-slate-300 py-3.5 rounded-2xl font-bold text-xs hover:bg-slate-50">← Atrás</button>
-                            <button onclick="PublicFunnelEngine.nextStep(2)" class="w-1/2 bg-slate-900 text-white py-3.5 rounded-2xl font-bold text-xs shadow-lg">Siguiente →</button>
+                            <button onclick="PublicFunnelEngine.prevStep()" class="w-1/2 border border-slate-300 py-3.5 rounded-2xl font-bold text-xs">← Atrás</button>
+                            <button onclick="PublicFunnelEngine.finish()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-xs shadow-xl">Enviar Datos</button>
                         </div>
                     `;
                 } else if (this.currentStep === 3) {
                     container.innerHTML = `
-                        <div class="text-center space-y-1">
-                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider bg-blue-50 px-2.5 py-1 rounded-full">Paso 3 de 4</span>
-                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Valoración y Precio</h3>
-                            <h4 class="font-black text-lg text-slate-900">¿Cuál sería tu precio no negociable? *</h4>
-                        </div>
-                        <div>
-                            <input type="number" id="pub-precio" value="180000" class="w-full border border-slate-300 p-4 rounded-2xl text-base font-black text-blue-600 outline-none focus:border-blue-600">
-                        </div>
-                        <div class="flex gap-3 pt-2">
-                            <button onclick="PublicFunnelEngine.prevStep()" class="w-1/2 border border-slate-300 py-3.5 rounded-2xl font-bold text-xs hover:bg-slate-50">← Atrás</button>
-                            <button onclick="PublicFunnelEngine.nextStep(3)" class="w-1/2 bg-slate-900 text-white py-3.5 rounded-2xl font-bold text-xs shadow-lg">Siguiente →</button>
-                        </div>
-                    `;
-                } else if (this.currentStep === 4) {
-                    container.innerHTML = `
-                        <div class="text-center space-y-1">
-                            <span class="text-[10px] font-black uppercase text-emerald-600 tracking-wider bg-emerald-50 px-2.5 py-1 rounded-full">Paso Final</span>
-                            <h3 class="font-extrabold text-xs text-slate-500 uppercase">Datos de Contacto</h3>
-                            <h4 class="font-black text-lg text-slate-900">¿Dónde te enviamos la valoración? *</h4>
-                        </div>
-                        <div class="space-y-3">
-                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nombre Completo</label><input type="text" id="pub-name" placeholder="Tu nombre" class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
-                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Teléfono Móvil (WhatsApp)</label><input type="text" id="pub-phone" placeholder="+34 600..." class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
-                            <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Correo Electrónico</label><input type="email" id="pub-email" placeholder="tú@correo.com" class="w-full border border-slate-300 p-3 rounded-xl text-xs font-semibold outline-none" required></div>
-                        </div>
-                        <div class="flex gap-3 pt-2">
-                            <button onclick="PublicFunnelEngine.prevStep()" class="w-1/2 border border-slate-300 py-3.5 rounded-2xl font-bold text-xs">← Atrás</button>
-                            <button onclick="PublicFunnelEngine.finish()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-xs shadow-xl">Enviar y Ver Valoración 🚀</button>
-                        </div>
-                    `;
-                } else if (this.currentStep === 5) {
-                    container.innerHTML = `
                         <div class="text-center space-y-4 py-4">
                             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-black">✓</div>
-                            <h3 class="font-black text-2xl text-slate-900">¡Valoración Solicitada con Éxito!</h3>
-                            <p class="text-xs text-slate-600 leading-relaxed">Hemos registrado tus datos en nuestro CRM comercial. Un asesor inmobiliario experto se comunicará contigo en breve.</p>
-                            <button onclick="App.exitPublicFunnel()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-3.5 rounded-2xl shadow-lg mt-4">Volver al CRM / Explorar Paneles</button>
+                            <h3 class="font-black text-2xl text-slate-900">¡Solicitud Recibida!</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">Tus datos se han enviado correctamente al CRM.</p>
+                            <button onclick="App.exitPublicFunnel()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-3.5 rounded-2xl shadow-lg mt-4">Volver al CRM</button>
                         </div>
                     `;
                 }
             },
 
-            nextStep(n) {
-                if (n === 1) this.formData.ubicacion = document.querySelector('input[name="ubicacion"]:checked').value;
-                if (n === 2) this.formData.motivo = document.getElementById('pub-motivo').value;
-                if (n === 3) this.formData.precio = parseInt(document.getElementById('pub-precio').value) || 180000;
+            nextStep() {
+                this.formData.interest = document.getElementById('pub-interest')?.value.trim() || 'Consulta general';
+                this.formData.value = parseInt(document.getElementById('pub-value')?.value, 10) || 0;
                 this.currentStep++;
                 this.render();
             },
 
             prevStep() {
-                if (this.currentStep > 1) { this.currentStep--; this.render(); }
+                if (this.currentStep > 1) {
+                    this.currentStep--;
+                    this.render();
+                }
             },
 
             async finish() {
-                const name = document.getElementById('pub-name').value;
-                const phone = document.getElementById('pub-phone').value;
-                const email = document.getElementById('pub-email').value;
+                const name = document.getElementById('pub-name')?.value.trim();
+                const phone = document.getElementById('pub-phone')?.value.trim();
+                const email = document.getElementById('pub-email')?.value.trim();
 
                 if (!name || !phone || !email) {
-                    alert("⚠️ Por favor completa todos tus datos de contacto.");
+                    alert("Completa nombre, teléfono y correo.");
                     return;
                 }
 
@@ -1455,10 +693,10 @@
                     name,
                     email,
                     phone,
-                    value: this.formData.precio || 180000,
+                    value: this.formData.value || 0,
                     stage: 'lead_entrante',
                     source: 'Landing Page',
-                    notes: `${this.formData.ubicacion || ''} · ${this.formData.motivo || ''}`,
+                    notes: this.formData.interest || '',
                     tenantId: tenantIdParam,
                     utm_source: params.get('utm_source') || 'facebook',
                     utm_medium: params.get('utm_medium') || 'video_landing',
@@ -1477,11 +715,11 @@
                     id: Date.now().toString(),
                     ...leadPayload,
                     status: 'Abierto',
-                    tags: ['Propietario', 'Landing Page'],
-                    messages: [{ sender: 'lead', text: `Hola, quiero vender mi propiedad en ${this.formData.ubicacion}. Motivo: ${this.formData.motivo}. Precio: €${this.formData.precio}.` }]
+                    tags: ['Landing Page'],
+                    messages: [{ sender: 'lead', text: `Interés: ${this.formData.interest || 'Consulta general'}` }]
                 });
 
-                this.currentStep = 5;
+                this.currentStep = 3;
                 this.render();
             }
         };
@@ -1510,9 +748,13 @@
                     });
                     const data = await res.json();
                     if (data.success && data.user) {
+                        if (data.user.role === 'superadmin') {
+                            window.location.href = '/superadmin.html';
+                            return;
+                        }
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
-                        this.navigate(data.user.role === 'superadmin' ? 'superadmin' : 'launchpad');
+                        this.navigate('launchpad');
                     } else {
                         alertBox.className = 'p-3 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                         alertBox.textContent = data.error || 'Credenciales inválidas.';
@@ -1536,7 +778,7 @@
                     const res = await fetch('/api/auth/register', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ name, email, password, industry: 'real_estate' })
+                        body: JSON.stringify({ name, email, password, industry: 'general' })
                     });
                     const data = await res.json();
                     if (data.success && data.user) {
@@ -1563,7 +805,6 @@
             async init() {
                 Store.init();
                 this.populateStageSelectors();
-                SocialPublisher.setupEvents();
 
                 const loadingScreen = document.getElementById('app-loading-screen');
                 const hideLoader = () => {
@@ -1572,41 +813,9 @@
                     }
                 };
 
-                const urlParams = new URLSearchParams(window.location.search);
-                const checkoutBanner = document.getElementById('checkout-banner');
-                if (checkoutBanner && urlParams.get('checkout') === 'success') {
-                    checkoutBanner.className = 'p-3 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                    checkoutBanner.textContent = '¡Pago anual confirmado en Stripe! Tu cuenta está lista para iniciar sesión.';
-                    checkoutBanner.classList.remove('hidden');
-                } else if (checkoutBanner && urlParams.get('checkout') === 'cancelled') {
-                    checkoutBanner.className = 'p-3 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
-                    checkoutBanner.textContent = 'El proceso de pago anual fue cancelado.';
-                    checkoutBanner.classList.remove('hidden');
-                }
-
                 if (window.location.hash === '#public-funnel') {
                     hideLoader();
                     this.openPublicFunnel();
-                    return;
-                }
-
-                if (urlParams.has('success') || urlParams.get('success') === 'meta_connected' || urlParams.get('success') === 'google_connected') {
-                    try {
-                        const res = await fetch('/api/user-session');
-                        const data = await res.json();
-                        if (data.loggedIn && data.user) {
-                            this.setUserProfileUI(data.user);
-                            document.getElementById('view-login').classList.add('hidden');
-                            this.navigate(data.user.role === 'superadmin' ? 'superadmin' : 'launchpad');
-                        } else {
-                            document.getElementById('view-login').classList.remove('hidden');
-                        }
-                    } catch (e) {
-                        document.getElementById('view-login').classList.remove('hidden');
-                    } finally {
-                        hideLoader();
-                        window.history.replaceState({}, document.title, window.location.pathname);
-                    }
                     return;
                 }
 
@@ -1615,15 +824,18 @@
                     const data = await res.json();
                     
                     if (data.loggedIn && data.user) {
+                        if (data.user.role === 'superadmin') {
+                            window.location.href = '/superadmin.html';
+                            return;
+                        }
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         
                         const pathSegments = window.location.pathname.split('/').filter(Boolean);
                         const lastSegment = pathSegments[pathSegments.length - 1];
-                        const validViews = ['superadmin', 'launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels', 'settings', 'social-media'];
+                        const validViews = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels'];
                         
-                        const defaultView = data.user.role === 'superadmin' ? 'superadmin' : 'launchpad';
-                        const activeView = validViews.includes(lastSegment) ? lastSegment : defaultView;
+                        const activeView = validViews.includes(lastSegment) ? lastSegment : 'launchpad';
                         this.navigate(activeView);
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
@@ -1641,14 +853,10 @@
                 const emailEl = document.getElementById('user-email-display');
                 const avatarEl = document.getElementById('user-avatar-container');
                 const tenantEl = document.getElementById('sidebar-tenant-name');
-                const saNav = document.getElementById('nav-superadmin');
+                const bizEl = document.getElementById('public-funnel-business');
 
-                if (saNav) {
-                    saNav.classList.toggle('hidden', user.role !== 'superadmin');
-                }
-                if (tenantEl && user.name) {
-                    tenantEl.innerText = user.role === 'superadmin' ? 'Control Maestro Superadmin' : user.name;
-                }
+                if (tenantEl && user.name) tenantEl.innerText = user.name;
+                if (bizEl && user.name) bizEl.innerText = user.name;
                 if (nameEl) nameEl.innerText = user.name || 'Usuario';
                 if (emailEl) emailEl.innerText = user.email || 'cliente@empresa.com';
                 if (avatarEl) {
@@ -1684,46 +892,31 @@
             },
 
             navigate(viewId) {
-                const views = ['superadmin', 'launchpad', 'dashboard', 'social-media', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels', 'settings'];
+                const views = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels'];
                 
                 views.forEach(v => {
                     const el = document.getElementById(`view-${v}`);
                     if (el) el.classList.add('hidden');
                     
                     const nav = document.getElementById(`nav-${v}`);
-                    if (nav && v !== 'superadmin') nav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white";
+                    if (nav) nav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white";
                 });
 
                 const targetView = document.getElementById(`view-${viewId}`);
-                if (targetView) {
-                    targetView.classList.remove('hidden');
-                }
+                if (targetView) targetView.classList.remove('hidden');
                 
                 const targetNav = document.getElementById(`nav-${viewId}`);
                 if (targetNav) {
-                    if (viewId !== 'superadmin') {
-                        targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all text-white bg-blue-600/10 border-l-4 border-blue-600";
-                    }
+                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all text-white bg-blue-600/10 border-l-4 border-blue-600";
                     const titleEl = document.getElementById('current-view-title');
-                    if (titleEl) {
-                        titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
-                    }
+                    if (titleEl) titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
                 }
 
-                const locationId = (window.currentUser && window.currentUser.id) ? window.currentUser.id : 'client_enterprise';
-                const newPath = viewId === 'dashboard' 
-                    ? `/v2/location/${locationId}/dashboard` 
-                    : `/v2/location/${locationId}/${viewId}`;
-                    
-                window.history.pushState({ view: viewId }, '', newPath);
-
-                if (viewId === 'superadmin') SuperadminUI.loadTenants();
-                if (viewId === 'launchpad' && typeof checkMetaConnectionStatus === 'function') checkMetaConnectionStatus();
+                if (viewId === 'launchpad') checkMetaConnectionStatus();
                 if (viewId === 'dashboard') this.renderDashboard();
                 if (viewId === 'pipeline') this.renderPipeline();
                 if (viewId === 'conversations') ChatEngine.render();
                 if (viewId === 'contacts') this.renderContacts();
-                if (viewId === 'ads-manager') AdsManager.render();
                 if (viewId === 'funnels') PageBuilder.renderList();
 
                 if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1738,12 +931,15 @@
 
             renderDashboard() {
                 const totalLeads = Store.leads.length;
-                const totalVal = Store.leads.filter(l => l.status === 'Abierto').reduce((sum, l) => sum + (Number(l.value) || 0), 0);
+                const openLeads = Store.leads.filter(l => (l.status || 'Abierto') === 'Abierto');
+                const totalVal = openLeads.reduce((sum, l) => sum + (Number(l.value) || 0), 0);
                 
                 const totalLeadsEl = document.getElementById('dash-total-leads');
                 const pipelineValEl = document.getElementById('dash-pipeline-value');
+                const openOppsEl = document.getElementById('dash-open-opps');
                 if(totalLeadsEl) totalLeadsEl.innerText = totalLeads;
-                if(pipelineValEl) pipelineValEl.innerText = `€${totalVal.toLocaleString()}`;
+                if(pipelineValEl) pipelineValEl.innerText = totalVal.toLocaleString();
+                if(openOppsEl) openOppsEl.innerText = openLeads.length;
 
                 const funnelContainer = document.getElementById('dash-funnel-container');
                 if (funnelContainer) {
@@ -1799,7 +995,7 @@
                         cards += `
                             <div onclick="App.openEditModal('${l.id}')" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer space-y-2">
                                 <div class="flex justify-between items-start"><h4 class="font-bold text-xs text-slate-800 truncate max-w-[160px]">${l.name}</h4></div>
-                                <p class="text-xs font-bold text-blue-600">€${(Number(l.value) || 0).toLocaleString()}</p>
+                                <p class="text-xs font-bold text-blue-600">${(Number(l.value) || 0).toLocaleString()}</p>
                                 <div class="flex justify-between items-center text-[9px] text-slate-500">
                                     <span class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">${l.source || 'Landing Page'}</span>
                                     <span>${l.phone || l.email || ''}</span>
@@ -1889,66 +1085,7 @@
             }
         };
 
-        const AdsManager = {
-            currentTab: 'list',
-
-            switchTab(tabId) {
-                this.currentTab = tabId;
-                const listEl = document.getElementById('subview-ads-list');
-                const builderEl = document.getElementById('subview-ads-builder');
-                if(listEl) listEl.classList.toggle('hidden', tabId !== 'list');
-                if(builderEl) builderEl.classList.toggle('hidden', tabId !== 'builder');
-                
-                const btnList = document.getElementById('btn-ads-tab-list');
-                const btnBuilder = document.getElementById('btn-ads-tab-builder');
-                if(btnList) btnList.className = tabId === 'list' ? "px-4 py-2 border-b-2 border-blue-600 text-blue-600" : "px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800";
-                if(btnBuilder) btnBuilder.className = tabId === 'builder' ? "px-4 py-2 border-b-2 border-blue-600 text-blue-600" : "px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800";
-                
-                if(tabId === 'builder' && Store.campaigns.length > 0) {
-                    this.loadIntoBuilder(Store.campaigns[0].id);
-                }
-                lucide.createIcons();
-            },
-
-            render() {
-                const tbody = document.getElementById('ads-table-body');
-                if(!tbody) return;
-                tbody.innerHTML = '';
-                Store.campaigns.forEach(c => {
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-slate-50 border-b border-slate-100">
-                            <td class="p-4 text-slate-400 font-bold text-center cursor-pointer hover:text-blue-600" onclick="AdsManager.loadIntoBuilder('${c.id}')">»</td>
-                            <td class="p-4">
-                                <div class="font-black text-slate-900 cursor-pointer hover:text-blue-600" onclick="AdsManager.loadIntoBuilder('${c.id}')">${c.name}</div>
-                                <div class="text-[10px] text-slate-400 flex gap-2 mt-0.5"><span class="text-blue-500 font-bold">∞</span> Landing Page <span class="bg-blue-50 text-blue-600 px-1 rounded font-bold text-[9px]">Kick Learning</span></div>
-                            </td>
-                            <td class="p-4"><span class="flex items-center gap-1.5 font-semibold text-slate-600"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> ${c.status}</span></td>
-                            <td class="p-4 text-slate-500 text-[11px]">${c.created}</td>
-                            <td class="p-4 font-bold text-slate-800">€${c.budget.toFixed(2)}</td>
-                            <td class="p-4 font-medium text-slate-700">€${c.cost.toFixed(2)}</td>
-                            <td class="p-4 text-slate-600">${c.impressions.toLocaleString()}</td>
-                            <td class="p-4 font-black">${c.results || '-'}</td>
-                            <td class="p-4 font-bold text-slate-700">${c.cpa > 0 ? '€'+c.cpa.toFixed(2) : '-'}</td>
-                        </tr>`;
-                });
-            },
-
-            loadIntoBuilder(id) {
-                const campaign = Store.campaigns.find(c => c.id === id);
-                if(!campaign) return;
-                const nameEl = document.getElementById('builder-meta-name');
-                const templateEl = document.getElementById('builder-meta-template');
-                if(nameEl) nameEl.innerText = campaign.name;
-                if(templateEl) templateEl.innerText = campaign.templateName;
-                this.switchTab('builder');
-            }
-        };
-
         const PageBuilder = {
-            currentFunnel: null,
-            selectedElementKey: 'logo',
-            currentPageType: 'linktree',
-
             renderList() {
                 const listSub = document.getElementById('funnels-subview-list');
                 const builderSub = document.getElementById('funnels-subview-builder');
@@ -1960,150 +1097,35 @@
                 if (tbody) {
                     tbody.innerHTML = Store.funnels.map(f => `
                         <tr class="hover:bg-slate-50 border-b border-slate-100">
-                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:text-blue-600" onclick="PageBuilder.openBuilder('${f.id}')">${f.name}</td>
+                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:text-blue-600" onclick="PageBuilder.openBuilder()">${f.name}</td>
                             <td class="p-4 text-slate-500">${f.updated}</td>
                             <td class="p-4 font-semibold text-slate-700">${f.steps} Pasos</td>
                             <td class="p-4 text-right">
-                                <button onclick="PageBuilder.openBuilder('${f.id}')" class="text-blue-600 font-bold hover:underline">Editar en Page Builder</button>
+                                <button onclick="PageBuilder.openBuilder()" class="text-blue-600 font-bold hover:underline">Abrir Embudo</button>
                             </td>
                         </tr>`).join('');
                 }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            openBuilder(id) {
-                this.currentFunnel = Store.funnels.find(f => f.id === id) || Store.funnels[0];
-                const locationId = (window.currentUser && window.currentUser.id) ? window.currentUser.id : 'client_enterprise';
-                const pageId = 'ZolKfRYNdx1a3m0F16uY';
-
+            openBuilder() {
                 document.getElementById('funnels-subview-list').classList.add('hidden');
                 document.getElementById('funnels-subview-builder').classList.remove('hidden');
-
-                const newPath = `/location/${locationId}/page-builder/${pageId}`;
-                window.history.pushState({ pageBuilder: true }, '', newPath);
-
-                this.currentPageType = 'linktree';
-                const selector = document.getElementById('builder-page-selector');
-                if (selector) selector.value = 'p1';
-                
-                this.switchPageStep('p1');
-                this.selectElement('logo');
-
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             closeBuilder() {
-                window.history.pushState({}, '', '/v2/location/client_enterprise/funnels');
                 this.renderList();
             },
 
-            switchPageStep(val) {
-                if (val === 'p3') {
-                    this.currentPageType = 'funnel';
-                } else {
-                    this.currentPageType = 'linktree';
-                }
-                this.renderCanvasContent();
-            },
-
-            renderCanvasContent() {
-                const container = document.getElementById('builder-dynamic-canvas-slot');
-                if (!container) return;
-
-                if (this.currentPageType === 'linktree') {
-                    container.innerHTML = `
-                        <div id="el-buttons-container" onclick="PageBuilder.selectElement('buttons', event)" data-element-type="Button Stack" class="builder-element space-y-3 max-w-sm mx-auto w-full p-2">
-                            <button onclick="PageBuilder.switchPageStep('p3')" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-3.5 px-4 rounded-xl shadow-lg text-center transition-all">Vende tu Propiedad</button>
-                            <button onclick="alert('Redirigiendo al Catálogo de Propiedades de StelaFunnels...');" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-3.5 px-4 rounded-xl shadow-lg text-center transition-all">Catálogo de Propiedades <span class="block text-[10px] font-normal text-slate-500">(Compra o Alquila)</span></button>
-                            <button onclick="alert('Redirigiendo a Contáctanos...');" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-3.5 px-4 rounded-xl shadow-lg text-center transition-all">Contáctanos</button>
-                            <button onclick="alert('Redirigiendo a Programa de Referidos (500€)...');" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-3.5 px-4 rounded-xl shadow-lg text-center transition-all">Referidos <span class="block text-[10px] font-normal text-slate-500">Trae a un amigo y gana 500€</span></button>
-                        </div>
-                    `;
-                } else {
-                    container.innerHTML = `
-                        <div id="funnel-step-container" class="builder-element bg-white/95 backdrop-blur-md rounded-2xl p-6 shadow-2xl max-w-md mx-auto w-full space-y-4 text-slate-900" onclick="PageBuilder.selectElement('buttons', event)" data-element-type="StelaFunnels Wizard Form"></div>
-                    `;
-                    FunnelStepsEngine.currentStep = 1;
-                    FunnelStepsEngine.render();
-                }
-            },
-
-            selectElement(key, evt) {
-                if (evt) evt.stopPropagation();
-                this.selectedElementKey = key;
-
-                document.querySelectorAll('.builder-element').forEach(el => el.classList.remove('active-selected'));
-                
-                let targetDom = null;
-                if (key === 'logo') targetDom = document.getElementById('el-logo-container');
-                if (key === 'buttons') targetDom = this.currentPageType === 'linktree' ? document.getElementById('el-buttons-container') : document.getElementById('funnel-step-container');
-                if (key === 'footer') targetDom = document.getElementById('el-footer-container');
-
-                if (targetDom) targetDom.classList.add('active-selected');
-
-                const titleEl = document.getElementById('inspector-element-title');
-                const nameInp = document.getElementById('inspector-el-name');
-                const imgValInp = document.getElementById('inspector-img-val');
-
-                if (key === 'logo') {
-                    if (titleEl) titleEl.innerText = 'Image (Logo)';
-                    if (nameInp) nameInp.value = 'Logo Header';
-                    if (imgValInp) imgValInp.value = '{{ custom_values.logotipo }}';
-                } else if (key === 'buttons') {
-                    if (titleEl) titleEl.innerText = this.currentPageType === 'linktree' ? 'Button Stack' : 'StelaFunnels Form Wizard';
-                    if (nameInp) nameInp.value = this.currentPageType === 'linktree' ? 'Navigation Actions' : 'Interactive Qualification Wizard';
-                } else {
-                    if (titleEl) titleEl.innerText = 'Custom Values';
-                    if (nameInp) nameInp.value = 'Footer Values';
-                }
-            },
-
-            deselectElement() {
-                document.querySelectorAll('.builder-element').forEach(el => el.classList.remove('active-selected'));
-            },
-
-            switchInspectorTab(tab) {
-                ['general', 'styles', 'animations'].forEach(t => {
-                    const btn = document.getElementById(`tab-btn-${t}`);
-                    const content = document.getElementById(`tab-content-${t}`);
-                    if (btn) btn.className = (t === tab) ? "flex-1 py-2.5 border-b-2 border-blue-600 text-blue-600 font-bold" : "flex-1 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-bold";
-                    if (content) content.classList.toggle('hidden', t !== tab);
-                });
-            },
-
-            setViewport(mode) {
-                const viewport = document.getElementById('builder-canvas-viewport');
-                ['desktop', 'tablet', 'mobile'].forEach(m => {
-                    const btn = document.getElementById(`view-btn-${m}`);
-                    if (btn) btn.className = (m === mode) ? "p-1 rounded bg-white shadow-sm text-blue-600" : "p-1 rounded hover:bg-white text-slate-600";
-                });
-                if (viewport) {
-                    if (mode === 'desktop') viewport.className = "w-full max-w-xl transition-all duration-300";
-                    if (mode === 'tablet') viewport.className = "w-[500px] transition-all duration-300";
-                    if (mode === 'mobile') viewport.className = "w-[360px] transition-all duration-300";
-                }
-            },
-
-            updateElementProperty(prop, val) {
-                if (this.selectedElementKey === 'logo') {
-                    const logoText = document.getElementById('preview-logo-text');
-                    if (logoText) logoText.innerText = val || 'xtucasa';
-                }
-            },
-
-            updateBgColor(hex) {
-                const logoContainer = document.getElementById('el-logo-container');
-                if (logoContainer) logoContainer.style.backgroundColor = hex;
-            },
-
             createNewFunnel() {
-                const newId = 'f' + Date.now();
-                Store.funnels.push({ id: newId, name: 'Nuevo Embudo Comercial StelaFunnels', updated: 'Ahora', steps: 1, url: '#public-funnel' });
-                this.openBuilder(newId);
+                Store.funnels.push({ id: 'f' + Date.now(), name: 'Nuevo Embudo', updated: 'Ahora', steps: 2, url: '#public-funnel' });
+                this.openBuilder();
             },
 
-            addElementPrompt() { alert("Herramienta activa para añadir nuevos bloques."); },
-            saveChanges(publish) { alert(publish ? "🎉 ¡Publicado con éxito en producción y sincronizado con CRM StelaFunnels!" : "💾 Borrador guardado correctamente."); }
+            saveChanges(publish) {
+                alert(publish ? "Embudo publicado." : "Borrador guardado.");
+            }
         };
 
         const ChatEngine = {
@@ -2111,16 +1133,19 @@
                 const list = document.getElementById('chat-list-dom');
                 if(!list) return;
                 list.innerHTML = '';
-                if(Store.leads.length === 0) return;
+                if(Store.leads.length === 0) {
+                    list.innerHTML = '<div class="p-4 text-xs text-slate-400">Sin conversaciones todavía.</div>';
+                    return;
+                }
                 if(!Store.activeChatId) Store.activeChatId = Store.leads[0].id;
 
                 Store.leads.forEach(l => {
                     const msgs = Array.isArray(l.messages) ? l.messages : [];
-                    const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].text : 'Sin conversaciones activas.';
+                    const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].text : 'Sin mensajes.';
                     const isAct = l.id === Store.activeChatId;
                     list.innerHTML += `
                         <div onclick="ChatEngine.setActive('${l.id}')" class="p-3 cursor-pointer border-b transition-all ${isAct ? 'bg-blue-50/80 border-l-4 border-blue-600' : 'bg-white hover:bg-slate-100'}">
-                            <div class="flex justify-between items-center"><h4 class="text-xs font-bold text-slate-800">${l.name}</h4><span class="text-[9px] text-slate-400 uppercase font-black">WhatsApp</span></div>
+                            <div class="flex justify-between items-center"><h4 class="text-xs font-bold text-slate-800">${l.name}</h4><span class="text-[9px] text-slate-400 uppercase font-black">Lead</span></div>
                             <p class="text-[11px] text-slate-500 truncate mt-1">${lastMsg}</p>
                         </div>`;
                 });
@@ -2139,7 +1164,7 @@
                 const nameEl = document.getElementById('chat-header-name');
                 const avatarEl = document.getElementById('chat-header-avatar');
                 if(nameEl) nameEl.innerText = lead.name;
-                if(avatarEl) avatarEl.innerText = lead.name.charAt(0);
+                if(avatarEl) avatarEl.innerText = lead.name.charAt(0).toUpperCase();
 
                 const msgs = Array.isArray(lead.messages) ? lead.messages : [];
                 msgs.forEach(m => {
@@ -2168,220 +1193,6 @@
             }
         };
 
-        const SocialPublisher = {
-            setupEvents() {
-                const btnLoadPages = document.getElementById('btnLoadPages');
-                if (btnLoadPages) {
-                    btnLoadPages.addEventListener('click', async () => {
-                        const selector = document.getElementById('pageSelector');
-                        if(!selector) return;
-                        selector.innerHTML = '<option value="">Cargando páginas vinculadas...</option>';
-
-                        try {
-                            const response = await fetch('/api/meta/pages');
-                            const result = await response.json();
-
-                            if (result.success && result.pages.length > 0) {
-                                Store.pagesData = result.pages;
-                                selector.innerHTML = '';
-                                result.pages.forEach(page => {
-                                    const option = document.createElement('option');
-                                    option.value = page.id;
-                                    option.textContent = `${page.name} (${page.category || 'Page'})`;
-                                    selector.appendChild(option);
-                                });
-                            } else {
-                                selector.innerHTML = '<option value="">No se encontraron páginas.</option>';
-                                alert(result.error || "Asegúrate de haber conectado tu cuenta de Facebook.");
-                            }
-                        } catch (error) {
-                            selector.innerHTML = '<option value="">Error de conexión</option>';
-                        }
-                    });
-                }
-
-                const formTextPost = document.getElementById('formTextPost');
-                if (formTextPost) {
-                    formTextPost.addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const creds = this.getCredentials();
-                        if (!creds) return;
-
-                        const status = document.getElementById('statusText');
-                        this.showStatus(status, "Publicando...", "bg-blue-50 text-blue-700 border border-blue-200");
-
-                        try {
-                            const response = await fetch('/api/meta/post', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ pageId: creds.pageId, pageToken: creds.pageToken, message: document.getElementById('textMessage').value })
-                            });
-                            const data = await response.json();
-                            if (data.success) {
-                                this.showStatus(status, "🎉 ¡Publicado con éxito!", "bg-emerald-50 text-emerald-700 border border-emerald-200");
-                                document.getElementById('textMessage').value = '';
-                            } else {
-                                this.showStatus(status, `❌ Error: ${data.error}`, "bg-red-50 text-red-700 border border-red-200");
-                            }
-                        } catch (err) {
-                            this.showStatus(status, "❌ Error crítico de servidor", "bg-red-50 text-red-700 border border-red-200");
-                        }
-                    });
-                }
-
-                const formPhotoPost = document.getElementById('formPhotoPost');
-                if (formPhotoPost) {
-                    formPhotoPost.addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const creds = this.getCredentials();
-                        if (!creds) return;
-
-                        const status = document.getElementById('statusPhoto');
-                        this.showStatus(status, "Subiendo imagen...", "bg-blue-50 text-blue-700 border border-blue-200");
-
-                        try {
-                            const response = await fetch('/api/meta/photo', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ pageId: creds.pageId, pageToken: creds.pageToken, imageUrl: document.getElementById('photoUrl').value, caption: document.getElementById('photoCaption').value })
-                            });
-                            const data = await response.json();
-                            if (data.success) {
-                                this.showStatus(status, "🎉 ¡Foto subida al feed!", "bg-emerald-50 text-emerald-700 border border-emerald-200");
-                                document.getElementById('photoUrl').value = '';
-                                document.getElementById('photoCaption').value = '';
-                            } else {
-                                this.showStatus(status, `❌ Error: ${data.error}`, "bg-red-50 text-red-700 border border-red-200");
-                            }
-                        } catch (err) {
-                            this.showStatus(status, "❌ Error de red", "bg-red-50 text-red-700 border border-red-200");
-                        }
-                    });
-                }
-
-                const formVideoPost = document.getElementById('formVideoPost');
-                if (formVideoPost) {
-                    formVideoPost.addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const creds = this.getCredentials();
-                        if (!creds) return;
-
-                        const status = document.getElementById('statusVideo');
-                        this.showStatus(status, "Procesando y subiendo video a Meta...", "bg-blue-50 text-blue-700 border border-blue-200");
-
-                        let landingUrl = document.getElementById('videoLandingUrl')?.value.trim() || `${window.location.origin}/#public-funnel`;
-                        if (window.currentUser?.tenantId && !landingUrl.includes('tenantId=')) {
-                            const sep = landingUrl.includes('?') ? '&' : '?';
-                            landingUrl = `${landingUrl}${sep}tenantId=${encodeURIComponent(window.currentUser.tenantId)}&utm_source=facebook&utm_medium=video`;
-                        }
-
-                        try {
-                            const response = await fetch('/api/meta/video', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    pageId: creds.pageId,
-                                    pageToken: creds.pageToken,
-                                    videoUrl: document.getElementById('videoUrl').value.trim(),
-                                    description: document.getElementById('videoDescription').value.trim(),
-                                    landingUrl
-                                })
-                            });
-                            const data = await response.json();
-                            if (data.success) {
-                                this.showStatus(status, "🎉 ¡Video publicado con enlace a tu landing page!", "bg-emerald-50 text-emerald-700 border border-emerald-200");
-                                document.getElementById('videoUrl').value = '';
-                                document.getElementById('videoDescription').value = '';
-                            } else {
-                                this.showStatus(status, `❌ Error: ${data.error}`, "bg-red-50 text-red-700 border border-red-200");
-                            }
-                        } catch (err) {
-                            this.showStatus(status, "❌ Error de red", "bg-red-50 text-red-700 border border-red-200");
-                        }
-                    });
-                }
-            },
-
-            getCredentials() {
-                const selector = document.getElementById('pageSelector');
-                if(!selector) return null;
-                const pageId = selector.value;
-                if (!pageId) {
-                    alert("⚠️ Por favor selecciona una página de Facebook primero.");
-                    return null;
-                }
-                const selected = Store.pagesData.find(p => p.id === pageId);
-                return selected ? { pageId: pageId, pageToken: selected.access_token } : { pageId, pageToken: null };
-            },
-
-            showStatus(element, text, classes) {
-                if(!element) return;
-                element.className = `mt-3 p-2.5 rounded-lg text-xs font-semibold ${classes}`;
-                element.textContent = text;
-                element.classList.remove('hidden');
-            }
-        };
-
-        async function conectarMetaPages() {
-            try {
-                const res = await fetch('/api/meta/pages');
-                const data = await res.json();
-
-                if (!data.success || !data.pages.length) {
-                    alert('No se encontraron páginas de Facebook asociadas a este token. Asegúrate de otorgar permisos de páginas.');
-                    return;
-                }
-
-                let optionsHtml = data.pages.map(p => `<option value="${p.id}" data-token="${p.access_token}" data-name="${p.name}">${p.name}</option>`).join('');
-                
-                const modalHtml = `
-                    <div id="meta-page-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50">
-                        <div class="bg-white p-6 rounded-2xl w-96 shadow-2xl space-y-4 text-left">
-                            <h3 class="text-sm font-black text-slate-800 uppercase">Selecciona tu Página de Facebook</h3>
-                            <p class="text-xs text-slate-500">Elige la página comercial desde donde deseas publicar y recibir clientes potenciales (Leads).</p>
-                            <select id="select-fb-page" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-blue-600 outline-none bg-white">
-                                ${optionsHtml}
-                            </select>
-                            <div class="flex justify-end gap-2 pt-2">
-                                <button onclick="document.getElementById('meta-page-modal').remove()" class="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg">Cancelar</button>
-                                <button onclick="guardarPaginaMetaSeleccionada()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-md">Vincular Página</button>
-                            </div>
-                        </div>
-                    </div>`;
-                
-                document.body.insertAdjacentHTML('beforeend', modalHtml);
-            } catch (e) {
-                alert('Error al conectar con el servidor de Meta.');
-            }
-        }
-
-        async function guardarPaginaMetaSeleccionada() {
-            const select = document.getElementById('select-fb-page');
-            const pageId = select.value;
-            const opt = select.options[select.selectedIndex];
-            const pageAccessToken = opt.getAttribute('data-token');
-            const pageName = opt.getAttribute('data-name');
-
-            try {
-                const res = await fetch('/api/meta/select-page', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ pageId, pageAccessToken, pageName })
-                });
-                const data = await res.json();
-
-                if (data.success) {
-                    alert('¡Página de Facebook vinculada con éxito!');
-                    document.getElementById('meta-page-modal').remove();
-                    location.reload();
-                } else {
-                    alert('Error al vincular: ' + (data.error || 'Desconocido'));
-                }
-            } catch (e) {
-                alert('Error al procesar la solicitud.');
-            }
-        }
-
         async function checkMetaConnectionStatus() {
             const actionContainer = document.getElementById('meta-connection-action');
             const descEl = document.getElementById('meta-card-description');
@@ -2397,13 +1208,13 @@
                             <div class="w-9 h-9 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-sm">
                                 <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
                             </div>
-                            <button onclick="conectarMetaPages()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm">
-                                Configurar Página
+                            <button onclick="window.location.href='/video-publisher.html'" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
+                                Publicar Video
                             </button>
                         </div>
                     `;
                     if (descEl) {
-                        descEl.innerText = "¡Conectado! Haz clic en 'Configurar Página' para seleccionar tu Fanpage y habilitar publicaciones y Leads.";
+                        descEl.innerText = "Meta conectado. Usa 'Publicar Video' para subir tu video con enlace a tu landing page.";
                     }
                 } else {
                     actionContainer.innerHTML = `
