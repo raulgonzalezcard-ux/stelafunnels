@@ -69,12 +69,12 @@
             </div>
         </header>
 
-        <main class="max-w-6xl w-full mx-auto p-6 space-y-6 flex-1">
+        <main class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
             <!-- FORMULARIO PARA CREAR CLIENTE DE CUALQUIER PERFIL -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
                 <div class="mb-4">
                     <h2 class="text-base font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa al instante el acceso anual para cualquier tipo de negocio.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa el acceso anual (365 días) para cualquier tipo de negocio.</p>
                 </div>
 
                 <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
@@ -149,8 +149,8 @@
             <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                 <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados en Stelafunnels</h2>
-                        <p class="text-[11px] text-slate-400">Activa o suspende el acceso de cada cliente al instante.</p>
+                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados y Control de Renovación Anual</h2>
+                        <p class="text-[11px] text-slate-400">Revisa el origen del pago, la fecha de vencimiento anual y renueva o suspende cuentas al instante.</p>
                     </div>
                     <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                         Actualizar Lista
@@ -158,13 +158,14 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[780px]">
+                    <table class="w-full text-left border-collapse text-xs min-w-[920px]">
                         <thead>
                             <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
                                 <th class="p-4">Empresa</th>
-                                <th class="p-4">Perfil / Sector</th>
+                                <th class="p-4">Sector</th>
                                 <th class="p-4">Correo de Acceso</th>
-                                <th class="p-4">Plan / Moneda</th>
+                                <th class="p-4">Cobro / Plan</th>
+                                <th class="p-4">Vencimiento Anual</th>
                                 <th class="p-4">Estado</th>
                                 <th class="p-4 text-right">Control</th>
                             </tr>
@@ -251,21 +252,48 @@
                 window.location.reload();
             },
 
+            formatRenewalBadge(tenant) {
+                const rawEnd = tenant.current_period_end;
+                if (!rawEnd) {
+                    const baseDate = tenant.created_at ? new Date(tenant.created_at) : new Date();
+                    baseDate.setFullYear(baseDate.getFullYear() + 1);
+                    const dateStr = baseDate.toLocaleDateString('es-ES');
+                    return `<span class="text-slate-300 font-mono text-[11px]">${dateStr}</span>
+                            <span class="block text-[10px] text-slate-400">Estimado (1 año)</span>`;
+                }
+
+                const endDate = new Date(rawEnd);
+                const now = new Date();
+                const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
+                const dateStr = endDate.toLocaleDateString('es-ES');
+
+                if (diffDays < 0) {
+                    return `<span class="text-rose-300 font-mono text-[11px] font-bold">${dateStr}</span>
+                            <span class="block text-[10px] text-rose-400 font-bold">Vencido hace ${Math.abs(diffDays)} días</span>`;
+                }
+                if (diffDays <= 30) {
+                    return `<span class="text-amber-300 font-mono text-[11px] font-bold">${dateStr}</span>
+                            <span class="block text-[10px] text-amber-400 font-bold">Renueva en ${diffDays} días</span>`;
+                }
+                return `<span class="text-emerald-300 font-mono text-[11px] font-bold">${dateStr}</span>
+                        <span class="block text-[10px] text-slate-400">Quedan ${diffDays} días</span>`;
+            },
+
             async loadTenants() {
                 const tbody = document.getElementById('tenants-table-body');
-                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-slate-400">Cargando clientes...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Cargando clientes...</td></tr>';
 
                 try {
                     const res = await fetch('/api/superadmin/tenants');
                     const data = await res.json();
 
                     if (!data.success) {
-                        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-rose-400">${data.error || 'Error cargando lista.'}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-rose-400">${data.error || 'Error cargando lista.'}</td></tr>`;
                         return;
                     }
 
                     if (!data.tenants.length) {
-                        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-slate-400">Aún no has dado de alta ningún cliente.</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Aún no has dado de alta ningún cliente.</td></tr>';
                         return;
                     }
 
@@ -273,20 +301,32 @@
                         const active = t.subscription_status === 'active';
                         const nextStatus = active ? 'suspended' : 'active';
                         const sector = INDUSTRY_LABELS[t.industry] || t.industry || 'General';
+                        const paymentOrigin = t.stripe_subscription_id
+                            ? '<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold">Stripe Auto</span>'
+                            : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Alta Manual</span>';
+
                         return `
                             <tr class="hover:bg-slate-800/40">
                                 <td class="p-4 font-bold text-white">${t.name}</td>
                                 <td class="p-4 text-slate-300">${sector}</td>
                                 <td class="p-4 font-mono text-[11px] text-blue-300">${t.admin_email || '-'}</td>
-                                <td class="p-4 text-slate-300 uppercase text-[11px]">${t.plan_type || 'annual'} · ${t.currency || 'EUR'}</td>
+                                <td class="p-4 space-y-1">
+                                    <div>${paymentOrigin}</div>
+                                    <div class="text-[10px] text-slate-400 uppercase">${t.plan_type || 'annual'} · ${t.currency || 'EUR'}</div>
+                                </td>
+                                <td class="p-4">${this.formatRenewalBadge(t)}</td>
                                 <td class="p-4">
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
                                         ${active ? 'Activo' : 'Suspendido'}
                                     </span>
                                 </td>
-                                <td class="p-4 text-right">
+                                <td class="p-4 text-right space-x-1.5 whitespace-nowrap">
+                                    <button onclick="SuperAdminApp.renewTenant('${t.id}')"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
+                                        +1 Año
+                                    </button>
                                     <button onclick="SuperAdminApp.toggleStatus('${t.id}', '${nextStatus}')"
-                                        class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
                                         ${active ? 'Suspender' : 'Activar'}
                                     </button>
                                 </td>
@@ -294,7 +334,7 @@
                         `;
                     }).join('');
                 } catch (err) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-rose-400">Error de red al consultar clientes.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-rose-400">Error de red al consultar clientes.</td></tr>';
                 }
             },
 
@@ -326,7 +366,7 @@
 
                     if (data.success) {
                         fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-                        fb.textContent = `Acceso creado y activado para ${companyName} (${email}). El cliente ya puede entrar con su correo y contraseña, Google o Facebook.`;
+                        fb.textContent = `Acceso creado y activado por 1 año para ${companyName} (${email}).`;
                         fb.classList.remove('hidden');
                         document.getElementById('create-client-form').reset();
                         this.loadTenants();
@@ -339,6 +379,23 @@
                     fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                     fb.textContent = 'Error de conexión al crear el cliente.';
                     fb.classList.remove('hidden');
+                }
+            },
+
+            async renewTenant(tenantId) {
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${tenantId}/renew`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.loadTenants();
+                    } else {
+                        alert(data.error || 'No se pudo renovar el contrato.');
+                    }
+                } catch (err) {
+                    alert('Error de conexión al renovar.');
                 }
             },
 
