@@ -293,8 +293,11 @@ app.get('/auth/facebook', (req, res) => {
         'leads_retrieval',
         'pages_manage_metadata',
         'pages_manage_posts',
+        'ads_management',
+        'ads_read',
         'business_management'
     ];
+    
     const scopes = process.env.META_OAUTH_SCOPES || baseScopes.join(',');
 
     const state = signOAuthState({
@@ -588,6 +591,7 @@ const stripeRoutes = require('./routes/stripe');
 const superadminRoutes = require('./routes/superadmin');
 const objectsRoutes = require('./routes/objects');
 const sitesRoutes = require('./routes/sites');
+const adsRoutes = require('./routes/ads');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -596,6 +600,7 @@ app.use('/api/stripe', stripeRoutes);
 app.use('/api/superadmin', superadminRoutes);
 app.use('/api/objects', objectsRoutes);
 app.use('/api/sites', sitesRoutes);
+app.use('/api/ads', adsRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
 

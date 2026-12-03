@@ -280,13 +280,34 @@ async function initDatabase() {
         `);
 
         await client.query(`
-            CREATE TABLE IF NOT EXISTS site_assets (
+            CREATE TABLE IF NOT EXISTS crm_ad_campaigns (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-                filename TEXT,
-                mime_type TEXT NOT NULL,
-                file_data BYTEA NOT NULL,
-                created_at TIMESTAMPTZ DEFAULT NOW()
+                site_id TEXT REFERENCES crm_sites(id) ON DELETE SET NULL,
+                ad_account_id TEXT NOT NULL,
+                page_id TEXT NOT NULL,
+                page_name TEXT,
+                meta_campaign_id TEXT,
+                meta_adset_id TEXT,
+                meta_creative_id TEXT,
+                meta_ad_id TEXT,
+                meta_video_id TEXT,
+                name TEXT NOT NULL,
+                objective TEXT DEFAULT 'OUTCOME_LEADS',
+                special_ad_category TEXT DEFAULT 'NONE',
+                daily_budget NUMERIC DEFAULT 10,
+                currency TEXT DEFAULT 'EUR',
+                status TEXT DEFAULT 'PAUSED',
+                landing_url TEXT NOT NULL,
+                cta_type TEXT DEFAULT 'LEARN_MORE',
+                primary_text TEXT,
+                headline TEXT,
+                description TEXT,
+                location_label TEXT,
+                advertiser_name TEXT,
+                metrics JSONB DEFAULT '{}'::jsonb,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
             );
         `);
 
@@ -302,6 +323,7 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_slug ON crm_sites(slug);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_site_assets_tenant_id ON site_assets(tenant_id);`);
 
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_ad_campaigns_tenant_id ON crm_ad_campaigns(tenant_id);`);
         await ensureSuperadmin(client);
 
         await client.query('COMMIT');

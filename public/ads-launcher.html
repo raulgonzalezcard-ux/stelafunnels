@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stelafunnels | Lanzar Anuncios en Meta Ads</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-[#0f172a] text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm shadow">
+                AD
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · LANZAR ANUNCIOS (META ADS)</h1>
+                <p id="tenant-label" class="text-[11px] text-slate-400">Cargando cuenta...</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="/sites.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Mis Sitios
+            </a>
+            <a href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
+
+        <!-- AVISO DE CONEXIÓN META -->
+        <div id="meta-warning-box" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+                <p class="font-extrabold">Conexión con Meta Ads requerida</p>
+                <p id="meta-warning-text" class="text-amber-800">Conecta o reconecta tu cuenta de Meta para autorizar tu cuenta publicitaria y páginas.</p>
+            </div>
+            <a href="/auth/facebook" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl shadow-sm">
+                Conectar / Reconectar Meta
+            </a>
+        </div>
+
+        <!-- PESTAÑAS PRINCIPALES -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
+            <div class="flex items-center gap-2">
+                <button onclick="AdsApp.switchTab('campaigns')" id="tab-campaigns"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm">
+                    Tablero y Métricas
+                </button>
+                <button onclick="AdsApp.switchTab('launcher')" id="tab-launcher"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                    + Lanzar Nueva Campaña de Vídeo
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="AdsApp.loadCampaigns(true)" id="btn-sync-metrics"
+                    class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Métricas
+                </button>
+            </div>
+        </div>
+
+        <!-- VISTA 1: TABLERO Y MÉTRICAS -->
+        <section id="view-campaigns" class="space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Inversión (Ad Spent)</p>
+                    <h3 id="kpi-spend" class="text-2xl font-black text-slate-900 mt-1">€0.00</h3>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Impresiones</p>
+                    <h3 id="kpi-impressions" class="text-2xl font-black text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Leads Captados</p>
+                    <h3 id="kpi-results" class="text-2xl font-black text-emerald-600 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">CPA Promedio</p>
+                    <h3 id="kpi-cpa" class="text-2xl font-black text-blue-600 mt-1">€0.00</h3>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs min-w-[940px]">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
+                                <th class="p-4">Campaña / Landing</th>
+                                <th class="p-4">Estado</th>
+                                <th class="p-4">Presupuesto Diario</th>
+                                <th class="p-4">Costo</th>
+                                <th class="p-4">Impresiones</th>
+                                <th class="p-4">Clics / CTR</th>
+                                <th class="p-4">Leads / CPA</th>
+                                <th class="p-4 text-right">Control de Gasto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="campaigns-table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: LANZADOR EN 3 NIVELES + VISTA PREVIA DEL ANUNCIO -->
+        <section id="view-launcher" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- FORMULARIO 3 NIVELES -->
+            <form id="launch-campaign-form" onsubmit="AdsApp.launchCampaign(event)" class="lg:col-span-8 space-y-5 text-xs">
+
+                <!-- NIVEL 1: CAMPAÑA -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="text-[10px] font-black uppercase text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">Nivel 1 · Campaña</span>
+                            <h2 class="text-sm font-extrabold text-slate-900 mt-1">Identidad, Presupuesto y Categoría</h2>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-500">Objetivo: Clientes Potenciales</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Cuenta Publicitaria de Meta *</label>
+                            <select id="ad-account-select" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Página de Facebook Oficial *</label>
+                            <select id="fb-page-select" required onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="sm:col-span-1">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre de la Campaña *</label>
+                            <input type="text" id="camp-name" required placeholder="Ej. Valoración Gratuita - Local"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Presupuesto Diario *</label>
+                            <input type="number" id="camp-budget" required min="1" step="0.5" value="10"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Categoría Especial Meta</label>
+                            <select id="camp-category" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500">
+                                <option value="NONE">Ninguna (General / Servicios)</option>
+                                <option value="HOUSING">Vivienda (Obligatorio Inmobiliarias)</option>
+                                <option value="CREDIT">Crédito / Finanzas</option>
+                                <option value="EMPLOYMENT">Empleo</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NIVEL 2: CONJUNTO DE ANUNCIOS -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">Nivel 2 · Conjunto de Anuncios</span>
+                            <h2 class="text-sm font-extrabold text-slate-900 mt-1">Público Local, Transparencia UE y Calendario</h2>
+                        </div>
+                        <span class="text-[11px] font-bold text-emerald-600">Ubicaciones Advantage+</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">País (si no eliges ciudad)</label>
+                            <select id="adset-country" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none">
+                                <option value="ES">España (ES)</option>
+                                <option value="MX">México (MX)</option>
+                                <option value="CO">Colombia (CO)</option>
+                                <option value="AR">Argentina (AR)</option>
+                                <option value="CL">Chile (CL)</option>
+                                <option value="PE">Perú (PE)</option>
+                                <option value="US">Estados Unidos (US)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar Ciudad / Zona Local (Opcional)</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="location-search-input" placeholder="Ej. San Fernando, Madrid, Monterrey..."
+                                    class="flex-1 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                <button type="button" onclick="AdsApp.searchLocations()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shrink-0">
+                                    Buscar
+                                </button>
+                            </div>
+                            <select id="location-results-select" class="hidden mt-2 w-full border border-blue-200 bg-blue-50/40 rounded-xl p-2 font-semibold outline-none"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Anunciante (Transparencia UE) *</label>
+                            <input type="text" id="adset-advertiser" required placeholder="Nombre comercial real"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fecha de inicio (opcional)</label>
+                            <input type="datetime-local" id="adset-start" class="w-full border border-slate-200 rounded-xl p-2.5 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fecha fin (opcional)</label>
+                            <input type="datetime-local" id="adset-end" class="w-full border border-slate-200 rounded-xl p-2.5 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NIVEL 3: ANUNCIO (VÍDEO + LANDING PAGE + BOTÓN CTA) -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="text-[10px] font-black uppercase text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">Nivel 3 · Anuncio y Creatividad</span>
+                            <h2 class="text-sm font-extrabold text-slate-900 mt-1">Vídeo, Landing Page de Destino y Botón CTA</h2>
+                        </div>
+                    </div>
+
+                    <!-- SELECTOR DE LANDING PAGE DESDE SITIOS -->
+                    <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-extrabold text-emerald-900">Landing Page de Destino (creada en Sitios) *</label>
+                            <a href="/sites.html" class="text-[11px] font-bold text-emerald-700 underline">+ Crear o editar Landing</a>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="site-landing-select" required onchange="AdsApp.updatePreview()"
+                                class="flex-1 bg-white border border-emerald-300 rounded-xl p-2.5 font-bold text-slate-800 outline-none"></select>
+                            <button type="button" onclick="AdsApp.testSelectedLanding()"
+                                class="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-3.5 py-2 rounded-xl shrink-0">
+                                Probar Enlace ↗
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- VÍDEO Y PORTADA -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Subir Vídeo del Anuncio (.MP4 / .MOV) *</label>
+                            <input type="file" id="ad-video-file" accept="video/*" onchange="AdsApp.handleVideoPreview(this)"
+                                class="w-full border border-slate-200 rounded-xl p-2 bg-slate-50 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Imagen de Portada / Miniatura (opcional)</label>
+                            <input type="file" id="ad-thumb-file" accept="image/*"
+                                class="w-full border border-slate-200 rounded-xl p-2 bg-slate-50 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white file:font-bold">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Texto Principal del Anuncio *</label>
+                        <textarea id="ad-primary-text" required rows="3" oninput="AdsApp.updatePreview()"
+                            placeholder="Escribe aquí el mensaje comercial que aparece encima del vídeo..."
+                            class="w-full border border-slate-200 rounded-xl p-3 outline-none focus:border-blue-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Título debajo del vídeo *</label>
+                            <input type="text" id="ad-headline" required oninput="AdsApp.updatePreview()" placeholder="Ej. Solicita tu propuesta gratis"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Descripción corta</label>
+                            <input type="text" id="ad-description" oninput="AdsApp.updatePreview()" placeholder="Ej. Atención en 3 minutos"
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Botón debajo del vídeo (CTA) *</label>
+                            <select id="ad-cta-type" onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-bold outline-none focus:border-blue-500">
+                                <option value="LEARN_MORE">Más información</option>
+                                <option value="GET_QUOTE">Obtener presupuesto</option>
+                                <option value="SIGN_UP">Registrarse</option>
+                                <option value="CONTACT_US">Contáctanos</option>
+                                <option value="APPLY_NOW">Solicitar ahora</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 items-center">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Estado inicial al publicar</label>
+                            <select id="ad-initial-status" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-bold outline-none">
+                                <option value="PAUSED">Pausada (Recomendado para revisar antes de gastar)</option>
+                                <option value="ACTIVE">Activa inmediatamente (Empieza a gastar al aprobarse)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end h-full">
+                            <button type="submit" id="btn-launch-submit"
+                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3.5 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="rocket" class="w-4 h-4"></i> Publicar Campaña en Meta Ads
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="launch-feedback" class="hidden p-3.5 rounded-xl text-xs font-semibold"></div>
+                </div>
+            </form>
+
+            <!-- VISTA PREVIA EN VIVO DEL ANUNCIO DE META -->
+            <aside class="lg:col-span-4 sticky top-6">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase text-slate-400 tracking-wider">Vista Previa · Feed Móvil Meta</span>
+                        <span class="text-[10px] font-bold text-blue-600">Botón Clicable</span>
+                    </div>
+
+                    <div class="border-4 border-slate-900 rounded-3xl overflow-hidden bg-white shadow-xl">
+                        <!-- Cabecera del post patrocinado -->
+                        <div class="p-3 flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center">FB</div>
+                            <div class="min-w-0">
+                                <p id="prev-page-name" class="text-xs font-extrabold text-slate-900 truncate">Tu Página de Facebook</p>
+                                <p class="text-[10px] text-slate-400">Publicidad · 🌍</p>
+                            </div>
+                        </div>
+
+                        <!-- Texto principal -->
+                        <p id="prev-primary-text" class="px-3 pb-2.5 text-[11px] text-slate-800 leading-relaxed whitespace-pre-line">
+                            Aquí aparecerá el texto comercial de tu anuncio...
+                        </p>
+
+                        <!-- Vídeo -->
+                        <div class="bg-slate-950 aspect-[4/5] w-full flex items-center justify-center relative overflow-hidden">
+                            <video id="prev-video-player" controls playsinline class="hidden w-full h-full object-cover"></video>
+                            <div id="prev-video-placeholder" class="text-center p-6 text-slate-400 space-y-2">
+                                <i data-lucide="video" class="w-10 h-10 mx-auto opacity-60"></i>
+                                <p class="text-[11px] font-semibold">Sube tu vídeo para previsualizarlo aquí</p>
+                            </div>
+                        </div>
+
+                        <!-- Barra inferior con URL, Título y BOTÓN CTA -->
+                        <div class="p-3 bg-slate-100 border-t border-slate-200 flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <p id="prev-domain" class="text-[9px] uppercase font-bold text-slate-500 truncate">STELAFUNNELS.COM</p>
+                                <p id="prev-headline" class="text-xs font-extrabold text-slate-900 truncate">Título de tu oferta</p>
+                                <p id="prev-desc" class="text-[10px] text-slate-500 truncate">Descripción corta</p>
+                            </div>
+                            <span id="prev-cta-btn" class="bg-slate-200 text-slate-900 font-extrabold text-[11px] px-3 py-2 rounded-lg shrink-0 border border-slate-300">
+                                Más información
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+        </section>
+
+    </main>
+
+    <script>
+        const CTA_LABELS = {
+            LEARN_MORE: 'Más información',
+            GET_QUOTE: 'Obtener presupuesto',
+            SIGN_UP: 'Registrarse',
+            CONTACT_US: 'Contáctanos',
+            APPLY_NOW: 'Solicitar ahora'
+        };
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        const AdsApp = {
+            setupData: null,
+            campaigns: [],
+            locationsFound: [],
+            videoObjectUrl: null,
+
+            async init() {
+                try {
+                    const sessionRes = await fetch('/api/user-session');
+                    const sessionData = await sessionRes.json();
+                    if (!sessionData.loggedIn || !sessionData.user || sessionData.user.role === 'superadmin') {
+                        window.location.href = '/';
+                        return;
+                    }
+                    document.getElementById('tenant-label').textContent = `Empresa: ${sessionData.user.name} (${sessionData.user.email})`;
+                    document.getElementById('adset-advertiser').value = sessionData.user.name || '';
+
+                    await Promise.all([this.loadSetup(), this.loadCampaigns(false)]);
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                } catch (e) {
+                    alert('Error cargando el módulo de anuncios.');
+                }
+            },
+
+            switchTab(tab) {
+                const isCamp = tab === 'campaigns';
+                document.getElementById('view-campaigns').classList.toggle('hidden', !isCamp);
+                document.getElementById('view-launcher').classList.toggle('hidden', isCamp);
+
+                document.getElementById('tab-campaigns').className = isCamp
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+                document.getElementById('tab-launcher').className = !isCamp
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+            },
+
+            async loadSetup() {
+                const res = await fetch('/api/ads/setup');
+                const data = await res.json();
+                if (!data.success) return;
+                this.setupData = data;
+
+                if (!data.connected || data.warning || !data.adAccounts.length) {
+                    const warnBox = document.getElementById('meta-warning-box');
+                    const warnText = document.getElementById('meta-warning-text');
+                    warnText.textContent = data.warning || (!data.connected
+                        ? 'Aún no has conectado tu cuenta de Meta. Pulsa el botón para autorizar tus páginas y cuenta publicitaria.'
+                        : 'No se detectaron cuentas publicitarias en tu token actual. Reconecta Meta aceptando el permiso de anuncios.');
+                    warnBox.classList.remove('hidden');
+                }
+
+                if (data.tenant?.industry === 'real_estate') {
+                    document.getElementById('camp-category').value = 'HOUSING';
+                }
+                if (data.tenant?.country) {
+                    document.getElementById('adset-country').value = data.tenant.country;
+                }
+
+                const adAccSel = document.getElementById('ad-account-select');
+                adAccSel.innerHTML = data.adAccounts.length
+                    ? data.adAccounts.map(a => `<option value="${escapeHtml(a.id)}" data-currency="${escapeHtml(a.currency || 'EUR')}">${escapeHtml(a.name)} (${escapeHtml(a.account_id)}) · ${escapeHtml(a.currency || 'EUR')}</option>`).join('')
+                    : '<option value="">Sin cuentas publicitarias detectadas</option>';
+
+                const pageSel = document.getElementById('fb-page-select');
+                pageSel.innerHTML = data.pages.length
+                    ? data.pages.map(p => `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" data-ig="${escapeHtml(p.instagram_business_account?.id || '')}">${escapeHtml(p.name)}${p.instagram_business_account?.username ? ` + @${escapeHtml(p.instagram_business_account.username)}` : ''}</option>`).join('')
+                    : '<option value="">Sin páginas de Facebook detectadas</option>';
+
+                const siteSel = document.getElementById('site-landing-select');
+                siteSel.innerHTML = data.sites.length
+                    ? data.sites.map(s => `<option value="${escapeHtml(s.id)}" data-slug="${escapeHtml(s.slug)}">${escapeHtml(s.name)} (/p/${escapeHtml(s.slug)})</option>`).join('')
+                    : '<option value="">Crea y publica primero una Landing en Sitios</option>';
+
+                this.updatePreview();
+            },
+
+            async searchLocations() {
+                const q = document.getElementById('location-search-input').value.trim();
+                if (q.length < 2) return;
+                const sel = document.getElementById('location-results-select');
+                sel.classList.remove('hidden');
+                sel.innerHTML = '<option value="">Buscando en Meta...</option>';
+
+                try {
+                    const res = await fetch(`/api/ads/locations?q=${encodeURIComponent(q)}`);
+                    const data = await res.json();
+                    if (!data.success || !data.locations.length) {
+                        sel.innerHTML = '<option value="">Sin resultados. Se usará el país completo.</option>';
+                        return;
+                    }
+                    this.locationsFound = data.locations;
+                    sel.innerHTML = '<option value="">-- Usar todo el país seleccionado --</option>' +
+                        data.locations.map((loc, idx) =>
+                            `<option value="${idx}">${escapeHtml(loc.name)}${loc.region ? `, ${escapeHtml(loc.region)}` : ''} (${escapeHtml(loc.country_code)}) [${escapeHtml(loc.type)}]</option>`
+                        ).join('');
+                } catch (e) {
+                    sel.innerHTML = '<option value="">Error buscando ubicaciones</option>';
+                }
+            },
+
+            handleVideoPreview(input) {
+                const player = document.getElementById('prev-video-player');
+                const placeholder = document.getElementById('prev-video-placeholder');
+                if (this.videoObjectUrl) URL.revokeObjectURL(this.videoObjectUrl);
+
+                if (input.files && input.files.length > 0) {
+                    this.videoObjectUrl = URL.createObjectURL(input.files[0]);
+                    player.src = this.videoObjectUrl;
+                    player.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                } else {
+                    player.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                }
+            },
+
+            updatePreview() {
+                const pageSel = document.getElementById('fb-page-select');
+                const pageOpt = pageSel?.options[pageSel.selectedIndex];
+                document.getElementById('prev-page-name').textContent = pageOpt?.getAttribute('data-name') || 'Tu Página de Facebook';
+
+                const primary = document.getElementById('ad-primary-text').value.trim();
+                document.getElementById('prev-primary-text').textContent = primary || 'Aquí aparecerá el texto comercial de tu anuncio...';
+
+                const headline = document.getElementById('ad-headline').value.trim();
+                document.getElementById('prev-headline').textContent = headline || 'Título de tu oferta';
+
+                const desc = document.getElementById('ad-description').value.trim();
+                document.getElementById('prev-desc').textContent = desc || 'Asesoramiento personalizado';
+
+                const cta = document.getElementById('ad-cta-type').value;
+                document.getElementById('prev-cta-btn').textContent = CTA_LABELS[cta] || 'Más información';
+
+                document.getElementById('prev-domain').textContent = window.location.hostname.toUpperCase();
+            },
+
+            testSelectedLanding() {
+                const sel = document.getElementById('site-landing-select');
+                const opt = sel?.options[sel.selectedIndex];
+                const slug = opt?.getAttribute('data-slug');
+                if (!slug) {
+                    alert('Primero crea y publica una Landing Page en el módulo Sitios.');
+                    return;
+                }
+                window.open(`${window.location.origin}/p/${slug}`, '_blank');
+            },
+
+            async launchCampaign(e) {
+                e.preventDefault();
+                const fb = document.getElementById('launch-feedback');
+                const btn = document.getElementById('btn-launch-submit');
+                fb.classList.add('hidden');
+
+                const videoInput = document.getElementById('ad-video-file');
+                const thumbInput = document.getElementById('ad-thumb-file');
+                if (!videoInput.files || !videoInput.files.length) {
+                    fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    fb.textContent = 'Selecciona un archivo de vídeo (.mp4 / .mov) para el anuncio.';
+                    fb.classList.remove('hidden');
+                    return;
+                }
+
+                const adAccSel = document.getElementById('ad-account-select');
+                const adAccOpt = adAccSel.options[adAccSel.selectedIndex];
+                const pageSel = document.getElementById('fb-page-select');
+                const pageOpt = pageSel.options[pageSel.selectedIndex];
+                const siteSel = document.getElementById('site-landing-select');
+
+                if (!adAccSel.value || !pageSel.value || !siteSel.value) {
+                    fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    fb.textContent = 'Verifica que tengas seleccionada Cuenta Publicitaria, Página de Facebook y Landing Page.';
+                    fb.classList.remove('hidden');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('adAccountId', adAccSel.value);
+                formData.append('currency', adAccOpt?.getAttribute('data-currency') || 'EUR');
+                formData.append('pageId', pageSel.value);
+                formData.append('pageName', pageOpt?.getAttribute('data-name') || '');
+                if (pageOpt?.getAttribute('data-ig')) formData.append('instagramActorId', pageOpt.getAttribute('data-ig'));
+                formData.append('siteId', siteSel.value);
+                formData.append('campaignName', document.getElementById('camp-name').value.trim());
+                formData.append('dailyBudget', document.getElementById('camp-budget').value);
+                formData.append('specialAdCategory', document.getElementById('camp-category').value);
+                formData.append('countryCode', document.getElementById('adset-country').value);
+                formData.append('advertiserName', document.getElementById('adset-advertiser').value.trim());
+                if (document.getElementById('adset-start').value) formData.append('startTime', document.getElementById('adset-start').value);
+                if (document.getElementById('adset-end').value) formData.append('endTime', document.getElementById('adset-end').value);
+
+                const locSel = document.getElementById('location-results-select');
+                if (locSel && locSel.value !== '') {
+                    const locObj = this.locationsFound[Number(locSel.value)];
+                    if (locObj) {
+                        formData.append('locationKey', locObj.key);
+                        formData.append('locationType', locObj.type);
+                        formData.append('locationLabel', `${locObj.name} (${locObj.country_code})`);
+                    }
+                }
+
+                formData.append('primaryText', document.getElementById('ad-primary-text').value.trim());
+                formData.append('headline', document.getElementById('ad-headline').value.trim());
+                formData.append('description', document.getElementById('ad-description').value.trim());
+                formData.append('ctaType', document.getElementById('ad-cta-type').value);
+                formData.append('initialStatus', document.getElementById('ad-initial-status').value);
+                formData.append('video', videoInput.files[0]);
+                if (thumbInput.files && thumbInput.files.length > 0) {
+                    formData.append('thumbnail', thumbInput.files[0]);
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = 'Subiendo vídeo y creando campaña en Meta Ads...';
+                fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200';
+                fb.textContent = 'Subiendo el vídeo y configurando los 3 niveles en Meta Ads. Esto puede tardar unos segundos...';
+                fb.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/api/ads/launch', { method: 'POST', body: formData });
+                    const data = await res.json();
+                    if (!data.success) {
+                        fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                        fb.textContent = data.error || 'Meta rechazó la creación de la campaña.';
+                        return;
+                    }
+                    fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                    fb.textContent = data.message || '¡Campaña creada con éxito en Meta Ads!';
+                    document.getElementById('launch-campaign-form').reset();
+                    await this.loadCampaigns(false);
+                } catch (err) {
+                    fb.className = 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    fb.textContent = 'Error de conexión al publicar la campaña.';
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="rocket" class="w-4 h-4"></i> Publicar Campaña en Meta Ads';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            },
+
+            async loadCampaigns(sync = false) {
+                const btn = document.getElementById('btn-sync-metrics');
+                if (sync && btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Sincronizando...';
+                }
+
+                try {
+                    const res = await fetch(`/api/ads/campaigns${sync ? '?sync=true' : ''}`);
+                    const data = await res.json();
+                    if (data.success) {
+                        this.campaigns = data.campaigns || [];
+                        this.renderCampaigns();
+                    }
+                } finally {
+                    if (sync && btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Métricas';
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                }
+            },
+
+            renderCampaigns() {
+                const tbody = document.getElementById('campaigns-table-body');
+                let totalSpend = 0;
+                let totalImpressions = 0;
+                let totalResults = 0;
+
+                for (const c of this.campaigns) {
+                    const m = c.metrics || {};
+                    totalSpend += Number(m.spend || 0);
+                    totalImpressions += Number(m.impressions || 0);
+                    totalResults += Number(c.crm_leads_count || m.results || 0);
+                }
+
+                const avgCpa = totalResults > 0 ? totalSpend / totalResults : 0;
+                document.getElementById('kpi-spend').textContent = `€${totalSpend.toFixed(2)}`;
+                document.getElementById('kpi-impressions').textContent = totalImpressions.toLocaleString();
+                document.getElementById('kpi-results').textContent = totalResults.toLocaleString();
+                document.getElementById('kpi-cpa').textContent = `€${avgCpa.toFixed(2)}`;
+
+                if (!this.campaigns.length) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">Aún no has lanzado ninguna campaña de vídeo desde Stelafunnels. Pulsa <strong>+ Lanzar Nueva Campaña de Vídeo</strong>.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = this.campaigns.map(c => {
+                    const m = c.metrics || {};
+                    const isActive = c.status === 'ACTIVE';
+                    const nextStatus = isActive ? 'PAUSED' : 'ACTIVE';
+                    const leadsCount = Number(c.crm_leads_count || m.results || 0);
+                    const spend = Number(m.spend || 0);
+                    const cpa = leadsCount > 0 ? spend / leadsCount : 0;
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4">
+                                <div class="font-extrabold text-slate-900">${escapeHtml(c.name)}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
+                                    <span>${escapeHtml(c.page_name || 'Página Meta')}</span> ·
+                                    <a href="${escapeHtml(c.landing_url)}" target="_blank" class="text-blue-600 hover:underline font-semibold">
+                                        ${escapeHtml(c.site_name || 'Abrir Landing')} ↗
+                                    </a>
+                                </div>
+                            </td>
+                            <td class="p-4">
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                                    ${isActive ? 'Activa' : 'Pausada'}
+                                </span>
+                            </td>
+                            <td class="p-4 font-bold text-slate-800">${escapeHtml(c.currency || 'EUR')} ${Number(c.daily_budget || 0).toFixed(2)}/día</td>
+                            <td class="p-4 font-semibold text-slate-700">${escapeHtml(c.currency || 'EUR')} ${spend.toFixed(2)}</td>
+                            <td class="p-4 text-slate-600">${Number(m.impressions || 0).toLocaleString()}</td>
+                            <td class="p-4 text-slate-600">${Number(m.clicks || 0)} (${Number(m.ctr || 0).toFixed(2)}%)</td>
+                            <td class="p-4 font-bold text-emerald-700">${leadsCount} leads <span class="block text-[10px] text-slate-500 font-normal">CPA: ${cpa > 0 ? cpa.toFixed(2) : '-'}</span></td>
+                            <td class="p-4 text-right">
+                                <button onclick="AdsApp.toggleStatus('${c.id}', '${nextStatus}')"
+                                    class="px-3.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${isActive ? 'bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'}">
+                                    ${isActive ? 'Pausar' : 'Activar'}
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            async toggleStatus(id, status) {
+                try {
+                    const res = await fetch(`/api/ads/campaigns/${id}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status })
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        alert(data.error || 'No se pudo cambiar el estado en Meta.');
+                        return;
+                    }
+                    await this.loadCampaigns(false);
+                } catch (e) {
+                    alert('Error de red al cambiar el estado.');
+                }
+            }
+        };
+
+        window.onload = () => AdsApp.init();
+    </script>
+</body>
+</html>
