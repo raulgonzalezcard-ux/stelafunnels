@@ -467,10 +467,14 @@ app.get('/auth/google/callback', async (req, res) => {
 
 const metaRoutes = require('./routes/meta');
 const webhookRoutes = require('./routes/webhooks');
+const stripeRoutes = require('./routes/stripe');
+const superadminRoutes = require('./routes/superadmin');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
 app.use('/api/meta', metaRoutes);
+app.use('/api/stripe', stripeRoutes);
+app.use('/api/superadmin', superadminRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
 

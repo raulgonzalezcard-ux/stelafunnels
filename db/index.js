@@ -1,167 +1,243 @@
 const { Pool } = require('pg');
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+    console.error('ERROR: Falta la variable de entorno DATABASE_URL para PostgreSQL.');
+}
+
+const useSSL =
+    process.env.DB_SSL === 'true' ||
+    (connectionString && connectionString.includes('sslmode=require'));
 
 const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false
+    connectionString,
+    ssl: useSSL ? { rejectUnauthorized: false } : false,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
 });
 
 pool.on('error', (err) => {
-    console.error('Error en PostgreSQL:', err);
+    console.error('Error inesperado en el pool de PostgreSQL:', err);
 });
 
-function getEncryptionKey() {
-    const rawKey = process.env.TOKEN_ENCRYPTION_KEY || process.env.SESSION_SECRET || 'stelafunnels_fallback_key';
-    return crypto.createHash('sha256').update(rawKey).digest();
-}
+const ENCRYPTION_KEY_SOURCE =
+    process.env.TOKEN_ENCRYPTION_KEY ||
+    process.env.SESSION_SECRET ||
+    'stelafunnels_default_32_byte_key_2026!';
+
+const AES_KEY = crypto.createHash('sha256').update(ENCRYPTION_KEY_SOURCE).digest();
 
 function encryptToken(plainText) {
     if (!plainText) return null;
     const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
-    let encrypted = cipher.update(plainText, 'utf8', 'hex');
-    encrypted += cipher.final('hex');
-    const authTag = cipher.getAuthTag().toString('hex');
-    return `${iv.toString('hex')}:${authTag}:${encrypted}`;
+    const cipher = crypto.createCipheriv('aes-256-gcm', AES_KEY, iv);
+    const encrypted = Buffer.concat([cipher.update(String(plainText), 'utf8'), cipher.final()]);
+    const authTag = cipher.getAuthTag();
+    return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 }
 
-function decryptToken(cipherText) {
-    if (!cipherText) return null;
-    const parts = cipherText.split(':');
-    if (parts.length !== 3) return cipherText;
-    const [ivHex, authTagHex, encrypted] = parts;
-    const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKey(), Buffer.from(ivHex, 'hex'));
-    decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
-    let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
-    return decrypted;
+function decryptToken(payload) {
+    if (!payload) return null;
+    const parts = String(payload).split(':');
+    if (parts.length !== 3) return payload;
+    try {
+        const iv = Buffer.from(parts[0], 'hex');
+        const authTag = Buffer.from(parts[1], 'hex');
+        const encryptedText = Buffer.from(parts[2], 'hex');
+        const decipher = crypto.createDecipheriv('aes-256-gcm', AES_KEY, iv);
+        decipher.setAuthTag(authTag);
+        const decrypted = Buffer.concat([decipher.update(encryptedText), decipher.final()]);
+        return decrypted.toString('utf8');
+    } catch (err) {
+        console.error('Error al descifrar token:', err.message);
+        return null;
+    }
+}
+
+async function ensureSuperadmin(client) {
+    const email = (process.env.SUPERADMIN_EMAIL || '').trim().toLowerCase();
+    const rawPassword = process.env.SUPERADMIN_PASSWORD || '';
+    if (!email || !rawPassword) {
+        console.log('SUPERADMIN_EMAIL o SUPERADMIN_PASSWORD no configurados aún; omitiendo creación automática.');
+        return;
+    }
+
+    const superTenantId = 'ten_superadmin_root';
+    await client.query(
+        `INSERT INTO tenants (id, name, slug, industry, subscription_status, plan_type)
+         VALUES ($1, 'Stelafunnels Superadmin', 'stelafunnels-superadmin', 'platform', 'active', 'annual')
+         ON CONFLICT (id) DO UPDATE SET
+            subscription_status = 'active',
+            plan_type = 'annual'`,
+        [superTenantId]
+    );
+
+    const hashedPassword = await bcrypt.hash(rawPassword, 12);
+    const existing = await client.query('SELECT id FROM users WHERE email = $1', [email]);
+
+    if (existing.rows.length > 0) {
+        await client.query(
+            `UPDATE users
+             SET tenant_id = $1,
+                 password = $2,
+                 role = 'superadmin',
+                 status = 'active'
+             WHERE email = $3`,
+            [superTenantId, hashedPassword, email]
+        );
+    } else {
+        const userId = 'usr_superadmin_' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+        await client.query(
+            `INSERT INTO users (id, tenant_id, name, email, password, role, status)
+             VALUES ($1, $2, 'Super Administrador', $3, $4, 'superadmin', 'active')`,
+            [userId, superTenantId, email, hashedPassword]
+        );
+    }
+
+    console.log(`Superadmin verificado para ${email}`);
 }
 
 async function initDatabase() {
-    await pool.query(`
-        CREATE TABLE IF NOT EXISTS tenants (
-            id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            slug TEXT UNIQUE,
-            industry TEXT DEFAULT 'general',
-            country TEXT DEFAULT 'ES',
-            currency TEXT DEFAULT 'EUR',
-            timezone TEXT DEFAULT 'Europe/Madrid',
-            language TEXT DEFAULT 'es',
-            stripe_customer_id TEXT,
-            stripe_subscription_id TEXT,
-            subscription_status TEXT DEFAULT 'active',
-            plan TEXT DEFAULT 'pro',
-            created_at TIMESTAMPTZ DEFAULT NOW()
-        );
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
 
-        CREATE TABLE IF NOT EXISTS users (
-            id TEXT PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL,
-            role TEXT DEFAULT 'admin',
-            status TEXT DEFAULT 'active',
-            created_at TIMESTAMPTZ DEFAULT NOW()
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS tenants (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                slug TEXT UNIQUE NOT NULL,
+                industry TEXT DEFAULT 'general',
+                country TEXT DEFAULT 'ES',
+                currency TEXT DEFAULT 'EUR',
+                timezone TEXT DEFAULT 'Europe/Madrid',
+                subscription_status TEXT DEFAULT 'active',
+                plan_type TEXT DEFAULT 'annual',
+                stripe_customer_id TEXT,
+                stripe_subscription_id TEXT,
+                current_period_end TIMESTAMPTZ,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS tenant_integrations (
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            provider TEXT NOT NULL,
-            access_token TEXT NOT NULL,
-            refresh_token TEXT,
-            ad_account_id TEXT,
-            pixel_id TEXT,
-            updated_at TIMESTAMPTZ DEFAULT NOW(),
-            PRIMARY KEY (tenant_id, provider)
-        );
+        await client.query(`
+            ALTER TABLE tenants
+            ADD COLUMN IF NOT EXISTS plan_type TEXT DEFAULT 'annual',
+            ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
+            ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
+            ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
+        `);
 
-        CREATE TABLE IF NOT EXISTS meta_pages (
-            page_id TEXT PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            page_name TEXT,
-            page_access_token TEXT NOT NULL,
-            is_subscribed BOOLEAN DEFAULT TRUE,
-            updated_at TIMESTAMPTZ DEFAULT NOW()
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL,
+                role TEXT DEFAULT 'admin',
+                status TEXT DEFAULT 'active',
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS funnels (
-            id TEXT PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            name TEXT NOT NULL,
-            slug TEXT,
-            url TEXT NOT NULL,
-            steps INTEGER DEFAULT 1,
-            html_content TEXT,
-            status TEXT DEFAULT 'published',
-            updated TEXT,
-            created_at TIMESTAMPTZ DEFAULT NOW(),
-            updated_at TIMESTAMPTZ DEFAULT NOW()
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS leads (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                funnel_id TEXT,
+                name TEXT NOT NULL,
+                email TEXT,
+                phone TEXT,
+                value NUMERIC DEFAULT 0,
+                currency TEXT DEFAULT 'EUR',
+                stage TEXT DEFAULT 'lead_entrante',
+                source TEXT DEFAULT 'Web',
+                status TEXT DEFAULT 'Abierto',
+                tags JSONB DEFAULT '[]'::jsonb,
+                custom_data JSONB DEFAULT '{}'::jsonb,
+                attribution JSONB DEFAULT '{}'::jsonb,
+                meta_leadgen_id TEXT UNIQUE,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS leads (
-            id TEXT PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            user_id TEXT,
-            funnel_id TEXT,
-            name TEXT NOT NULL,
-            email TEXT,
-            phone TEXT,
-            value NUMERIC(12, 2) DEFAULT 0,
-            currency TEXT DEFAULT 'EUR',
-            stage TEXT DEFAULT 'lead_entrante',
-            source TEXT DEFAULT 'Directo',
-            status TEXT DEFAULT 'Abierto',
-            tags JSONB DEFAULT '[]'::jsonb,
-            custom_data JSONB DEFAULT '{}'::jsonb,
-            attribution JSONB DEFAULT '{}'::jsonb,
-            meta_leadgen_id TEXT UNIQUE,
-            created_at TIMESTAMPTZ DEFAULT NOW()
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS funnels (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                slug TEXT,
+                url TEXT,
+                steps INTEGER DEFAULT 1,
+                status TEXT DEFAULT 'Publicado',
+                html_content TEXT,
+                updated TEXT DEFAULT 'Hoy',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS custom_values (
-            id SERIAL PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            key TEXT NOT NULL,
-            label TEXT NOT NULL,
-            value TEXT DEFAULT '',
-            folder TEXT DEFAULT 'General',
-            UNIQUE (tenant_id, key)
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS meta_pages (
+                page_id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                page_name TEXT,
+                page_access_token TEXT NOT NULL,
+                is_subscribed BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS custom_fields (
-            id SERIAL PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            entity TEXT NOT NULL,
-            field_key TEXT NOT NULL,
-            label TEXT NOT NULL,
-            field_type TEXT DEFAULT 'text',
-            folder TEXT DEFAULT 'General',
-            options JSONB DEFAULT '[]'::jsonb,
-            UNIQUE (tenant_id, entity, field_key)
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS tenant_integrations (
+                id SERIAL PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                provider TEXT NOT NULL,
+                access_token TEXT NOT NULL,
+                refresh_token TEXT,
+                expires_at TIMESTAMPTZ,
+                metadata JSONB DEFAULT '{}'::jsonb,
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(tenant_id, provider)
+            );
+        `);
 
-        CREATE TABLE IF NOT EXISTS campaigns (
-            id TEXT PRIMARY KEY,
-            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-            meta_campaign_id TEXT UNIQUE,
-            name TEXT NOT NULL,
-            funnel_id TEXT,
-            objective TEXT,
-            daily_budget NUMERIC(12, 2) DEFAULT 0,
-            status TEXT DEFAULT 'PAUSED',
-            metrics JSONB DEFAULT '{}'::jsonb,
-            created_at TIMESTAMPTZ DEFAULT NOW(),
-            updated_at TIMESTAMPTZ DEFAULT NOW()
-        );
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS custom_values (
+                id SERIAL PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                key TEXT NOT NULL,
+                label TEXT NOT NULL,
+                value TEXT,
+                folder TEXT DEFAULT 'General',
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(tenant_id, key)
+            );
+        `);
 
-        CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON leads(tenant_id, created_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_funnels_tenant ON funnels(tenant_id);
-        CREATE INDEX IF NOT EXISTS idx_meta_pages_tenant ON meta_pages(tenant_id);
-    `);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON users(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_funnels_tenant_id ON funnels(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_meta_pages_tenant_id ON meta_pages(tenant_id);`);
 
-    console.log('Esquema PostgreSQL multi-tenant inicializado.');
+        await ensureSuperadmin(client);
+
+        await client.query('COMMIT');
+        console.log('Esquema PostgreSQL multi-tenant inicializado.');
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error('Error inicializando esquema PostgreSQL:', err);
+        throw err;
+    } finally {
+        client.release();
+    }
 }
 
 module.exports = {
