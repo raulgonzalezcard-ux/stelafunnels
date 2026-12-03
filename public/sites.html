@@ -77,21 +77,49 @@
                     ← Mis Sitios
                 </button>
                 <div class="h-5 w-px bg-slate-200"></div>
-                <span id="builder-url-preview" class="text-[11px] font-mono text-blue-600 font-bold truncate max-w-xs sm:max-w-md"></span>
+                <span id="builder-url-preview" class="text-[11px] font-mono text-blue-600 font-bold truncate max-w-[220px] xl:max-w-sm"></span>
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- SELECTOR DE DIMENSIONES DE DISPOSITIVOS -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                    <span class="text-[10px] font-bold uppercase text-slate-500">Dimensiones:</span>
+                    <select id="device-preset-select" onchange="SitesApp.selectDevice(this.value)"
+                        class="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-blue-500">
+                        <optgroup label="Escritorio">
+                            <option value="desktop">Responsive (Escritorio)</option>
+                        </optgroup>
+                        <optgroup label="Mobile">
+                            <option value="iphone_se">iPhone SE (375 × 667)</option>
+                            <option value="iphone_16">iPhone 16 (393 × 852)</option>
+                            <option value="iphone_16_pm">iPhone 16 Pro Max (430 × 932)</option>
+                            <option value="pixel_9">Pixel 9 (412 × 915)</option>
+                            <option value="galaxy_a55">Samsung Galaxy A55 (412 × 915)</option>
+                            <option value="fb_android">Facebook on Android (390 × 844)</option>
+                        </optgroup>
+                        <optgroup label="Foldables">
+                            <option value="z_fold_6">Galaxy Z Fold 6 (412 × 968)</option>
+                            <option value="pixel_9_fold">Pixel 9 Pro Fold (412 × 915)</option>
+                        </optgroup>
+                        <optgroup label="Tablets">
+                            <option value="ipad_mini">iPad Mini (768 × 1024)</option>
+                            <option value="ipad_pro">iPad Pro 13 (1024 × 1366)</option>
+                        </optgroup>
+                    </select>
+                    <span id="device-dims-badge" class="text-[11px] font-mono font-bold text-slate-600 hidden sm:inline">100%</span>
+                </div>
+
                 <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                    <button onclick="SitesApp.setViewport('desktop')" id="vp-desktop" class="p-1.5 rounded bg-white text-blue-600 shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
-                    <button onclick="SitesApp.setViewport('tablet')" id="vp-tablet" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
-                    <button onclick="SitesApp.setViewport('mobile')" id="vp-mobile" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="SitesApp.selectDevice('desktop')" id="vp-desktop" title="Escritorio" class="p-1.5 rounded bg-white text-blue-600 shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="SitesApp.selectDevice('ipad_mini')" id="vp-tablet" title="Tablet" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="SitesApp.selectDevice('iphone_16')" id="vp-mobile" title="Móvil" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
                 </div>
 
                 <button onclick="SitesApp.openLiveUrl()" id="btn-open-live" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ver en Vivo
                 </button>
-                <button onclick="SitesApp.saveSite('draft')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-lg">
-                    Guardar Borrador
+                <button onclick="SitesApp.saveSite('draft')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg">
+                    Borrador
                 </button>
                 <button onclick="SitesApp.saveSite('published')" id="btn-publish-site" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
                     <i data-lucide="send" class="w-3.5 h-3.5"></i> Publicar Landing
@@ -104,7 +132,6 @@
 
             <!-- PANEL DE CONFIGURACIÓN -->
             <aside class="w-96 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
-                <!-- PESTAÑAS DEL EDITOR -->
                 <div class="grid grid-cols-3 border-b border-slate-200 text-[11px] font-extrabold bg-slate-50 shrink-0">
                     <button onclick="SitesApp.switchEditorTab('content')" id="etab-content" class="py-3 border-b-2 border-blue-600 text-blue-600 bg-white">Oferta / Textos</button>
                     <button onclick="SitesApp.switchEditorTab('brand')" id="etab-brand" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Marca / Diseño</button>
@@ -186,8 +213,19 @@
                         </div>
                     </div>
 
-                    <!-- PESTAÑA 2: MARCA Y DISEÑO (LOGO, FONDO, TIPOGRAFÍA, TAMAÑOS, COLORES) -->
+                    <!-- PESTAÑA 2: MARCA Y DISEÑO -->
                     <div id="epanel-brand" class="hidden space-y-4">
+                        <!-- PRIORIDAD MÓVIL -->
+                        <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+                            <p class="text-[10px] font-black uppercase text-emerald-800">Experiencia en Móviles (Meta Ads)</p>
+                            <label class="flex items-start gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="ed-mobile-form-first" onchange="SitesApp.syncFromInputs()" class="mt-0.5 w-4 h-4 rounded text-emerald-600">
+                                <span class="text-[11px] font-semibold text-slate-700 leading-snug">
+                                    Mostrar el formulario arriba de todo en móviles (ideal para conversión directa sin scroll).
+                                </span>
+                            </label>
+                        </div>
+
                         <!-- LOGO -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                             <p class="text-[10px] font-black uppercase text-slate-500">Logotipo de Empresa</p>
@@ -197,9 +235,9 @@
                                 class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] outline-none">
                             <div>
                                 <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                                    <span>Tamaño del logo</span><span id="lbl-logo-w">160px</span>
+                                    <span>Tamaño del logo</span><span id="lbl-logo-w">150px</span>
                                 </div>
-                                <input type="range" id="ed-logo-width" min="80" max="280" value="160" oninput="SitesApp.syncFromInputs()" class="w-full">
+                                <input type="range" id="ed-logo-width" min="80" max="260" value="150" oninput="SitesApp.syncFromInputs()" class="w-full">
                             </div>
                         </div>
 
@@ -255,21 +293,21 @@
                             </div>
                             <div>
                                 <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                                    <span>Tamaño del título</span><span id="lbl-title-size">42px</span>
+                                    <span>Tamaño del título (PC)</span><span id="lbl-title-size">42px</span>
                                 </div>
-                                <input type="range" id="ed-title-size" min="24" max="64" value="42" oninput="SitesApp.syncFromInputs()" class="w-full">
+                                <input type="range" id="ed-title-size" min="24" max="60" value="42" oninput="SitesApp.syncFromInputs()" class="w-full">
                             </div>
                             <div>
                                 <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
-                                    <span>Tamaño del subtítulo</span><span id="lbl-sub-size">17px</span>
+                                    <span>Tamaño del subtítulo</span><span id="lbl-sub-size">16px</span>
                                 </div>
-                                <input type="range" id="ed-sub-size" min="13" max="26" value="17" oninput="SitesApp.syncFromInputs()" class="w-full">
+                                <input type="range" id="ed-sub-size" min="13" max="24" value="16" oninput="SitesApp.syncFromInputs()" class="w-full">
                             </div>
                             <div>
                                 <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
                                     <span>Tamaño del texto / campos</span><span id="lbl-body-size">14px</span>
                                 </div>
-                                <input type="range" id="ed-body-size" min="12" max="18" value="14" oninput="SitesApp.syncFromInputs()" class="w-full">
+                                <input type="range" id="ed-body-size" min="12" max="17" value="14" oninput="SitesApp.syncFromInputs()" class="w-full">
                             </div>
                         </div>
 
@@ -320,9 +358,9 @@
             </aside>
 
             <!-- LONA DE VISTA PREVIA EN TIEMPO REAL -->
-            <div class="flex-1 bg-slate-900 p-6 overflow-y-auto custom-scrollbar flex justify-center items-start">
-                <div id="preview-frame" class="w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300">
-                    <div id="live-canvas" class="relative p-8 min-h-[640px] flex flex-col justify-between"></div>
+            <div class="flex-1 bg-slate-900 p-6 overflow-auto custom-scrollbar flex justify-center items-start">
+                <div id="preview-frame" class="w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300 shrink-0">
+                    <div id="live-canvas" class="relative min-h-[640px] flex flex-col justify-between"></div>
                 </div>
             </div>
 
@@ -330,6 +368,20 @@
     </div>
 
     <script>
+        const DEVICE_PRESETS = {
+            desktop:      { name: 'Responsive',         width: null, height: null, mode: 'desktop' },
+            iphone_se:    { name: 'iPhone SE',          width: 375,  height: 667,  mode: 'mobile' },
+            iphone_16:    { name: 'iPhone 16',          width: 393,  height: 852,  mode: 'mobile' },
+            iphone_16_pm: { name: 'iPhone 16 Pro Max',  width: 430,  height: 932,  mode: 'mobile' },
+            pixel_9:      { name: 'Pixel 9',            width: 412,  height: 915,  mode: 'mobile' },
+            galaxy_a55:   { name: 'Samsung Galaxy A55', width: 412,  height: 915,  mode: 'mobile' },
+            fb_android:   { name: 'Facebook Android',   width: 390,  height: 844,  mode: 'mobile' },
+            z_fold_6:     { name: 'Galaxy Z Fold 6',    width: 412,  height: 968,  mode: 'mobile' },
+            pixel_9_fold: { name: 'Pixel 9 Pro Fold',   width: 412,  height: 915,  mode: 'mobile' },
+            ipad_mini:    { name: 'iPad Mini',          width: 768,  height: 1024, mode: 'tablet' },
+            ipad_pro:     { name: 'iPad Pro 13',        width: 1024, height: 1366, mode: 'desktop' }
+        };
+
         function escapeHtml(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
@@ -353,6 +405,7 @@
             sites: [],
             availableFields: [],
             currentSiteId: null,
+            currentDeviceKey: 'desktop',
             state: null,
 
             async init() {
@@ -469,7 +522,7 @@
                     status: 'published',
                     design_config: {
                         logoUrl: '',
-                        logoWidth: 160,
+                        logoWidth: 150,
                         bgType: 'gradient',
                         bgColor: '#0f172a',
                         bgColor2: '#1e3a5f',
@@ -477,13 +530,14 @@
                         bgOverlayOpacity: 0.65,
                         fontFamily: 'Plus Jakarta Sans',
                         titleSize: 42,
-                        subtitleSize: 17,
+                        subtitleSize: 16,
                         bodySize: 14,
                         accentColor: '#10b981',
                         btnTextColor: '#ffffff',
                         heroTextColor: '#ffffff',
                         cardBgColor: '#ffffff',
-                        cardTextColor: '#0f172a'
+                        cardTextColor: '#0f172a',
+                        mobileFormFirst: false
                     },
                     content_config: {
                         badge: 'ATENCIÓN PERSONALIZADA',
@@ -550,8 +604,9 @@
                 document.getElementById('ed-cta').value = c.ctaText || '';
                 document.getElementById('ed-thanks').value = c.thankYouMessage || '';
 
+                document.getElementById('ed-mobile-form-first').checked = Boolean(d.mobileFormFirst);
                 document.getElementById('ed-logo-url').value = d.logoUrl || '';
-                document.getElementById('ed-logo-width').value = d.logoWidth || 160;
+                document.getElementById('ed-logo-width').value = d.logoWidth || 150;
                 document.getElementById('ed-bg-type').value = d.bgType || 'gradient';
                 document.getElementById('ed-bg-color').value = d.bgColor || '#0f172a';
                 document.getElementById('ed-bg-color2').value = d.bgColor2 || '#1e3a5f';
@@ -559,7 +614,7 @@
                 document.getElementById('ed-bg-opacity').value = Math.round((typeof d.bgOverlayOpacity === 'number' ? d.bgOverlayOpacity : 0.65) * 100);
                 document.getElementById('ed-font-family').value = d.fontFamily || 'Plus Jakarta Sans';
                 document.getElementById('ed-title-size').value = d.titleSize || 42;
-                document.getElementById('ed-sub-size').value = d.subtitleSize || 17;
+                document.getElementById('ed-sub-size').value = d.subtitleSize || 16;
                 document.getElementById('ed-body-size').value = d.bodySize || 14;
                 document.getElementById('ed-accent').value = d.accentColor || '#10b981';
                 document.getElementById('ed-btn-text').value = d.btnTextColor || '#ffffff';
@@ -569,7 +624,7 @@
                 this.toggleBgControls();
                 this.switchEditorTab('content');
                 this.renderActiveFields();
-                this.renderPreview();
+                this.selectDevice(this.currentDeviceKey || 'desktop');
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
@@ -595,16 +650,39 @@
                 document.getElementById('bg-image-wrap').classList.toggle('hidden', type !== 'image');
             },
 
-            setViewport(mode) {
-                const frame = document.getElementById('preview-frame');
+            selectDevice(deviceKey) {
+                const preset = DEVICE_PRESETS[deviceKey] || DEVICE_PRESETS.desktop;
+                this.currentDeviceKey = deviceKey;
+
+                const selectEl = document.getElementById('device-preset-select');
+                if (selectEl) selectEl.value = deviceKey;
+
+                const dimsBadge = document.getElementById('device-dims-badge');
+                if (dimsBadge) {
+                    dimsBadge.textContent = preset.width ? `${preset.width} × ${preset.height}` : '100%';
+                }
+
                 ['desktop', 'tablet', 'mobile'].forEach(m => {
-                    document.getElementById(`vp-${m}`).className = m === mode
+                    const btn = document.getElementById(`vp-${m}`);
+                    if (!btn) return;
+                    btn.className = preset.mode === m
                         ? 'p-1.5 rounded bg-white text-blue-600 shadow-sm'
                         : 'p-1.5 rounded text-slate-500 hover:bg-white';
                 });
-                if (mode === 'desktop') frame.className = 'w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300';
-                if (mode === 'tablet') frame.className = 'w-[740px] rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300';
-                if (mode === 'mobile') frame.className = 'w-[390px] rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300';
+
+                const frame = document.getElementById('preview-frame');
+                const canvas = document.getElementById('live-canvas');
+                if (preset.width) {
+                    frame.style.width = `${preset.width}px`;
+                    frame.style.maxWidth = `${preset.width}px`;
+                    canvas.style.minHeight = `${preset.height}px`;
+                } else {
+                    frame.style.width = '100%';
+                    frame.style.maxWidth = '1080px';
+                    canvas.style.minHeight = '640px';
+                }
+
+                this.renderPreview();
             },
 
             syncFromInputs() {
@@ -625,8 +703,9 @@
                 c.thankYouMessage = document.getElementById('ed-thanks').value;
 
                 const d = this.state.design_config;
+                d.mobileFormFirst = document.getElementById('ed-mobile-form-first').checked;
                 d.logoUrl = document.getElementById('ed-logo-url').value.trim();
-                d.logoWidth = Number(document.getElementById('ed-logo-width').value) || 160;
+                d.logoWidth = Number(document.getElementById('ed-logo-width').value) || 150;
                 d.bgType = document.getElementById('ed-bg-type').value;
                 d.bgColor = document.getElementById('ed-bg-color').value;
                 d.bgColor2 = document.getElementById('ed-bg-color2').value;
@@ -634,7 +713,7 @@
                 d.bgOverlayOpacity = Number(document.getElementById('ed-bg-opacity').value) / 100;
                 d.fontFamily = document.getElementById('ed-font-family').value;
                 d.titleSize = Number(document.getElementById('ed-title-size').value) || 42;
-                d.subtitleSize = Number(document.getElementById('ed-sub-size').value) || 17;
+                d.subtitleSize = Number(document.getElementById('ed-sub-size').value) || 16;
                 d.bodySize = Number(document.getElementById('ed-body-size').value) || 14;
                 d.accentColor = document.getElementById('ed-accent').value;
                 d.btnTextColor = document.getElementById('ed-btn-text').value;
@@ -753,10 +832,15 @@
                 const c = s.content_config;
                 const tenantName = this.user?.name || 'Tu Empresa';
 
+                const preset = DEVICE_PRESETS[this.currentDeviceKey] || DEVICE_PRESETS.desktop;
+                const isMobile = preset.mode === 'mobile';
+                const isStacked = preset.mode === 'mobile' || preset.mode === 'tablet';
+
                 document.getElementById('builder-url-preview').textContent = `${window.location.origin}/p/${s.slug || 'mi-landing'}`;
 
                 canvas.style.fontFamily = `'${d.fontFamily}', sans-serif`;
                 canvas.style.color = d.heroTextColor;
+                canvas.style.padding = isMobile ? '20px 16px' : (isStacked ? '28px 24px' : '32px');
 
                 let bgOverlayHtml = '';
                 if (d.bgType === 'image' && d.bgImageUrl) {
@@ -773,12 +857,18 @@
                     canvas.style.background = `linear-gradient(135deg, ${d.bgColor} 0%, ${d.bgColor2} 100%)`;
                 }
 
+                // Tamaños adaptados al dispositivo seleccionado
+                const effLogoW = isMobile ? Math.min(d.logoWidth, 125) : d.logoWidth;
+                const effTitleSize = isMobile ? Math.min(d.titleSize, 28) : (isStacked ? Math.min(d.titleSize, 36) : d.titleSize);
+                const effSubSize = isMobile ? Math.min(d.subtitleSize, 14) : d.subtitleSize;
+                const effBodySize = isMobile ? Math.min(d.bodySize, 13) : d.bodySize;
+
                 const logoHtml = d.logoUrl
-                    ? `<img src="${escapeHtml(d.logoUrl)}" style="max-width:${d.logoWidth}px; max-height:68px; object-fit:contain;">`
-                    : `<span class="text-xl font-black tracking-tight">${escapeHtml(tenantName)}</span>`;
+                    ? `<img src="${escapeHtml(d.logoUrl)}" style="max-width:${effLogoW}px; max-height:${isMobile ? 42 : 64}px; object-fit:contain;">`
+                    : `<span class="${isMobile ? 'text-lg' : 'text-xl'} font-black tracking-tight">${escapeHtml(tenantName)}</span>`;
 
                 const phoneHtml = c.headerPhone
-                    ? `<span class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow" style="background:${d.cardBgColor}; color:${d.cardTextColor};">Llámanos: ${escapeHtml(c.headerPhone)}</span>`
+                    ? `<span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold shadow whitespace-nowrap" style="background:${d.cardBgColor}; color:${d.cardTextColor};">📞 ${escapeHtml(c.headerPhone)}</span>`
                     : '';
 
                 const badgeHtml = c.badge
@@ -786,55 +876,71 @@
                     : '';
 
                 const benefitsHtml = (c.benefits || []).map(b => `
-                    <li class="flex items-start gap-2" style="font-size:${d.bodySize}px;">
+                    <li class="flex items-start gap-2 text-left" style="font-size:${effBodySize}px;">
                         <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5" style="background:${d.accentColor}; color:${d.btnTextColor};">✓</span>
                         <span>${escapeHtml(b)}</span>
                     </li>
                 `).join('');
 
-                const fieldsHtml = (s.form_fields || []).map(f => {
+                // Campos compactos en 2 columnas para campos cortos (como en móvil profesional)
+                const fields = s.form_fields || [];
+                const fieldsHtml = fields.map((f, i) => {
+                    const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (i === fields.length - 1 && fields.length % 2 === 1);
+                    const spanClass = isWide ? 'col-span-2' : 'col-span-1';
                     const req = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
-                    let inputHtml = `<input disabled placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${d.bodySize}px;">`;
+                    let inputHtml = `<input disabled placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;">`;
                     if (f.field_type === 'textarea') {
-                        inputHtml = `<textarea disabled rows="2" placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${d.bodySize}px;"></textarea>`;
+                        inputHtml = `<textarea disabled rows="2" placeholder="${escapeHtml(f.placeholder || f.name)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;"></textarea>`;
                     } else if (f.field_type === 'select') {
-                        inputHtml = `<select disabled class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${d.bodySize}px;"><option>Selecciona una opción...</option></select>`;
+                        inputHtml = `<select disabled class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800" style="font-size:${effBodySize}px;"><option>Selecciona una opción...</option></select>`;
                     } else if (f.field_type === 'image') {
-                        inputHtml = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">Subir imagen (${escapeHtml(f.name)})</div>`;
+                        inputHtml = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">Subir imagen (${escapeHtml(f.name)})</div>`;
                     }
-                    return `<div><label class="block font-bold mb-1" style="font-size:${Math.max(11, d.bodySize - 2)}px;">${escapeHtml(f.name)}${req}</label>${inputHtml}</div>`;
+                    return `<div class="${spanClass}"><label class="block font-bold mb-1 truncate" style="font-size:${Math.max(11, effBodySize - 2)}px;">${escapeHtml(f.name)}${req}</label>${inputHtml}</div>`;
                 }).join('');
+
+                const heroBlock = `
+                    <div class="${isStacked ? 'text-center space-y-2.5' : 'space-y-4'}">
+                        <div>${badgeHtml}</div>
+                        <h1 class="font-extrabold leading-tight" style="font-size:${effTitleSize}px;">${escapeHtml(c.headline || s.name)}</h1>
+                        <p class="opacity-90 leading-relaxed" style="font-size:${effSubSize}px;">${escapeHtml(c.subheadline || '')}</p>
+                        ${benefitsHtml ? `<ul class="${isStacked ? 'space-y-1.5 pt-1 inline-block text-left' : 'space-y-2 pt-1'}">${benefitsHtml}</ul>` : ''}
+                    </div>
+                `;
+
+                const formCardBlock = `
+                    <div class="rounded-3xl ${isMobile ? 'p-5' : 'p-6'} shadow-2xl space-y-3.5 w-full" style="background:${d.cardBgColor}; color:${d.cardTextColor};">
+                        <div class="${isStacked ? 'text-center' : ''}">
+                            <h3 class="font-extrabold" style="font-size:${isMobile ? 18 : Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
+                            <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">${fieldsHtml}</div>
+                        <button type="button" class="w-full py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
+                            ${escapeHtml(c.ctaText || 'Enviar')}
+                        </button>
+                    </div>
+                `;
+
+                const mainGridStyle = isStacked
+                    ? 'display:flex; flex-direction:column; gap:18px;'
+                    : 'display:grid; grid-template-columns: 1fr 1fr; gap:32px; align-items:center;';
+
+                const orderedBody = (isStacked && d.mobileFormFirst)
+                    ? `${formCardBlock}${heroBlock}`
+                    : `${heroBlock}${formCardBlock}`;
 
                 canvas.innerHTML = `
                     ${bgOverlayHtml}
-                    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-6">
+                    <div class="relative z-10 flex items-center justify-between gap-2 ${isMobile ? 'pb-4' : 'pb-6'}">
                         <div>${logoHtml}</div>
                         <div>${phoneHtml}</div>
                     </div>
 
-                    <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center my-auto">
-                        <div class="md:col-span-6 space-y-4">
-                            <div>${badgeHtml}</div>
-                            <h1 class="font-extrabold leading-tight" style="font-size:${d.titleSize}px;">${escapeHtml(c.headline || s.name)}</h1>
-                            <p class="opacity-90 leading-relaxed" style="font-size:${d.subtitleSize}px;">${escapeHtml(c.subheadline || '')}</p>
-                            <ul class="space-y-2 pt-1">${benefitsHtml}</ul>
-                        </div>
-
-                        <div class="md:col-span-6">
-                            <div class="rounded-3xl p-6 shadow-2xl space-y-4" style="background:${d.cardBgColor}; color:${d.cardTextColor};">
-                                <div>
-                                    <h3 class="font-extrabold" style="font-size:${Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
-                                    <p class="opacity-75 mt-0.5" style="font-size:${d.bodySize}px;">${escapeHtml(c.formSubtitle || '')}</p>
-                                </div>
-                                <div class="space-y-3">${fieldsHtml}</div>
-                                <button type="button" class="w-full py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${d.bodySize}px;">
-                                    ${escapeHtml(c.ctaText || 'Enviar')}
-                                </button>
-                            </div>
-                        </div>
+                    <div class="relative z-10 my-auto" style="${mainGridStyle}">
+                        ${orderedBody}
                     </div>
 
-                    <div class="relative z-10 text-center text-[11px] opacity-70 pt-6">
+                    <div class="relative z-10 text-center text-[11px] opacity-70 ${isMobile ? 'pt-5' : 'pt-6'}">
                         © ${new Date().getFullYear()} ${escapeHtml(tenantName)}
                     </div>
                 `;
