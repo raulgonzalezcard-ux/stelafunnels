@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stelafunnels | Consola Maestra SuperAdmin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+
+    <!-- PANTALLA DE ACCESO SUPERADMIN -->
+    <div id="sa-login-box" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
+            <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                    Acceso Maestro
+                </span>
+                <h1 class="text-2xl font-extrabold text-white mt-3">Stelafunnels SuperAdmin</h1>
+                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para dar altas y gestionar cuentas anuales.</p>
+            </div>
+
+            <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Correo SuperAdmin</label>
+                    <input type="email" id="login-email" required placeholder="admin@stelafunnels.com"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Contraseña Maestra</label>
+                    <input type="password" id="login-password" required placeholder="••••••••••••"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-blue-500">
+                </div>
+
+                <div id="login-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
+
+                <button type="submit"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg transition-all">
+                    Entrar a Consola SuperAdmin
+                </button>
+            </form>
+
+            <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-500">
+                <span>Stelafunnels Multi-Tenant OS</span>
+                <a href="/" class="text-slate-400 hover:text-white">Ir al acceso de clientes →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL PRINCIPAL SUPERADMIN -->
+    <div id="sa-dashboard" class="hidden min-h-screen flex flex-col">
+        <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 font-black text-sm flex items-center justify-center">
+                    SA
+                </div>
+                <div>
+                    <h1 class="text-sm font-extrabold text-white tracking-wide">STELAFUNNELS · SUPERADMIN</h1>
+                    <p id="sa-admin-email" class="text-[11px] text-slate-400">Sesión maestra activa</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                    Abrir CRM
+                </a>
+                <button onclick="SuperAdminApp.logout()" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                    Cerrar Sesión
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-6xl w-full mx-auto p-6 space-y-6 flex-1">
+            <!-- FORMULARIO PARA CREAR CLIENTE DE CUALQUIER PERFIL -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="mb-4">
+                    <h2 class="text-base font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa al instante el acceso anual para cualquier tipo de negocio.</p>
+                </div>
+
+                <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Nombre de la Empresa *</label>
+                        <input type="text" id="c-company" required placeholder="Ej. Clínica Dental Nova / Agencia Sol"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Perfil / Sector del Negocio *</label>
+                        <select id="c-industry" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <option value="real_estate">Inmobiliaria / Bienes Raíces</option>
+                            <option value="health_clinic">Clínica / Salud / Dental</option>
+                            <option value="aesthetic_beauty">Estética / Belleza / Bienestar</option>
+                            <option value="legal_consulting">Consultoría / Despacho / Legal</option>
+                            <option value="education_coaching">Academia / Formación / Infoproductos</option>
+                            <option value="automotive">Automoción / Concesionario</option>
+                            <option value="local_services">Servicios Locales / Reformas</option>
+                            <option value="general">General / Otro Rubro</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">País</label>
+                            <select id="c-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                <option value="ES">España (ES)</option>
+                                <option value="MX">México (MX)</option>
+                                <option value="CO">Colombia (CO)</option>
+                                <option value="AR">Argentina (AR)</option>
+                                <option value="CL">Chile (CL)</option>
+                                <option value="PE">Perú (PE)</option>
+                                <option value="US">Estados Unidos (US)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Moneda</label>
+                            <select id="c-currency" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                <option value="EUR">EUR (€)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="MXN">MXN ($)</option>
+                                <option value="COP">COP ($)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Correo de Acceso (Gmail / Corporativo) *</label>
+                        <input type="email" id="c-email" required placeholder="cliente@gmail.com"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Contraseña Inicial *</label>
+                        <input type="text" id="c-password" required placeholder="Acceso2026!"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="flex items-end">
+                        <button type="submit"
+                            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-lg transition-all">
+                            + Crear y Activar Acceso Anual
+                        </button>
+                    </div>
+                </form>
+
+                <div id="create-feedback" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold"></div>
+            </section>
+
+            <!-- LISTADO DE CLIENTES ACTIVOS / SUSPENDIDOS -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados en Stelafunnels</h2>
+                        <p class="text-[11px] text-slate-400">Activa, pausa o copia los datos de acceso de cada cliente.</p>
+                    </div>
+                    <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                        Actualizar Lista
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs min-w-[780px]">
+                        <thead>
+                            <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                                <th class="p-4">Empresa</th>
+                                <th class="p-4">Perfil / Sector</th>
+                                <th class="p-4">Correo de Acceso</th>
+                                <th class="p-4">Plan / Moneda</th>
+                                <th class="p-4">Estado</th>
+                                <th class="p-4 text-right">Control</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tenants-table-body" class="divide-y divide-slate-800 text-slate-200"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const INDUSTRY_LABELS = {
+            real_estate: 'Inmobiliaria',
+            health_clinic: 'Clínica / Salud',
+            aesthetic_beauty: 'Estética / Belleza',
+            legal_consulting: 'Consultoría / Legal',
+            education_coaching: 'Academia / Formación',
+            automotive: 'Automoción',
+            local_services: 'Servicios Locales',
+            general: 'General'
+        };
+
+        const SuperAdminApp = {
+            async init() {
+                try {
+                    const res = await fetch('/api/user-session');
+                    const data = await res.json();
+                    if (data.loggedIn && data.user && data.user.role === 'superadmin') {
+                        this.showDashboard(data.user);
+                    } else {
+                        document.getElementById('sa-login-box').classList.remove('hidden');
+                    }
+                } catch (e) {
+                    document.getElementById('sa-login-box').classList.remove('hidden');
+                }
+            },
+
+            showDashboard(user) {
+                document.getElementById('sa-login-box').classList.add('hidden');
+                document.getElementById('sa-dashboard').classList.remove('hidden');
+                document.getElementById('sa-admin-email').textContent = `Conectado como ${user.email}`;
+                this.loadTenants();
+            },
+
+            async login(e) {
+                e.preventDefault();
+                const errBox = document.getElementById('login-error');
+                errBox.classList.add('hidden');
+
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+
+                try {
+                    const res = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await res.json();
+
+                    if (!data.success || !data.user) {
+                        errBox.textContent = data.error || 'Credenciales inválidas.';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    if (data.user.role !== 'superadmin') {
+                        errBox.textContent = 'Este usuario no tiene permisos de SuperAdmin.';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    this.showDashboard(data.user);
+                } catch (err) {
+                    errBox.textContent = 'Error de conexión con el servidor.';
+                    errBox.classList.remove('hidden');
+                }
+            },
+
+            async logout() {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.reload();
+            },
+
+            async loadTenants() {
+                const tbody = document.getElementById('tenants-table-body');
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-slate-400">Cargando clientes...</td></tr>';
+
+                try {
+                    const res = await fetch('/api/superadmin/tenants');
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-rose-400">${data.error || 'Error cargando lista.'}</td></tr>`;
+                        return;
+                    }
+
+                    if (!data.tenants.length) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-slate-400">Aún no has dado de alta ningún cliente.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = data.tenants.map(t => {
+                        const active = t.subscription_status === 'active';
+                        const nextStatus = active ? 'suspended' : 'active';
+                        const sector = INDUSTRY_LABELS[t.industry] || t.industry || 'General';
+                        return `
+                            <tr class="hover:bg-slate-800/40">
+                                <td class="p-4 font-bold text-white">${t.name}</td>
+                                <td class="p-4 text-slate-300">${sector}</td>
+                                <td class="p-4 font-mono text-[11px] text-blue-300">${t.admin_email || '-'}</td>
+                                <td class="p-4 text-slate-300 uppercase text-[11px]">${t.plan_type || 'annual'} · ${t.currency || 'EUR'}</td>
+                                <td class="p-4">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+                                        ${active ? 'Activo' : 'Suspendido'}
+                                    </span>
+                                </td>
+                                <td class="p-4 text-right">
+                                    <button onclick="SuperAdminApp.toggleStatus('${t.id}', '${nextStatus}')"
+                                        class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
+                                        ${active ? 'Suspender' : 'Activar'}
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-rose-400">Error de red al consultar clientes.</td></tr>';
+                }
+            },
+
+            async createTenant(e) {
+                e.preventDefault();
+                const fb = document.getElementById('create-feedback');
+                const companyName = document.getElementById('c-company').value.trim();
+                const industry = document.getElementById('c-industry').value;
+                const country = document.getElementById('c-country').value;
+                const currency = document.getElementById('c-currency').value;
+                const email = document.getElementById('c-email').value.trim();
+                const password = document.getElementById('c-password').value;
+
+                try {
+                    const res = await fetch('/api/superadmin/tenants', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            companyName,
+                            industry,
+                            country,
+                            currency,
+                            email,
+                            password,
+                            planType: 'annual'
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                        fb.textContent = `Acceso creado y activado para ${companyName} (${email}). Ya puede iniciar sesión en ${window.location.origin}`;
+                        fb.classList.remove('hidden');
+                        document.getElementById('create-client-form').reset();
+                        this.loadTenants();
+                    } else {
+                        fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                        fb.textContent = data.error || 'No se pudo crear el cliente.';
+                        fb.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                    fb.textContent = 'Error de conexión al crear el cliente.';
+                    fb.classList.remove('hidden');
+                }
+            },
+
+            async toggleStatus(tenantId, status) {
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${tenantId}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.loadTenants();
+                    } else {
+                        alert(data.error || 'No se pudo cambiar el estado.');
+                    }
+                } catch (err) {
+                    alert('Error al actualizar estado.');
+                }
+            }
+        };
+
+        window.onload = () => SuperAdminApp.init();
+    </script>
+</body>
+</html>
