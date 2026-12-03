@@ -6,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels CRM | Enterprise Sales OS</title>
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)"></script>
+    <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
+    <script src="[https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js](https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js)"></script>
     
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap)');
         
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
@@ -57,7 +57,7 @@
 <body class="h-screen flex overflow-hidden text-slate-800 selection:bg-blue-500 selection:text-white">
 
     <!-- VISTA PÚBLICA EXTERNA PARA LANDING PAGE -->
-    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'); background-size: cover; background-position: center;">
+    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('[https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80)'); background-size: cover; background-position: center;">
         <div class="w-full max-w-xl flex justify-between items-center py-4">
             <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">Stelafunnels</div>
             <button onclick="App.exitPublicFunnel()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2 rounded-xl backdrop-blur-md transition-all border border-white/20">Volver al CRM</button>
@@ -117,19 +117,23 @@
                             </button>
                         </form>
 
-                        <div class="text-center pt-1">
+                        <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
                                 ¿Es nuevo por aquí? 
-                                <button onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Crear cuenta</button>
+                                <button type="button" onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Crear cuenta</button>
+                            </p>
+                            <p class="text-[11px] text-slate-400">
+                                ¿Ya recibiste tu código de activación? 
+                                <button type="button" onclick="App.switchAuthMode('activate')" class="text-emerald-600 font-bold hover:underline">Activar cuenta</button>
                             </p>
                         </div>
                     </div>
 
-                    <!-- MÓDULO 2: REGISTRO -->
+                    <!-- MÓDULO 2: SOLICITUD DE REGISTRO (EN ESPERA DE CONTRATO) -->
                     <div id="auth-mode-signup" class="hidden space-y-5">
                         <div>
-                            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Crear cuenta</h2>
-                            <p class="text-xs text-slate-500 mt-1.5">Registra tu empresa y accede de inmediato al CRM.</p>
+                            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Solicitar acceso</h2>
+                            <p class="text-xs text-slate-500 mt-1.5">Registra tu empresa. Activaremos tu CRM con un código al confirmar contrato y pago.</p>
                         </div>
 
                         <form onsubmit="App.handleRegisterSubmit(event)" class="space-y-4">
@@ -149,31 +153,98 @@
                             <div id="reg-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
 
                             <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg shadow-red-600/20 transition-all">
-                                Registrarme y entrar
+                                Solicitar acceso
                             </button>
                         </form>
 
-                        <div class="text-center pt-1">
+                        <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
                                 ¿Ya tiene una cuenta? 
-                                <button onclick="App.switchAuthMode('login')" class="text-blue-600 font-bold hover:underline">Inicie sesión</button>
+                                <button type="button" onclick="App.switchAuthMode('login')" class="text-blue-600 font-bold hover:underline">Inicie sesión</button>
+                            </p>
+                            <p class="text-[11px] text-slate-400">
+                                ¿Ya recibiste tu código? 
+                                <button type="button" onclick="App.switchAuthMode('activate')" class="text-emerald-600 font-bold hover:underline">Activar cuenta</button>
                             </p>
                         </div>
                     </div>
 
-                    <div class="relative flex py-2 items-center">
-                        <div class="flex-grow border-t border-slate-200"></div>
-                        <span class="flex-shrink mx-4 text-[10px] text-slate-400 uppercase font-bold tracking-wider">O continuar con</span>
-                        <div class="flex-grow border-t border-slate-200"></div>
+                    <!-- MÓDULO 3: EN ESPERA DE CONTRATO Y PAGO -->
+                    <div id="auth-mode-pending" class="hidden space-y-5">
+                        <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="clock" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Cuenta en espera de aprobación</h2>
+                                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                                    Hemos registrado tu solicitud (<span id="pending-email-label" class="font-bold text-slate-900">tu correo</span>). Tu acceso está pendiente de <strong>firma de contrato y confirmación de pago</strong>.
+                                </p>
+                                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                                    En cuanto nuestro equipo apruebe tu alta, recibirás un <strong>código de verificación de 6 dígitos</strong> en tu correo para activar el acceso completo al CRM.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <button type="button" onclick="App.openActivateWithEmail()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-md transition-all">
+                                Ya recibí mi código de verificación
+                            </button>
+                            <button type="button" onclick="SupportModal.open()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3 rounded-xl transition-all">
+                                Contactar con soporte / contratación
+                            </button>
+                            <button type="button" onclick="App.switchAuthMode('login')" class="w-full text-blue-600 hover:underline font-bold text-xs py-2">
+                                ← Volver al inicio de sesión
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <button onclick="window.location.href='/auth/google'" type="button" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs py-3 px-3 rounded-xl border border-slate-200 shadow-sm transition-all">
-                            <i data-lucide="chrome" class="w-4 h-4 text-red-500"></i> Google
-                        </button>
-                        <button onclick="window.location.href='/auth/facebook'" type="button" class="flex items-center justify-center gap-2 bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs py-3 px-3 rounded-xl border border-blue-200 shadow-sm transition-all">
-                            <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Facebook
-                        </button>
+                    <!-- MÓDULO 4: ACTIVAR CUENTA CON CÓDIGO DE VERIFICACIÓN -->
+                    <div id="auth-mode-activate" class="hidden space-y-5">
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Activar cuenta CRM</h2>
+                            <p class="text-xs text-slate-500 mt-1.5">Introduce tu correo y el código de 6 dígitos que te enviamos tras aprobar tu contrato.</p>
+                        </div>
+
+                        <form onsubmit="App.handleActivationSubmit(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo electrónico *</label>
+                                <input type="email" id="act-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Código de verificación (6 dígitos) *</label>
+                                <input type="text" id="act-code" required maxlength="6" inputmode="numeric" placeholder="000000" class="w-full text-center font-mono text-lg font-extrabold tracking-[0.4em] bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-all">
+                            </div>
+
+                            <div id="act-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
+                                Verificar código y entrar al CRM
+                            </button>
+                        </form>
+
+                        <div class="text-center pt-1">
+                            <button type="button" onclick="App.switchAuthMode('login')" class="text-xs text-blue-600 font-bold hover:underline">
+                                ← Volver al inicio de sesión
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="auth-social-block" class="space-y-4">
+                        <div class="relative flex py-2 items-center">
+                            <div class="flex-grow border-t border-slate-200"></div>
+                            <span class="flex-shrink mx-4 text-[10px] text-slate-400 uppercase font-bold tracking-wider">O continuar con</span>
+                            <div class="flex-grow border-t border-slate-200"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="window.location.href='/auth/google'" type="button" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs py-3 px-3 rounded-xl border border-slate-200 shadow-sm transition-all">
+                                <i data-lucide="chrome" class="w-4 h-4 text-red-500"></i> Google
+                            </button>
+                            <button onclick="window.location.href='/auth/facebook'" type="button" class="flex items-center justify-center gap-2 bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs py-3 px-3 rounded-xl border border-blue-200 shadow-sm transition-all">
+                                <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Facebook
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -231,7 +302,7 @@
                         </div>
 
                         <!-- Embudo 3D SVG central -->
-                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
                             <defs>
                                 <linearGradient id="funnelTop" x1="40" y1="52" x2="240" y2="112" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#60a5fa"/>
@@ -843,18 +914,42 @@
 
         const App = {
             chartInstance: null,
+            pendingEmail: '',
 
             switchAuthMode(mode) {
-                ['login', 'signup'].forEach(m => {
+                ['login', 'signup', 'pending', 'activate'].forEach(m => {
                     const el = document.getElementById(`auth-mode-${m}`);
                     if (el) el.classList.toggle('hidden', m !== mode);
                 });
+                const socialBlock = document.getElementById('auth-social-block');
+                if (socialBlock) {
+                    socialBlock.classList.toggle('hidden', mode === 'pending' || mode === 'activate');
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            showAuthError(msg) {
+            showPendingScreen(email) {
+                this.pendingEmail = email || '';
+                const label = document.getElementById('pending-email-label');
+                if (label) label.textContent = email || 'tu correo';
+                this.switchAuthMode('pending');
+            },
+
+            openActivateWithEmail(email) {
+                const targetEmail = email || this.pendingEmail || document.getElementById('auth-email')?.value?.trim() || '';
+                const input = document.getElementById('act-email');
+                if (input && targetEmail) input.value = targetEmail;
+                const alertBox = document.getElementById('act-alert-box');
+                if (alertBox) alertBox.classList.add('hidden');
+                this.switchAuthMode('activate');
+            },
+
+            showAuthError(msg, type = 'error') {
                 const alertBox = document.getElementById('auth-alert-box');
                 if (!alertBox) return;
-                alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                alertBox.className = type === 'warning'
+                    ? 'p-3 rounded-xl text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200'
+                    : 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                 alertBox.textContent = msg;
                 alertBox.classList.remove('hidden');
             },
@@ -880,6 +975,16 @@
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         this.navigate('launchpad');
+                    } else if (data.needsActivation) {
+                        this.openActivateWithEmail(data.email || email);
+                        const actAlert = document.getElementById('act-alert-box');
+                        if (actAlert) {
+                            actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+                            actAlert.textContent = data.error;
+                            actAlert.classList.remove('hidden');
+                        }
+                    } else if (data.pending) {
+                        this.showPendingScreen(data.email || email);
                     } else {
                         this.showAuthError(data.error || 'Credenciales inválidas.');
                     }
@@ -902,7 +1007,10 @@
                         body: JSON.stringify({ name, email, password, industry: 'general' })
                     });
                     const data = await res.json();
-                    if (data.success && data.user) {
+                    if (data.success && data.pending) {
+                        if (alertBox) alertBox.classList.add('hidden');
+                        this.showPendingScreen(data.email || email);
+                    } else if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         this.navigate('launchpad');
@@ -914,6 +1022,35 @@
                 } catch (err) {
                     alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                     alertBox.textContent = 'Error de conexión al registrar.';
+                    alertBox.classList.remove('hidden');
+                }
+            },
+
+            async handleActivationSubmit(e) {
+                e.preventDefault();
+                const email = document.getElementById('act-email').value.trim();
+                const code = document.getElementById('act-code').value.trim();
+                const alertBox = document.getElementById('act-alert-box');
+
+                try {
+                    const res = await fetch('/api/auth/verify-activation', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, code })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.user) {
+                        this.setUserProfileUI(data.user);
+                        document.getElementById('view-login').classList.add('hidden');
+                        this.navigate('launchpad');
+                    } else {
+                        alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                        alertBox.textContent = data.error || 'Código de verificación inválido.';
+                        alertBox.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                    alertBox.textContent = 'Error de conexión al validar el código.';
                     alertBox.classList.remove('hidden');
                 }
             },
@@ -932,9 +1069,20 @@
                 const urlParams = new URLSearchParams(window.location.search);
                 const oauthError = urlParams.get('error');
                 const oauthSuccess = urlParams.get('success');
+                const oauthEmail = urlParams.get('email') || '';
                 const banner = document.getElementById('oauth-status-banner');
 
-                if (banner && oauthError) {
+                if (oauthError === 'account_pending') {
+                    this.showPendingScreen(oauthEmail);
+                } else if (oauthError === 'account_needs_activation') {
+                    this.openActivateWithEmail(oauthEmail);
+                    const actAlert = document.getElementById('act-alert-box');
+                    if (actAlert) {
+                        actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+                        actAlert.textContent = 'Tu cuenta ya fue aprobada. Ingresa el código de verificación enviado a tu correo.';
+                        actAlert.classList.remove('hidden');
+                    }
+                } else if (banner && oauthError) {
                     const errorMessages = {
                         account_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
                         google_auth_failed: 'No se pudo completar el acceso con Google.',

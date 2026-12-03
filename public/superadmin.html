@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels | Consola Maestra SuperAdmin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)');
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
 </head>
@@ -20,7 +20,7 @@
                     Administración del Sistema
                 </span>
                 <h1 class="text-2xl font-extrabold text-white mt-3">Stelafunnels SuperAdmin</h1>
-                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para dar altas y gestionar cuentas anuales.</p>
+                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para dar altas, aprobar contratos y gestionar cuentas anuales.</p>
             </div>
 
             <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
@@ -74,7 +74,7 @@
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
                 <div class="mb-4">
                     <h2 class="text-base font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa el acceso anual (365 días) para cualquier tipo de negocio.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa el acceso anual (365 días) de forma directa para cualquier tipo de negocio.</p>
                 </div>
 
                 <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
@@ -145,12 +145,15 @@
                 <div id="create-feedback" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold"></div>
             </section>
 
-            <!-- LISTADO DE CLIENTES ACTIVOS / SUSPENDIDOS -->
+            <!-- AVISO DE CÓDIGO GENERADO / APROBACIÓN -->
+            <div id="approval-feedback" class="hidden p-4 rounded-2xl border text-xs"></div>
+
+            <!-- LISTADO DE CLIENTES PENDIENTES, ACTIVOS Y SUSPENDIDOS -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                 <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados y Control de Renovación Anual</h2>
-                        <p class="text-[11px] text-slate-400">Revisa el origen del pago, la fecha de vencimiento anual y renueva o suspende cuentas al instante.</p>
+                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados, Solicitudes y Control de Renovación Anual</h2>
+                        <p class="text-[11px] text-slate-400">Aprueba solicitudes tras confirmar pago y contrato para generar y enviar el código de activación.</p>
                     </div>
                     <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                         Actualizar Lista
@@ -158,7 +161,7 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[920px]">
+                    <table class="w-full text-left border-collapse text-xs min-w-[1000px]">
                         <thead>
                             <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
                                 <th class="p-4">Empresa</th>
@@ -166,7 +169,7 @@
                                 <th class="p-4">Correo de Acceso</th>
                                 <th class="p-4">Cobro / Plan</th>
                                 <th class="p-4">Vencimiento Anual</th>
-                                <th class="p-4">Estado</th>
+                                <th class="p-4">Estado / Código</th>
                                 <th class="p-4 text-right">Control</th>
                             </tr>
                         </thead>
@@ -252,7 +255,21 @@
                 window.location.reload();
             },
 
+            copyCode(code) {
+                if (!code) return;
+                navigator.clipboard?.writeText(code).then(() => {
+                    alert(`Código ${code} copiado al portapapeles.`);
+                }).catch(() => {
+                    prompt('Copia este código de activación:', code);
+                });
+            },
+
             formatRenewalBadge(tenant) {
+                if (tenant.subscription_status === 'pending' && !tenant.current_period_end) {
+                    return `<span class="text-amber-300 text-[11px] font-bold">Sin iniciar</span>
+                            <span class="block text-[10px] text-slate-400">Esperando contrato</span>`;
+                }
+
                 const rawEnd = tenant.current_period_end;
                 if (!rawEnd) {
                     const baseDate = tenant.created_at ? new Date(tenant.created_at) : new Date();
@@ -279,6 +296,34 @@
                         <span class="block text-[10px] text-slate-400">Quedan ${diffDays} días</span>`;
             },
 
+            formatStatusBadge(t) {
+                if (t.subscription_status === 'pending') {
+                    if (t.activation_code) {
+                        return `
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                Código enviado
+                            </span>
+                            <div class="mt-1.5 flex items-center gap-1.5">
+                                <span class="font-mono text-[11px] font-extrabold tracking-widest bg-slate-950 border border-slate-700 px-2 py-0.5 rounded text-amber-300">${t.activation_code}</span>
+                                <button onclick="SuperAdminApp.copyCode('${t.activation_code}')" class="text-[10px] text-sky-400 hover:underline font-bold">Copiar</button>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            Pendiente contrato
+                        </span>
+                    `;
+                }
+
+                const active = t.subscription_status === 'active';
+                return `
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+                        ${active ? 'Activo' : 'Suspendido'}
+                    </span>
+                `;
+            },
+
             async loadTenants() {
                 const tbody = document.getElementById('tenants-table-body');
                 tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Cargando clientes...</td></tr>';
@@ -293,17 +338,45 @@
                     }
 
                     if (!data.tenants.length) {
-                        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Aún no has dado de alta ningún cliente.</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Aún no hay clientes ni solicitudes registradas.</td></tr>';
                         return;
                     }
 
                     tbody.innerHTML = data.tenants.map(t => {
+                        const isPending = t.subscription_status === 'pending';
                         const active = t.subscription_status === 'active';
                         const nextStatus = active ? 'suspended' : 'active';
                         const sector = INDUSTRY_LABELS[t.industry] || t.industry || 'General';
                         const paymentOrigin = t.stripe_subscription_id
                             ? '<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold">Stripe Auto</span>'
-                            : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Alta Manual</span>';
+                            : (isPending
+                                ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Solicitud Web</span>'
+                                : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Alta Manual</span>');
+
+                        let actionButtons = '';
+                        if (isPending) {
+                            actionButtons = `
+                                <button onclick="SuperAdminApp.approveTenant('${t.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition-all">
+                                    ${t.activation_code ? 'Reenviar código' : 'Aprobar y enviar código'}
+                                </button>
+                                <button onclick="SuperAdminApp.toggleStatus('${t.id}', 'active')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
+                                    Activar directo
+                                </button>
+                            `;
+                        } else {
+                            actionButtons = `
+                                <button onclick="SuperAdminApp.renewTenant('${t.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
+                                    +1 Año
+                                </button>
+                                <button onclick="SuperAdminApp.toggleStatus('${t.id}', '${nextStatus}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
+                                    ${active ? 'Suspender' : 'Activar'}
+                                </button>
+                            `;
+                        }
 
                         return `
                             <tr class="hover:bg-slate-800/40">
@@ -315,26 +388,55 @@
                                     <div class="text-[10px] text-slate-400 uppercase">${t.plan_type || 'annual'} · ${t.currency || 'EUR'}</div>
                                 </td>
                                 <td class="p-4">${this.formatRenewalBadge(t)}</td>
-                                <td class="p-4">
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
-                                        ${active ? 'Activo' : 'Suspendido'}
-                                    </span>
-                                </td>
+                                <td class="p-4">${this.formatStatusBadge(t)}</td>
                                 <td class="p-4 text-right space-x-1.5 whitespace-nowrap">
-                                    <button onclick="SuperAdminApp.renewTenant('${t.id}')"
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
-                                        +1 Año
-                                    </button>
-                                    <button onclick="SuperAdminApp.toggleStatus('${t.id}', '${nextStatus}')"
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
-                                        ${active ? 'Suspender' : 'Activar'}
-                                    </button>
+                                    ${actionButtons}
                                 </td>
                             </tr>
                         `;
                     }).join('');
                 } catch (err) {
                     tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-rose-400">Error de red al consultar clientes.</td></tr>';
+                }
+            },
+
+            async approveTenant(tenantId) {
+                const box = document.getElementById('approval-feedback');
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${tenantId}/approve`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        alert(data.error || 'No se pudo aprobar la cuenta.');
+                        return;
+                    }
+
+                    if (data.emailSent) {
+                        box.className = 'p-4 rounded-2xl border text-xs bg-emerald-500/15 border-emerald-500/30 text-emerald-200 flex flex-wrap items-center justify-between gap-3';
+                        box.innerHTML = `
+                            <div>
+                                <p class="font-extrabold text-emerald-300">¡Código enviado por correo a ${data.email}!</p>
+                                <p class="text-slate-300 mt-0.5">Empresa: <strong>${data.companyName}</strong> · Código generado: <span class="font-mono font-black text-amber-300 tracking-widest">${data.activationCode}</span></p>
+                            </div>
+                            <button onclick="SuperAdminApp.copyCode('${data.activationCode}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar código</button>
+                        `;
+                    } else {
+                        box.className = 'p-4 rounded-2xl border text-xs bg-amber-500/15 border-amber-500/40 text-amber-200 flex flex-wrap items-center justify-between gap-3';
+                        box.innerHTML = `
+                            <div>
+                                <p class="font-extrabold text-amber-300">Código generado para ${data.companyName} (${data.email}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${data.activationCode}</span></p>
+                                <p class="text-amber-100/80 mt-1">${data.emailError || 'El correo no se pudo enviar automáticamente. Cópialo y entrégalo al cliente.'}</p>
+                            </div>
+                            <button onclick="SuperAdminApp.copyCode('${data.activationCode}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar código</button>
+                        `;
+                    }
+                    box.classList.remove('hidden');
+                    this.loadTenants();
+                } catch (err) {
+                    alert('Error de conexión al aprobar la cuenta.');
                 }
             },
 

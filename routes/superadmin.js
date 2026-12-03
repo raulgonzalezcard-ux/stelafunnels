@@ -4,6 +4,14 @@ const bcrypt = require('bcryptjs');
 const router = express.Router();
 const { pool } = require('../db');
 
+let ResendClient = null;
+try {
+    const { Resend } = require('resend');
+    ResendClient = Resend;
+} catch (e) {
+    ResendClient = null;
+}
+
 const requireSuperadmin = (req, res, next) => {
     if (!req.session || !req.session.user || !req.session.user.tenantId) {
         return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión.' });
@@ -14,17 +22,67 @@ const requireSuperadmin = (req, res, next) => {
     return next();
 };
 
+async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl }) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey || !ResendClient) {
+        return {
+            sent: false,
+            error: 'RESEND_API_KEY no configurada en Coolify. Copia el código manualmente y envíalo al cliente.'
+        };
+    }
+
+    const fromAddress = process.env.EMAIL_FROM || 'Stelafunnels CRM <onboarding@resend.dev>';
+    const loginLink = (appUrl || '[https://stelafunnels.com](https://stelafunnels.com)').replace(/\/$/, '');
+
+    try {
+        const resend = new ResendClient(apiKey);
+        const { error } = await resend.emails.send({
+            from: fromAddress,
+            to: [toEmail],
+            subject: 'Tu código de activación de Stelafunnels CRM',
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; color: #0f172a;">
+                    <h2 style="margin: 0 0 8px 0; color: #0b1538;">¡Tu acceso a Stelafunnels CRM ha sido aprobado!</h2>
+                    <p style="font-size: 14px; color: #475569; line-height: 1.5;">
+                        Hola <strong>${companyName}</strong>, hemos confirmado tu contrato y pago. Usa el siguiente código de verificación para activar tu cuenta de inmediato:
+                    </p>
+                    <div style="margin: 24px 0; padding: 18px; background: #f1f5f9; border-radius: 12px; text-align: center;">
+                        <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${code}</span>
+                    </div>
+                    <p style="font-size: 13px; color: #475569; line-height: 1.5;">
+                        Entra en <a href="${loginLink}" style="color: #2563eb; font-weight: bold;">${loginLink}</a>, pulsa en <strong>Activar cuenta</strong> (o inicia sesión con tu correo) e introduce este código.
+                    </p>
+                    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+                    <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · Soporte técnico: 613 95 36 78</p>
+                </div>
+            `
+        });
+
+        if (error) {
+            console.error('Error enviando correo con Resend:', error);
+            return { sent: false, error: error.message || 'Resend rechazó el envío.' };
+        }
+        return { sent: true, error: null };
+    } catch (err) {
+        console.error('Excepción enviando correo con Resend:', err);
+        return { sent: false, error: err.message || 'No se pudo enviar el correo.' };
+    }
+}
+
 router.get('/tenants', requireSuperadmin, async (req, res) => {
     try {
         const result = await pool.query(
             `SELECT t.id, t.name, t.slug, t.industry, t.country, t.currency,
                     t.subscription_status, t.plan_type, t.stripe_customer_id,
                     t.stripe_subscription_id, t.current_period_end, t.created_at,
-                    u.id AS admin_user_id, u.email AS admin_email, u.status AS user_status
+                    u.id AS admin_user_id, u.email AS admin_email, u.status AS user_status,
+                    u.activation_code, u.activation_code_sent_at
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
              WHERE t.id <> 'ten_superadmin_root'
-             ORDER BY t.created_at DESC`
+             ORDER BY
+                CASE WHEN t.subscription_status = 'pending' THEN 0 ELSE 1 END,
+                t.created_at DESC`
         );
         res.json({ success: true, tenants: result.rows });
     } catch (err) {
@@ -110,6 +168,72 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
     }
 });
 
+router.post('/tenants/:tenantId/approve', requireSuperadmin, async (req, res) => {
+    const client = await pool.connect();
+    try {
+        const { tenantId } = req.params;
+
+        const found = await client.query(
+            `SELECT t.id, t.name, u.id AS user_id, u.email
+             FROM tenants t
+             JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
+             WHERE t.id = $1`,
+            [tenantId]
+        );
+
+        if (found.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
+        }
+
+        const record = found.rows[0];
+        const activationCode = crypto.randomInt(100000, 999999).toString();
+
+        await client.query('BEGIN');
+
+        await client.query(
+            `UPDATE tenants
+             SET plan_type = COALESCE(plan_type, 'annual'),
+                 current_period_end = GREATEST(COALESCE(current_period_end, NOW()), NOW()) + INTERVAL '1 year'
+             WHERE id = $1`,
+            [tenantId]
+        );
+
+        await client.query(
+            `UPDATE users
+             SET activation_code = $1,
+                 activation_code_sent_at = NOW()
+             WHERE tenant_id = $2 AND role = 'admin'`,
+            [activationCode, tenantId]
+        );
+
+        await client.query('COMMIT');
+
+        const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+        const mailResult = await sendActivationCodeEmail({
+            toEmail: record.email,
+            companyName: record.name,
+            code: activationCode,
+            appUrl
+        });
+
+        res.json({
+            success: true,
+            tenantId,
+            companyName: record.name,
+            email: record.email,
+            activationCode,
+            emailSent: mailResult.sent,
+            emailError: mailResult.error
+        });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Error aprobando cliente y generando código:', err);
+        res.status(500).json({ success: false, error: 'Error al aprobar la cuenta y generar el código.' });
+    } finally {
+        client.release();
+    }
+});
+
 router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
@@ -123,7 +247,14 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
         await client.query('BEGIN');
 
         const updatedTenant = await client.query(
-            `UPDATE tenants SET subscription_status = $1 WHERE id = $2 RETURNING id, subscription_status`,
+            `UPDATE tenants
+             SET subscription_status = $1,
+                 current_period_end = CASE
+                     WHEN $1 = 'active' AND current_period_end IS NULL THEN NOW() + INTERVAL '1 year'
+                     ELSE current_period_end
+                 END
+             WHERE id = $2
+             RETURNING id, subscription_status`,
             [status, tenantId]
         );
 
@@ -133,7 +264,10 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
         }
 
         await client.query(
-            `UPDATE users SET status = $1 WHERE tenant_id = $2`,
+            `UPDATE users
+             SET status = $1,
+                 activation_code = CASE WHEN $1 = 'active' THEN NULL ELSE activation_code END
+             WHERE tenant_id = $2`,
             [status, tenantId]
         );
 
@@ -170,7 +304,7 @@ router.post('/tenants/:tenantId/renew', requireSuperadmin, async (req, res) => {
         }
 
         await client.query(
-            `UPDATE users SET status = 'active' WHERE tenant_id = $1`,
+            `UPDATE users SET status = 'active', activation_code = NULL WHERE tenant_id = $1`,
             [tenantId]
         );
 

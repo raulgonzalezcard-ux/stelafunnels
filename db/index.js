@@ -141,8 +141,16 @@ async function initDatabase() {
                 password TEXT NOT NULL,
                 role TEXT DEFAULT 'admin',
                 status TEXT DEFAULT 'active',
+                activation_code TEXT,
+                activation_code_sent_at TIMESTAMPTZ,
                 created_at TIMESTAMPTZ DEFAULT NOW()
             );
+        `);
+
+        await client.query(`
+            ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS activation_code TEXT,
+            ADD COLUMN IF NOT EXISTS activation_code_sent_at TIMESTAMPTZ;
         `);
 
         await client.query(`
@@ -322,8 +330,8 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_tenant_id ON crm_sites(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_slug ON crm_sites(slug);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_site_assets_tenant_id ON site_assets(tenant_id);`);
-
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_ad_campaigns_tenant_id ON crm_ad_campaigns(tenant_id);`);
+
         await ensureSuperadmin(client);
 
         await client.query('COMMIT');
