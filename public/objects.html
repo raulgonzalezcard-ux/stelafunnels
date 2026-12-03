@@ -34,8 +34,10 @@
 
     <main class="max-w-7xl mx-auto p-6 space-y-6">
 
-        <!-- PESTAÑAS PRINCIPALES -->
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
+        <div id="global-alert" class="hidden p-3.5 rounded-xl text-xs font-semibold"></div>
+
+        <!-- PESTAÑAS Y PLANTILLA DE SECTOR -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div class="flex items-center gap-2">
                 <button onclick="ObjectsApp.switchTab('objects')" id="tab-objects"
                     class="px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm">
@@ -47,7 +49,24 @@
                 </button>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-sm">
+                    <select id="sector-template-select" class="text-xs font-semibold text-slate-700 bg-transparent outline-none">
+                        <option value="real_estate">Sector: Inmobiliaria</option>
+                        <option value="health_clinic">Sector: Clínica / Salud</option>
+                        <option value="aesthetic_beauty">Sector: Estética / Belleza</option>
+                        <option value="legal_consulting">Sector: Consultoría / Legal</option>
+                        <option value="education_coaching">Sector: Academia / Formación</option>
+                        <option value="automotive">Sector: Automoción</option>
+                        <option value="local_services">Sector: Servicios Locales</option>
+                        <option value="general">Sector: General</option>
+                    </select>
+                    <button onclick="ObjectsApp.applySectorTemplate()" id="btn-apply-template"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">
+                        Cargar Plantilla
+                    </button>
+                </div>
+
                 <button onclick="ObjectsApp.openObjectModal()"
                     class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
                     <i data-lucide="box" class="w-3.5 h-3.5"></i> + Añadir Objeto
@@ -69,7 +88,7 @@
 
             <div class="pt-2">
                 <h2 class="text-base font-extrabold text-slate-900">Objetos personalizados</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Crea objetos propios según tu sector (ej. Propiedades, Tratamientos, Vehículos, Cursos, Servicios).</p>
+                <p class="text-xs text-slate-500 mt-0.5">Objetos propios según tu sector (ej. Propiedades, Tratamientos, Vehículos, Cursos, Servicios).</p>
                 <div id="custom-objects-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
             </div>
         </section>
@@ -237,6 +256,21 @@
             fields: [],
             activeFilterObjectId: 'all',
 
+            showAlert(message, type = 'error') {
+                const box = document.getElementById('global-alert');
+                if (!box) return;
+                box.className = type === 'success'
+                    ? 'p-3.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+                box.textContent = message;
+                box.classList.remove('hidden');
+            },
+
+            hideAlert() {
+                const box = document.getElementById('global-alert');
+                if (box) box.classList.add('hidden');
+            },
+
             async init() {
                 try {
                     const sessionRes = await fetch('/api/user-session');
@@ -248,25 +282,67 @@
                     document.getElementById('tenant-label').textContent = `Empresa: ${sessionData.user.name} (${sessionData.user.email})`;
                     await this.refreshAll();
                 } catch (e) {
-                    window.location.href = '/';
+                    this.showAlert('Error de conexión con el servidor: ' + e.message, 'error');
                 }
             },
 
             async refreshAll() {
-                const [objRes, fldRes] = await Promise.all([
-                    fetch('/api/objects'),
-                    fetch('/api/objects/fields')
-                ]);
+                this.hideAlert();
+                const objRes = await fetch('/api/objects');
                 const objData = await objRes.json();
+
+                if (!objData.success) {
+                    this.showAlert('Error cargando objetos: ' + (objData.error || 'Respuesta inválida del servidor'), 'error');
+                    return;
+                }
+
+                const fldRes = await fetch('/api/objects/fields');
                 const fldData = await fldRes.json();
 
-                if (objData.success) this.objects = objData.objects;
-                if (fldData.success) this.fields = fldData.fields;
+                if (!fldData.success) {
+                    this.showAlert('Error cargando campos: ' + (fldData.error || 'Respuesta inválida del servidor'), 'error');
+                    return;
+                }
+
+                this.objects = objData.objects || [];
+                this.fields = fldData.fields || [];
+
+                const sectorSelect = document.getElementById('sector-template-select');
+                if (sectorSelect && objData.industry) {
+                    sectorSelect.value = objData.industry;
+                }
 
                 this.renderObjects();
                 this.renderFilters();
                 this.renderFieldsTable();
                 if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            async applySectorTemplate() {
+                const btn = document.getElementById('btn-apply-template');
+                const industry = document.getElementById('sector-template-select').value;
+                btn.disabled = true;
+                btn.textContent = 'Cargando...';
+
+                try {
+                    const res = await fetch('/api/objects/apply-template', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ industry })
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        this.showAlert(data.error || 'No se pudo cargar la plantilla del sector.', 'error');
+                    } else {
+                        await this.refreshAll();
+                        this.showAlert('Plantilla de sector aplicada y campos precargados correctamente.', 'success');
+                    }
+                } catch (e) {
+                    this.showAlert('Error de red al aplicar la plantilla.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Cargar Plantilla';
+                }
             },
 
             switchTab(tab) {
@@ -317,7 +393,7 @@
                 cstGrid.innerHTML = customObjs.length
                     ? customObjs.map(cardTemplate).join('')
                     : `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-400">
-                           Aún no has creado objetos personalizados. Pulsa <strong>+ Añadir Objeto</strong> para adaptar Stelafunnels a tu rubro.
+                           Aún no has creado objetos personalizados. Selecciona tu sector arriba y pulsa <strong>Cargar Plantilla</strong> o usa <strong>+ Añadir Objeto</strong>.
                        </div>`;
             },
 

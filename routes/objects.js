@@ -169,7 +169,11 @@ function toSlugKey(value) {
         .slice(0, 48);
 }
 
-async function runTenantSeeding(tenantId) {
+function makeId(prefix) {
+    return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
+}
+
+async function seedBaseObjectsAndFields(tenantId) {
     const standards = [
         {
             key: 'contact',
@@ -192,21 +196,12 @@ async function runTenantSeeding(tenantId) {
     ];
 
     for (const obj of standards) {
-        const id = `obj_${obj.key}_${tenantId.slice(-8)}`;
         await pool.query(
             `INSERT INTO crm_objects (id, tenant_id, key, name_singular, name_plural, description, is_standard)
              VALUES ($1, $2, $3, $4, $5, $6, TRUE)
              ON CONFLICT (tenant_id, key) DO NOTHING`,
-            [id, tenantId, obj.key, obj.singular, obj.plural, obj.description]
+            [makeId('obj'), tenantId, obj.key, obj.singular, obj.plural, obj.description]
         );
-    }
-
-    const seedCheck = await pool.query(
-        `SELECT value FROM custom_values WHERE tenant_id = $1 AND key = '_industry_pack_seeded'`,
-        [tenantId]
-    );
-    if (seedCheck.rows.length > 0) {
-        return;
     }
 
     const stdObjs = await pool.query(
@@ -226,12 +221,11 @@ async function runTenantSeeding(tenantId) {
             { name: 'Ciudad', key: 'ciudad', type: 'text', folder: 'Información General', required: false, placeholder: 'Tu ciudad' }
         ];
         for (const f of contactFields) {
-            const fid = `fld_cnt_${f.key}_${tenantId.slice(-6)}`;
             await pool.query(
                 `INSERT INTO crm_object_fields (id, tenant_id, object_id, name, field_key, field_type, folder, is_required, placeholder)
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                  ON CONFLICT (tenant_id, object_id, field_key) DO NOTHING`,
-                [fid, tenantId, stdMap.contact, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
+                [makeId('fld'), tenantId, stdMap.contact, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
             );
         }
     }
@@ -243,12 +237,11 @@ async function runTenantSeeding(tenantId) {
             { name: 'Notas comerciales', key: 'notas_comerciales', type: 'textarea', folder: 'Oportunidad', required: false, placeholder: 'Resumen del acuerdo' }
         ];
         for (const f of oppFields) {
-            const fid = `fld_opp_${f.key}_${tenantId.slice(-6)}`;
             await pool.query(
                 `INSERT INTO crm_object_fields (id, tenant_id, object_id, name, field_key, field_type, folder, is_required, placeholder)
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                  ON CONFLICT (tenant_id, object_id, field_key) DO NOTHING`,
-                [fid, tenantId, stdMap.opportunity, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
+                [makeId('fld'), tenantId, stdMap.opportunity, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
             );
         }
     }
@@ -259,27 +252,25 @@ async function runTenantSeeding(tenantId) {
             { name: 'Sitio web', key: 'sitio_web', type: 'text', folder: 'Empresa', required: false, placeholder: 'https://tuempresa.com' }
         ];
         for (const f of compFields) {
-            const fid = `fld_cmp_${f.key}_${tenantId.slice(-6)}`;
             await pool.query(
                 `INSERT INTO crm_object_fields (id, tenant_id, object_id, name, field_key, field_type, folder, is_required, placeholder)
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                  ON CONFLICT (tenant_id, object_id, field_key) DO NOTHING`,
-                [fid, tenantId, stdMap.company, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
+                [makeId('fld'), tenantId, stdMap.company, f.name, f.key, f.type, f.folder, f.required, f.placeholder]
             );
         }
     }
+}
 
-    const tenantRes = await pool.query(`SELECT industry FROM tenants WHERE id = $1`, [tenantId]);
-    const industryKey = tenantRes.rows[0]?.industry || 'general';
+async function applyIndustryPack(tenantId, industryKey) {
     const template = INDUSTRY_TEMPLATES[industryKey] || INDUSTRY_TEMPLATES.general;
 
-    const customObjId = `obj_${template.object.key}_${tenantId.slice(-8)}`;
     await pool.query(
         `INSERT INTO crm_objects (id, tenant_id, key, name_singular, name_plural, description, is_standard)
          VALUES ($1, $2, $3, $4, $5, $6, FALSE)
          ON CONFLICT (tenant_id, key) DO NOTHING`,
         [
-            customObjId,
+            makeId('obj'),
             tenantId,
             template.object.key,
             template.object.singular,
@@ -296,7 +287,6 @@ async function runTenantSeeding(tenantId) {
     if (resolvedObj.rows.length > 0) {
         const targetObjId = resolvedObj.rows[0].id;
         for (const f of template.fields) {
-            const fid = `fld_${template.object.key.slice(0, 4)}_${f.key.slice(0, 14)}_${tenantId.slice(-6)}`;
             await pool.query(
                 `INSERT INTO crm_object_fields (
                     id, tenant_id, object_id, name, field_key, field_type,
@@ -304,7 +294,7 @@ async function runTenantSeeding(tenantId) {
                  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
                  ON CONFLICT (tenant_id, object_id, field_key) DO NOTHING`,
                 [
-                    fid,
+                    makeId('fld'),
                     tenantId,
                     targetObjId,
                     f.name,
@@ -318,13 +308,26 @@ async function runTenantSeeding(tenantId) {
             );
         }
     }
+}
 
-    await pool.query(
-        `INSERT INTO custom_values (tenant_id, key, label, value, folder)
-         VALUES ($1, '_industry_pack_seeded', 'Plantilla de Sector Inicializada', $2, 'Sistema')
-         ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
-        [tenantId, industryKey]
+async function runTenantSeeding(tenantId) {
+    const countRes = await pool.query(
+        `SELECT
+            (SELECT COUNT(*)::int FROM crm_objects WHERE tenant_id = $1) AS obj_cnt,
+            (SELECT COUNT(*)::int FROM crm_object_fields WHERE tenant_id = $1) AS fld_cnt`,
+        [tenantId]
     );
+
+    const { obj_cnt, fld_cnt } = countRes.rows[0];
+    if (obj_cnt > 0 && fld_cnt > 0) {
+        return;
+    }
+
+    await seedBaseObjectsAndFields(tenantId);
+
+    const tenantRes = await pool.query(`SELECT industry FROM tenants WHERE id = $1`, [tenantId]);
+    const industryKey = tenantRes.rows[0]?.industry || 'general';
+    await applyIndustryPack(tenantId, industryKey);
 }
 
 async function ensureStandardObjects(tenantId) {
@@ -343,21 +346,51 @@ router.get('/', requireClientAuth, async (req, res) => {
         const tenantId = req.session.user.tenantId;
         await ensureStandardObjects(tenantId);
 
-        const result = await pool.query(
-            `SELECT o.*,
-                    COUNT(f.id)::int AS fields_count
-             FROM crm_objects o
-             LEFT JOIN crm_object_fields f ON f.object_id = o.id
-             WHERE o.tenant_id = $1
-             GROUP BY o.id
-             ORDER BY o.is_standard DESC, o.created_at ASC`,
-            [tenantId]
-        );
+        const [result, tenantRes] = await Promise.all([
+            pool.query(
+                `SELECT o.*,
+                        COUNT(f.id)::int AS fields_count
+                 FROM crm_objects o
+                 LEFT JOIN crm_object_fields f ON f.object_id = o.id
+                 WHERE o.tenant_id = $1
+                 GROUP BY o.id
+                 ORDER BY o.is_standard DESC, o.created_at ASC`,
+                [tenantId]
+            ),
+            pool.query(`SELECT industry FROM tenants WHERE id = $1`, [tenantId])
+        ]);
 
-        res.json({ success: true, objects: result.rows });
+        res.json({
+            success: true,
+            industry: tenantRes.rows[0]?.industry || 'general',
+            objects: result.rows
+        });
     } catch (err) {
         console.error('Error listando objetos:', err);
-        res.status(500).json({ success: false, error: 'Error al consultar los objetos.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al consultar los objetos.' });
+    }
+});
+
+router.post('/apply-template', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const industryKey = String(req.body.industry || 'general');
+        if (!INDUSTRY_TEMPLATES[industryKey]) {
+            return res.status(400).json({ success: false, error: 'Plantilla de sector no válida.' });
+        }
+
+        await pool.query(`UPDATE tenants SET industry = $1 WHERE id = $2`, [industryKey, tenantId]);
+        if (req.session.user) {
+            req.session.user.industry = industryKey;
+        }
+
+        await seedBaseObjectsAndFields(tenantId);
+        await applyIndustryPack(tenantId, industryKey);
+
+        res.json({ success: true, industry: industryKey });
+    } catch (err) {
+        console.error('Error aplicando plantilla de sector:', err);
+        res.status(500).json({ success: false, error: err.message || 'Error al aplicar la plantilla.' });
     }
 });
 
@@ -386,18 +419,17 @@ router.post('/', requireClientAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'Ya existe un objeto con ese nombre.' });
         }
 
-        const id = 'obj_' + crypto.randomUUID().replace(/-/g, '').slice(0, 14);
         const inserted = await pool.query(
             `INSERT INTO crm_objects (id, tenant_id, key, name_singular, name_plural, description, is_standard)
              VALUES ($1, $2, $3, $4, $5, $6, FALSE)
              RETURNING *`,
-            [id, tenantId, key, nameSingular.trim(), namePlural.trim(), (description || '').trim()]
+            [makeId('obj'), tenantId, key, nameSingular.trim(), namePlural.trim(), (description || '').trim()]
         );
 
         res.status(201).json({ success: true, object: inserted.rows[0] });
     } catch (err) {
         console.error('Error creando objeto personalizado:', err);
-        res.status(500).json({ success: false, error: 'Error al crear el objeto personalizado.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al crear el objeto personalizado.' });
     }
 });
 
@@ -421,7 +453,7 @@ router.delete('/:objectId', requireClientAuth, async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Error eliminando objeto:', err);
-        res.status(500).json({ success: false, error: 'Error al eliminar el objeto.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al eliminar el objeto.' });
     }
 });
 
@@ -454,7 +486,7 @@ router.get('/fields', requireClientAuth, async (req, res) => {
         res.json({ success: true, fields: result.rows });
     } catch (err) {
         console.error('Error listando campos:', err);
-        res.status(500).json({ success: false, error: 'Error al consultar los campos.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al consultar los campos.' });
     }
 });
 
@@ -499,7 +531,6 @@ router.post('/fields', requireClientAuth, async (req, res) => {
             ? options.map(v => String(v).trim()).filter(Boolean)
             : [];
 
-        const id = 'fld_' + crypto.randomUUID().replace(/-/g, '').slice(0, 14);
         const inserted = await pool.query(
             `INSERT INTO crm_object_fields (
                 id, tenant_id, object_id, name, field_key, field_type,
@@ -507,7 +538,7 @@ router.post('/fields', requireClientAuth, async (req, res) => {
              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
              RETURNING *`,
             [
-                id,
+                makeId('fld'),
                 tenantId,
                 objectId,
                 name.trim(),
@@ -523,7 +554,7 @@ router.post('/fields', requireClientAuth, async (req, res) => {
         res.status(201).json({ success: true, field: inserted.rows[0] });
     } catch (err) {
         console.error('Error creando campo:', err);
-        res.status(500).json({ success: false, error: 'Error al crear el campo.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al crear el campo.' });
     }
 });
 
@@ -570,7 +601,7 @@ router.put('/fields/:fieldId', requireClientAuth, async (req, res) => {
         res.json({ success: true, field: updated.rows[0] });
     } catch (err) {
         console.error('Error actualizando campo:', err);
-        res.status(500).json({ success: false, error: 'Error al actualizar el campo.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al actualizar el campo.' });
     }
 });
 
@@ -590,7 +621,7 @@ router.delete('/fields/:fieldId', requireClientAuth, async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Error eliminando campo:', err);
-        res.status(500).json({ success: false, error: 'Error al eliminar el campo.' });
+        res.status(500).json({ success: false, error: err.message || 'Error al eliminar el campo.' });
     }
 });
 
