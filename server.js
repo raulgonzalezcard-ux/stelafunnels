@@ -143,6 +143,7 @@ app.post('/api/auth/register', async (req, res) => {
         return res.status(201).json({
             success: true,
             pending: true,
+            tenantId,
             email: normalizedEmail,
             message: 'Solicitud registrada. Tu cuenta está en espera de firma de contrato y confirmación de pago.'
         });
@@ -193,6 +194,7 @@ app.post('/api/auth/login', async (req, res) => {
                 return res.status(403).json({
                     success: false,
                     needsActivation: true,
+                    tenantId: user.tenant_id,
                     email: user.email,
                     error: 'Tu cuenta fue aprobada. Ingresa el código de verificación enviado a tu correo para activar el acceso.'
                 });
@@ -200,6 +202,7 @@ app.post('/api/auth/login', async (req, res) => {
             return res.status(403).json({
                 success: false,
                 pending: true,
+                tenantId: user.tenant_id,
                 email: user.email,
                 error: 'Tu cuenta está en espera de firma de contrato y confirmación de pago. Cuando sea aprobada recibirás un código de verificación por correo.'
             });
@@ -261,6 +264,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
             return res.status(403).json({
                 success: false,
                 pending: true,
+                tenantId: user.tenant_id,
                 error: 'Tu cuenta aún está pendiente de aprobación por el administrador. Aún no se ha emitido un código.'
             });
         }
@@ -513,7 +517,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
-                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}`);
+                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}`);
             }
 
             await client.query(
@@ -568,7 +572,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}`);
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}`);
         }
 
         req.session.user = sessionUser;
@@ -644,7 +648,7 @@ app.get('/auth/google/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
-                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}`);
+                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}`);
             }
             sessionUser = {
                 id: u.id,
@@ -681,7 +685,7 @@ app.get('/auth/google/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}`);
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}`);
         }
 
         req.session.user = sessionUser;

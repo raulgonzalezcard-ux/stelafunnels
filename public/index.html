@@ -173,7 +173,7 @@
                         </div>
                     </div>
 
-                    <!-- MÓDULO 3: EN ESPERA DE CONTRATO Y PAGO -->
+                    <!-- MÓDULO 3: EN ESPERA DE CONTRATO Y PAGO + ID ÚNICO DEL CRM -->
                     <div id="auth-mode-pending" class="hidden space-y-5">
                         <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
                             <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
@@ -184,7 +184,18 @@
                                 <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
                                     Hemos registrado tu solicitud (<span id="pending-email-label" class="font-bold text-slate-900">tu correo</span>). Tu acceso está pendiente de <strong>firma de contrato y confirmación de pago</strong>.
                                 </p>
-                                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+
+                                <div id="pending-crm-id-box" class="hidden mt-3 p-3 rounded-xl bg-white border border-amber-300/80 flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tu ID único del CRM</p>
+                                        <p id="pending-crm-id-value" class="font-mono text-xs font-extrabold text-slate-900 truncate"></p>
+                                    </div>
+                                    <button type="button" onclick="App.copyText(App.pendingTenantId, 'ID del CRM copiado')" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1">
+                                        <i data-lucide="copy" class="w-3 h-3"></i> Copiar
+                                    </button>
+                                </div>
+
+                                <p class="text-xs text-slate-600 mt-3 leading-relaxed">
                                     En cuanto nuestro equipo apruebe tu alta, recibirás un <strong>código de verificación de 6 dígitos</strong> en tu correo para activar el acceso completo al CRM.
                                 </p>
                             </div>
@@ -423,6 +434,12 @@
         </div>
     </div>
 
+    <!-- TOAST DE COPIADO / NOTIFICACIÓN -->
+    <div id="crm-toast" class="fixed bottom-5 right-5 z-[200] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="crm-toast-text">Copiado</span>
+    </div>
+
     <!-- SIDEBAR DE NAVEGACIÓN -->
     <aside class="w-64 bg-[#0f172a] text-slate-400 flex flex-col z-20 shadow-2xl border-r border-slate-800 shrink-0">
         <div class="p-4 border-b border-slate-800 bg-[#0b1322] flex flex-col gap-2">
@@ -433,10 +450,19 @@
                     <p class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">CRM SALES</p>
                 </div>
             </div>
-            <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2 flex items-center justify-between">
+            <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 space-y-1.5">
                 <div class="truncate">
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
-                    <p id="sidebar-tenant-name" class="text-xs text-white font-medium truncate">Cuenta Activa</p>
+                    <p id="sidebar-tenant-name" class="text-xs text-white font-semibold truncate">Cuenta Activa</p>
+                </div>
+                <div class="pt-1.5 border-t border-slate-700/60 flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        <span class="text-[9px] text-slate-500 font-bold uppercase block">ID del CRM</span>
+                        <span id="sidebar-tenant-id" class="font-mono text-[10px] text-blue-300 font-semibold truncate block">ten_...</span>
+                    </div>
+                    <button type="button" onclick="App.copyText(window.currentUser?.tenantId, 'ID del CRM copiado')" title="Copiar ID del CRM" class="shrink-0 p-1.5 rounded-md bg-slate-900/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -461,10 +487,10 @@
             </button>
 
             <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing & Tráfico</p>
-            <button onclick="window.location.href='/ads-launcher.html'" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios
             </button>
-            <button onclick="window.location.href='/sites.html'" id="nav-funnels" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+            <button onclick="App.openExternalModule('/sites.html', 'mod_sites')" id="nav-funnels" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="layers" class="w-4 h-4"></i> Sitios
             </button>
 
@@ -476,7 +502,7 @@
 
         <div class="px-3 pb-2">
             <p class="pt-2 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Configuración</p>
-            <button onclick="window.location.href='/objects.html'" id="nav-objects" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+            <button onclick="App.openExternalModule('/objects.html', 'mod_objects')" id="nav-objects" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="database" class="w-4 h-4"></i> Objetos y Campos
             </button>
         </div>
@@ -498,9 +524,10 @@
 
     <main class="flex-1 flex flex-col overflow-hidden">
         <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 z-10 shrink-0">
-            <div class="flex items-center gap-3">
-                <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md border border-slate-200">Suite Comercial Activa</span>
-                <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block">Tablero de Control</h2>
+            <div class="flex items-center gap-3 min-w-0">
+                <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md border border-slate-200 shrink-0">Suite Comercial Activa</span>
+                <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block truncate">Tablero de Control</h2>
+                <span id="current-module-id-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">mod_launchpad</span>
             </div>
             <div class="flex items-center gap-3">
                 <button onclick="App.openCreateModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
@@ -664,7 +691,7 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
                         <div class="relative flex-1 max-w-xs">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, ID, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
                         </div>
                         <select id="pipeline-status-filter" onchange="App.renderPipelineBoard()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
                             <option value="Abierto">Solo Abiertos</option>
@@ -680,7 +707,7 @@
                         </button>
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-400 px-1">Arrastra cualquier tarjeta entre columnas para cambiar su fase automáticamente, o haz clic para ver su ficha completa.</p>
+                <p class="text-[11px] text-slate-400 px-1">Arrastra cualquier tarjeta entre columnas para cambiar su fase automáticamente, o haz clic para abrir su ficha con URL e ID propio.</p>
                 <div class="flex-1 flex gap-4 overflow-x-auto pb-2 custom-scrollbar items-start" id="kanban-board-dom"></div>
             </section>
 
@@ -690,7 +717,7 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
                         <div class="relative flex-1 max-w-sm">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, ID, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
                         </div>
                         <select id="contacts-stage-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
                             <option value="all">Todas las fases</option>
@@ -718,7 +745,7 @@
                         <table class="w-full text-left border-collapse min-w-[980px]">
                             <thead>
                                 <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
-                                    <th class="p-4">Nombre / Cliente</th>
+                                    <th class="p-4">Nombre / Cliente / ID</th>
                                     <th class="p-4">Contacto Directo</th>
                                     <th class="p-4">Valor / Estado</th>
                                     <th class="p-4">Origen / Canal</th>
@@ -818,12 +845,21 @@
     <div id="modal-lead-detail" onclick="if(event.target === this) App.closeDetailModal()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden text-left">
             <div class="p-5 bg-gradient-to-r from-[#0f172a] to-[#1e293b] text-white flex items-start justify-between gap-4 shrink-0">
-                <div class="min-w-0">
+                <div class="min-w-0 space-y-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h3 id="detail-lead-name" class="text-base font-extrabold truncate">Cliente</h3>
                         <span id="detail-lead-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold">Abierto</span>
                     </div>
-                    <p id="detail-lead-meta" class="text-[11px] text-slate-300 mt-1">Origen · Fecha</p>
+                    <p id="detail-lead-meta" class="text-[11px] text-slate-300">Origen · Fecha</p>
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                        <span id="detail-lead-id-badge" class="font-mono text-[10px] font-bold bg-white/10 border border-white/20 text-blue-200 px-2 py-0.5 rounded-md">ID: lead_...</span>
+                        <button type="button" onclick="App.copyText(Store.activeDetailLeadId, 'ID de registro copiado')" class="text-[10px] font-bold text-slate-300 hover:text-white inline-flex items-center gap-1 bg-white/5 hover:bg-white/15 px-2 py-0.5 rounded-md transition-colors">
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copiar ID
+                        </button>
+                        <button type="button" onclick="App.copyText(window.location.href, 'Enlace directo copiado')" class="text-[10px] font-bold text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/20 px-2 py-0.5 rounded-md transition-colors">
+                            <i data-lucide="link" class="w-3 h-3"></i> Copiar enlace
+                        </button>
+                    </div>
                 </div>
                 <button type="button" onclick="App.closeDetailModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -990,6 +1026,22 @@
                 if (el) el.classList.add('hidden');
             }
         };
+
+        const MODULE_IDS = {
+            launchpad: 'mod_launchpad',
+            dashboard: 'mod_dashboard',
+            conversations: 'mod_conversations',
+            pipeline: 'mod_opportunities',
+            contacts: 'mod_contacts',
+            'ads-manager': 'mod_ads',
+            automations: 'mod_automations',
+            funnels: 'mod_funnels'
+        };
+
+        const MODULE_ID_TO_VIEW = Object.entries(MODULE_IDS).reduce((acc, [view, modId]) => {
+            acc[modId] = view;
+            return acc;
+        }, {});
 
         const STAGES = {
             'lead_entrante': { name: 'Lead Entrante', color: 'bg-blue-500', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -1179,6 +1231,87 @@
         const App = {
             chartInstance: null,
             pendingEmail: '',
+            pendingTenantId: '',
+            toastTimer: null,
+
+            showToast(msg) {
+                const toast = document.getElementById('crm-toast');
+                const txt = document.getElementById('crm-toast-text');
+                if (!toast || !txt) return;
+                txt.textContent = msg || 'Copiado';
+                toast.classList.remove('hidden');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+            },
+
+            copyText(value, label = 'Copiado al portapapeles') {
+                if (!value) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(String(value))
+                        .then(() => this.showToast(label))
+                        .catch(() => prompt('Copia este valor:', String(value)));
+                } else {
+                    prompt('Copia este valor:', String(value));
+                }
+            },
+
+            buildCrmPath(viewId, recordId = null) {
+                const tenantId = window.currentUser?.tenantId || 'crm';
+                const modId = MODULE_IDS[viewId] || MODULE_IDS.launchpad;
+                const base = `/crm/${encodeURIComponent(tenantId)}/${encodeURIComponent(modId)}`;
+                return recordId ? `${base}/${encodeURIComponent(recordId)}` : base;
+            },
+
+            updateUrl(viewId, recordId = null, replace = false) {
+                const nextPath = this.buildCrmPath(viewId, recordId);
+                if (window.location.pathname === nextPath && !window.location.search) return;
+                const state = { viewId, recordId: recordId || null };
+                if (replace) {
+                    window.history.replaceState(state, document.title, nextPath);
+                } else {
+                    window.history.pushState(state, document.title, nextPath);
+                }
+            },
+
+            parseRouteFromUrl() {
+                const parts = window.location.pathname.split('/').filter(Boolean);
+                if (parts[0] === 'crm' && parts.length >= 3) {
+                    const modId = decodeURIComponent(parts[2]);
+                    const recordId = parts[3] ? decodeURIComponent(parts[3]) : null;
+                    const viewId = MODULE_ID_TO_VIEW[modId] || 'launchpad';
+                    return { viewId, recordId };
+                }
+                return { viewId: 'launchpad', recordId: null };
+            },
+
+            async restoreRouteFromUrl(replace = true) {
+                const { viewId, recordId } = this.parseRouteFromUrl();
+                await this.navigate(viewId, { skipHistory: true });
+                this.updateUrl(viewId, recordId, replace);
+
+                if (recordId) {
+                    const exists = Store.leads.some(l => l.id === recordId);
+                    if (viewId === 'conversations' && exists) {
+                        ChatEngine.setActive(recordId, { skipHistory: true });
+                    } else if (exists) {
+                        this.openDetailModal(recordId, { skipHistory: true });
+                    } else {
+                        this.updateUrl(viewId, null, true);
+                    }
+                } else {
+                    document.getElementById('modal-lead-detail')?.classList.add('hidden');
+                    Store.activeDetailLeadId = null;
+                }
+            },
+
+            openExternalModule(path, modId) {
+                const tenantId = window.currentUser?.tenantId || '';
+                const params = new URLSearchParams();
+                if (tenantId) params.set('crmId', tenantId);
+                if (modId) params.set('mod', modId);
+                const query = params.toString();
+                window.location.href = query ? `${path}?${query}` : path;
+            },
 
             switchAuthMode(mode) {
                 ['login', 'signup', 'pending', 'activate'].forEach(m => {
@@ -1192,10 +1325,23 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            showPendingScreen(email) {
+            showPendingScreen(email, tenantId = '') {
                 this.pendingEmail = email || '';
+                this.pendingTenantId = tenantId || '';
                 const label = document.getElementById('pending-email-label');
                 if (label) label.textContent = email || 'tu correo';
+
+                const idBox = document.getElementById('pending-crm-id-box');
+                const idVal = document.getElementById('pending-crm-id-value');
+                if (idBox && idVal) {
+                    if (tenantId) {
+                        idVal.textContent = tenantId;
+                        idBox.classList.remove('hidden');
+                    } else {
+                        idBox.classList.add('hidden');
+                    }
+                }
+
                 this.switchAuthMode('pending');
             },
 
@@ -1239,8 +1385,9 @@
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         await this.fetchLeads();
-                        this.navigate('launchpad');
+                        await this.restoreRouteFromUrl(true);
                     } else if (data.needsActivation) {
+                        this.pendingTenantId = data.tenantId || '';
                         this.openActivateWithEmail(data.email || email);
                         const actAlert = document.getElementById('act-alert-box');
                         if (actAlert) {
@@ -1249,7 +1396,7 @@
                             actAlert.classList.remove('hidden');
                         }
                     } else if (data.pending) {
-                        this.showPendingScreen(data.email || email);
+                        this.showPendingScreen(data.email || email, data.tenantId || '');
                     } else {
                         this.showAuthError(data.error || 'Credenciales inválidas.');
                     }
@@ -1274,12 +1421,12 @@
                     const data = await res.json();
                     if (data.success && data.pending) {
                         if (alertBox) alertBox.classList.add('hidden');
-                        this.showPendingScreen(data.email || email);
+                        this.showPendingScreen(data.email || email, data.tenantId || '');
                     } else if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         await this.fetchLeads();
-                        this.navigate('launchpad');
+                        await this.restoreRouteFromUrl(true);
                     } else {
                         alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                         alertBox.textContent = data.error || 'No se pudo completar el registro.';
@@ -1309,7 +1456,7 @@
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         await this.fetchLeads();
-                        this.navigate('launchpad');
+                        await this.restoreRouteFromUrl(true);
                     } else {
                         alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                         alertBox.textContent = data.error || 'Código de verificación inválido.';
@@ -1348,6 +1495,12 @@
                 Store.init();
                 this.populateStageSelectors();
 
+                window.addEventListener('popstate', () => {
+                    if (window.currentUser && window.currentUser.tenantId) {
+                        this.restoreRouteFromUrl(true);
+                    }
+                });
+
                 const loadingScreen = document.getElementById('app-loading-screen');
                 const hideLoader = () => {
                     if (loadingScreen && !loadingScreen.classList.contains('hidden')) {
@@ -1359,11 +1512,13 @@
                 const oauthError = urlParams.get('error');
                 const oauthSuccess = urlParams.get('success');
                 const oauthEmail = urlParams.get('email') || '';
+                const oauthTenantId = urlParams.get('tenantId') || '';
                 const banner = document.getElementById('oauth-status-banner');
 
                 if (oauthError === 'account_pending') {
-                    this.showPendingScreen(oauthEmail);
+                    this.showPendingScreen(oauthEmail, oauthTenantId);
                 } else if (oauthError === 'account_needs_activation') {
+                    this.pendingTenantId = oauthTenantId;
                     this.openActivateWithEmail(oauthEmail);
                     const actAlert = document.getElementById('act-alert-box');
                     if (actAlert) {
@@ -1403,7 +1558,7 @@
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
                         await this.fetchLeads();
-                        this.navigate('launchpad');
+                        await this.restoreRouteFromUrl(true);
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
                     }
@@ -1421,9 +1576,11 @@
                 const emailEl = document.getElementById('user-email-display');
                 const avatarEl = document.getElementById('user-avatar-container');
                 const tenantEl = document.getElementById('sidebar-tenant-name');
+                const tenantIdEl = document.getElementById('sidebar-tenant-id');
                 const bizEl = document.getElementById('public-funnel-business');
 
                 if (tenantEl && user.name) tenantEl.innerText = user.name;
+                if (tenantIdEl && user.tenantId) tenantIdEl.innerText = user.tenantId;
                 if (bizEl && user.name) bizEl.innerText = user.name;
                 if (nameEl) nameEl.innerText = user.name || 'Usuario';
                 if (emailEl) emailEl.innerText = user.email || 'cliente@empresa.com';
@@ -1459,10 +1616,15 @@
                 this.navigate('funnels');
             },
 
-            async navigate(viewId) {
+            async navigate(viewId, opts = {}) {
                 Store.currentView = viewId;
                 const views = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels'];
-                
+
+                if (!opts.keepDetailModal) {
+                    document.getElementById('modal-lead-detail')?.classList.add('hidden');
+                    Store.activeDetailLeadId = null;
+                }
+
                 views.forEach(v => {
                     const el = document.getElementById(`view-${v}`);
                     if (el) el.classList.add('hidden');
@@ -1479,6 +1641,15 @@
                     targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all text-white bg-blue-600/10 border-l-4 border-blue-600";
                     const titleEl = document.getElementById('current-view-title');
                     if (titleEl) titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
+                }
+
+                const modBadge = document.getElementById('current-module-id-badge');
+                if (modBadge) {
+                    modBadge.textContent = MODULE_IDS[viewId] || `mod_${viewId}`;
+                }
+
+                if (!opts.skipHistory) {
+                    this.updateUrl(viewId, opts.recordId || null, Boolean(opts.replaceHistory));
                 }
 
                 if (viewId === 'launchpad') checkMetaConnectionStatus();
@@ -1595,7 +1766,7 @@
                                         <p class="text-xs font-bold text-slate-900 truncate">${escHtml(l.name)}</p>
                                         ${statusBadgeHtml(l.status)}
                                     </div>
-                                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${escHtml(l.source || 'Landing Page')} · ${escHtml(l.phone || l.email || 'Sin contacto')} · ${formatShortDate(l.created_at)}</p>
+                                    <p class="text-[11px] text-slate-500 truncate mt-0.5"><span class="font-mono text-[10px] text-slate-400">${escHtml(l.id)}</span> · ${escHtml(l.source || 'Landing Page')} · ${escHtml(l.phone || l.email || 'Sin contacto')} · ${formatShortDate(l.created_at)}</p>
                                 </div>
                                 <div class="text-right shrink-0">
                                     <p class="text-xs font-extrabold text-blue-600">${formatMoney(l.value, l.currency)}</p>
@@ -1617,7 +1788,7 @@
                 const filtered = Store.leads.filter(l => {
                     if (statusFilter !== 'Todos' && l.status !== statusFilter) return false;
                     if (!q) return true;
-                    const hay = `${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')}`.toLowerCase();
+                    const hay = `${l.id} ${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')}`.toLowerCase();
                     return hay.includes(q);
                 });
 
@@ -1638,7 +1809,10 @@
                                  onclick="App.openDetailModal('${l.id}')"
                                  class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-grab active:cursor-grabbing space-y-2">
                                 <div class="flex justify-between items-start gap-2">
-                                    <h4 class="font-bold text-xs text-slate-900 leading-snug line-clamp-2">${escHtml(l.name)}</h4>
+                                    <div class="min-w-0">
+                                        <h4 class="font-bold text-xs text-slate-900 leading-snug line-clamp-2">${escHtml(l.name)}</h4>
+                                        <p class="font-mono text-[9px] text-slate-400 truncate mt-0.5">${escHtml(l.id)}</p>
+                                    </div>
                                     ${l.status !== 'Abierto' ? statusBadgeHtml(l.status) : ''}
                                 </div>
                                 <div class="flex items-center justify-between">
@@ -1741,7 +1915,7 @@
                     if (statusF !== 'all' && l.status !== statusF) return false;
                     if (!q) return true;
                     const customStr = Object.values(l.custom_data || {}).join(' ');
-                    const hay = `${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')} ${customStr}`.toLowerCase();
+                    const hay = `${l.id} ${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')} ${customStr}`.toLowerCase();
                     return hay.includes(q);
                 });
             },
@@ -1768,7 +1942,10 @@
                                 <button type="button" onclick="App.openDetailModal('${l.id}')" class="font-bold text-slate-900 hover:text-blue-600 text-left">
                                     ${escHtml(l.name)}
                                 </button>
-                                <div class="text-[10px] text-slate-400 mt-0.5">${formatShortDate(l.created_at)}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="font-mono text-[10px] text-blue-600/80 bg-blue-50 px-1.5 py-0.2 rounded">${escHtml(l.id)}</span>
+                                    <span class="text-[10px] text-slate-400">· ${formatShortDate(l.created_at)}</span>
+                                </div>
                             </td>
                             <td class="p-4">
                                 <div class="flex items-center gap-1.5 font-medium text-slate-700">
@@ -1807,8 +1984,9 @@
                     alert('No hay contactos para exportar.');
                     return;
                 }
-                const headers = ['Nombre', 'Email', 'Telefono', 'Valor', 'Moneda', 'Estado', 'Fase', 'Origen', 'Etiquetas', 'Fecha'];
+                const headers = ['ID', 'Nombre', 'Email', 'Telefono', 'Valor', 'Moneda', 'Estado', 'Fase', 'Origen', 'Etiquetas', 'Fecha'];
                 const rows = list.map(l => [
+                    l.id || '',
                     l.name || '',
                     l.email || '',
                     l.phone || '',
@@ -1831,14 +2009,24 @@
                 URL.revokeObjectURL(url);
             },
 
-            openDetailModal(id) {
+            openDetailModal(id, opts = {}) {
                 const lead = Store.leads.find(l => l.id === id);
                 if (!lead) return;
                 Store.activeDetailLeadId = id;
 
+                if (!opts.skipHistory) {
+                    const routeView = (Store.currentView === 'contacts' || Store.currentView === 'pipeline')
+                        ? Store.currentView
+                        : 'pipeline';
+                    this.updateUrl(routeView, id, false);
+                }
+
                 document.getElementById('detail-lead-name').textContent = lead.name;
                 document.getElementById('detail-lead-meta').textContent = `${lead.source || 'Landing Page'} · Registrado el ${formatShortDate(lead.created_at)}`;
                 document.getElementById('detail-lead-value').textContent = formatMoney(lead.value, lead.currency);
+
+                const idBadge = document.getElementById('detail-lead-id-badge');
+                if (idBadge) idBadge.textContent = `ID: ${lead.id}`;
 
                 const badgeEl = document.getElementById('detail-lead-status-badge');
                 if (lead.status === 'Ganado') {
@@ -1922,13 +2110,17 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            closeDetailModal() {
+            closeDetailModal(opts = {}) {
                 document.getElementById('modal-lead-detail').classList.add('hidden');
+                Store.activeDetailLeadId = null;
+                if (!opts.skipHistory) {
+                    this.updateUrl(Store.currentView, null, false);
+                }
             },
 
             editFromDetail() {
                 const id = Store.activeDetailLeadId;
-                this.closeDetailModal();
+                this.closeDetailModal({ skipHistory: true });
                 if (id) this.openEditModal(id);
             },
 
@@ -1965,7 +2157,7 @@
                     if (data.success && data.lead) {
                         const idx = Store.leads.findIndex(l => l.id === id);
                         if (idx !== -1) Store.leads[idx] = normalizeLead(data.lead);
-                        this.openDetailModal(id);
+                        this.openDetailModal(id, { skipHistory: true });
                         this.rerenderVisibleDataViews();
                     }
                 } catch (e) {
@@ -2063,6 +2255,9 @@
 
             closeModal() {
                 document.getElementById('modal-lead-dom').classList.add('hidden');
+                if (!Store.activeDetailLeadId && window.location.pathname.split('/').filter(Boolean).length >= 4) {
+                    this.updateUrl(Store.currentView, null, true);
+                }
             },
 
             async handleFormSubmit(e) {
@@ -2211,7 +2406,13 @@
                 this.renderMessages();
             },
 
-            setActive(id) { Store.activeChatId = id; this.render(); },
+            setActive(id, opts = {}) {
+                Store.activeChatId = id;
+                if (!opts.skipHistory && Store.currentView === 'conversations') {
+                    App.updateUrl('conversations', id, true);
+                }
+                this.render();
+            },
 
             renderMessages() {
                 const box = document.getElementById('chat-messages-box');
@@ -2267,7 +2468,7 @@
                             <div class="w-9 h-9 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-sm">
                                 <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
                             </div>
-                            <button onclick="window.location.href='/ads-launcher.html'" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
+                            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
                                 Lanzar Anuncios
                             </button>
                         </div>
