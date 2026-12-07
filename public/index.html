@@ -52,6 +52,10 @@
         .animate-float-delayed {
             animation: floatSlow 6s ease-in-out 1.5s infinite;
         }
+        .kanban-drop-active {
+            outline: 2px dashed #2563eb;
+            background-color: #eff6ff !important;
+        }
     </style>
 </head>
 <body class="h-screen flex overflow-hidden text-slate-800 selection:bg-blue-500 selection:text-white">
@@ -259,7 +263,6 @@
 
             <!-- COLUMNA DERECHA: PANEL VISUAL AZUL PROFUNDO + EMBUDO 3D -->
             <div class="hidden md:flex flex-col items-center justify-center p-12 lg:p-16 bg-gradient-to-br from-[#081233] via-[#0e1f52] to-[#070e26] relative overflow-hidden text-white">
-                <!-- Luces y malla sutil -->
                 <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(rgba(148,163,184,0.35) 1px, transparent 1px); background-size: 28px 28px;"></div>
                 <div class="absolute -right-24 -top-24 w-[420px] h-[420px] bg-blue-500/20 rounded-full blur-3xl"></div>
                 <div class="absolute -left-24 -bottom-24 w-[420px] h-[420px] bg-emerald-500/15 rounded-full blur-3xl"></div>
@@ -277,9 +280,7 @@
                         </p>
                     </div>
 
-                    <!-- COMPOSICIÓN VISUAL 3D DE EMBUDO Y MÉTRICAS -->
                     <div class="relative w-full max-w-[360px] h-[310px] flex items-center justify-center">
-                        <!-- Tarjeta flotante superior izquierda (Mensajes) -->
                         <div class="animate-float-slow absolute top-2 left-4 bg-emerald-500/90 backdrop-blur-md border border-emerald-300/40 p-3 rounded-2xl shadow-xl shadow-emerald-900/40 flex items-center gap-2">
                             <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white">
                                 <i data-lucide="message-square" class="w-4 h-4"></i>
@@ -290,7 +291,6 @@
                             </div>
                         </div>
 
-                        <!-- Tarjeta flotante superior derecha (Campañas) -->
                         <div class="animate-float-delayed absolute top-4 right-2 bg-white/95 text-slate-800 p-2.5 rounded-2xl shadow-2xl border border-white/60 flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center font-black text-xs shadow">
                                 <i data-lucide="trending-up" class="w-4 h-4"></i>
@@ -301,7 +301,6 @@
                             </div>
                         </div>
 
-                        <!-- Embudo 3D SVG central -->
                         <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <defs>
                                 <linearGradient id="funnelTop" x1="40" y1="52" x2="240" y2="112" gradientUnits="userSpaceOnUse">
@@ -319,20 +318,15 @@
                                     <stop offset="100%" stop-color="#4f46e5"/>
                                 </linearGradient>
                             </defs>
-                            <!-- Anillo superior 3D -->
                             <ellipse cx="140" cy="56" rx="92" ry="18" fill="#93c5fd" fill-opacity="0.35"/>
                             <path d="M48 56 C48 66 89 74 140 74 C191 74 232 66 232 56 L206 112 C206 119 176 125 140 125 C104 125 74 119 74 112 L48 56 Z" fill="url(#funnelTop)"/>
                             <ellipse cx="140" cy="56" rx="82" ry="13" fill="#1e3a8a" fill-opacity="0.55"/>
-                            <!-- Nivel medio 3D -->
                             <path d="M78 120 C78 127 106 132 140 132 C174 132 202 127 202 120 L178 168 C178 173 161 177 140 177 C119 177 102 173 102 168 L78 120 Z" fill="url(#funnelMid)"/>
-                            <!-- Base del embudo 3D -->
                             <path d="M106 176 C106 180 121 184 140 184 C159 184 174 180 174 176 L158 222 C158 226 150 229 140 229 C130 229 122 226 122 222 L106 176 Z" fill="url(#funnelBot)"/>
-                            <!-- Brillo de cierre -->
                             <circle cx="140" cy="242" r="10" fill="#fbbf24"/>
                             <circle cx="140" cy="242" r="16" fill="#fbbf24" fill-opacity="0.22"/>
                         </svg>
 
-                        <!-- Tarjeta flotante inferior izquierda (Gráfica de barras) -->
                         <div class="animate-float-delayed absolute bottom-10 left-0 bg-white/95 text-slate-800 p-3 rounded-2xl shadow-2xl border border-white/60 w-28">
                             <p class="text-[9px] font-bold text-slate-400 uppercase mb-1.5 text-left">Meta Ads</p>
                             <div class="flex items-end gap-1.5 h-10">
@@ -343,7 +337,6 @@
                             </div>
                         </div>
 
-                        <!-- Tarjeta flotante inferior derecha (Email / Cierre) -->
                         <div class="animate-float-slow absolute bottom-8 right-1 bg-white/10 backdrop-blur-md border border-white/20 p-3 rounded-2xl shadow-2xl flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
                                 <i data-lucide="mail" class="w-4 h-4"></i>
@@ -355,7 +348,6 @@
                         </div>
                     </div>
 
-                    <!-- Indicadores inferiores sutiles -->
                     <div class="grid grid-cols-3 gap-3 w-full pt-2">
                         <div class="bg-white/5 border border-white/10 rounded-xl p-3 backdrop-blur-sm">
                             <p class="text-xs font-extrabold text-white">Meta Ads</p>
@@ -481,10 +473,13 @@
                 <i data-lucide="git-branch" class="w-4 h-4"></i> Workflow Builder
             </button>
         </nav>
-        <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Configuración</p>
+
+        <div class="px-3 pb-2">
+            <p class="pt-2 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Configuración</p>
             <button onclick="window.location.href='/objects.html'" id="nav-objects" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="database" class="w-4 h-4"></i> Objetos y Campos
             </button>
+        </div>
 
         <!-- PERFIL DE USUARIO DINÁMICO -->
         <div class="p-4 border-t border-slate-800 bg-[#0b1322] flex items-center gap-3">
@@ -516,6 +511,7 @@
 
         <div class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-[#f8fafc]" id="main-view-router">
 
+            <!-- LAUNCHPAD -->
             <section id="view-launchpad" class="hidden space-y-6">
                 <div>
                     <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Launchpad Inicial</h2>
@@ -546,7 +542,7 @@
                             <div class="max-w-xl">
                                 <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Pages & Leads</h4>
                                 <p id="meta-card-description" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                    Conecta tu página de Meta para publicar videos con enlace a tu landing page y recibir leads en tu CRM.
+                                    Conecta tu página de Meta para lanzar anuncios hacia tu landing page y recibir leads en tu CRM.
                                 </p>
                             </div>
                         </div>
@@ -559,58 +555,82 @@
                 </div>
             </section>
 
+            <!-- TABLERO DE CONTROL (MÉTRICAS REALES) -->
             <section id="view-dashboard" class="hidden space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Tablero de Control</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Métricas comerciales en tiempo real sincronizadas con tu base de datos.</p>
+                    </div>
+                    <button onclick="App.refreshCurrentView()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Leads Captados</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-total-leads">0</h3>
+                            <h3 class="text-2xl font-black text-slate-900 mt-1" id="dash-total-leads">0</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5" id="dash-leads-week">0 en los últimos 7 días</p>
                         </div>
-                        <div class="p-2.5 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+                        <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
-                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Valor del Pipeline</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-pipeline-value">0</h3>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Valor Pipeline Abierto</p>
+                            <h3 class="text-2xl font-black text-slate-900 mt-1" id="dash-pipeline-value">0 €</h3>
+                            <p class="text-[10px] text-emerald-600 font-semibold mt-0.5" id="dash-won-value">Ganado: 0 €</p>
                         </div>
-                        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="dollar-sign" class="w-5 h-5"></i></div>
+                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><i data-lucide="dollar-sign" class="w-5 h-5"></i></div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Conversión de Cierre</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-conversion-rate">0%</h3>
+                            <h3 class="text-2xl font-black text-slate-900 mt-1" id="dash-conversion-rate">0%</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5" id="dash-won-lost-summary">0 ganados · 0 perdidos</p>
                         </div>
-                        <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="percent" class="w-5 h-5"></i></div>
+                        <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="percent" class="w-5 h-5"></i></div>
                     </div>
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Oportunidades Activas</p>
-                            <h3 class="text-2xl font-black text-slate-800 mt-1" id="dash-open-opps">0</h3>
+                            <h3 class="text-2xl font-black text-slate-900 mt-1" id="dash-open-opps">0</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5">En seguimiento comercial</p>
                         </div>
-                        <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                        <div class="p-3 bg-amber-50 text-amber-600 rounded-xl"><i data-lucide="wallet" class="w-5 h-5"></i></div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                         <div>
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Conversión por Fase (Funnel)</h4>
                         </div>
                         <div class="space-y-4 flex-1 flex flex-col justify-center" id="dash-funnel-container"></div>
                     </div>
-                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Distribución Financiera del Pipeline</h4>
                         <div class="flex-1 relative min-h-[240px]">
                             <canvas id="dash-chart-canvas"></canvas>
                         </div>
                     </div>
                 </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Últimos Leads Entrantes</h4>
+                        <button onclick="App.navigate('contacts')" class="text-xs font-bold text-blue-600 hover:underline">Ver todos los contactos →</button>
+                    </div>
+                    <div id="dash-recent-leads" class="divide-y divide-slate-100"></div>
+                </div>
             </section>
 
+            <!-- CONVERSACIONES -->
             <section id="view-conversations" class="hidden h-[calc(100vh-140px)] bg-white border border-slate-200 rounded-xl shadow-sm flex overflow-hidden">
                 <div class="w-80 border-r border-slate-200 flex flex-col bg-slate-50 shrink-0">
                     <div class="p-3 border-b border-slate-200 bg-white flex items-center gap-2">
-                        <input type="text" placeholder="Filtrar por nombre..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
+                        <input type="text" id="chat-search-input" oninput="ChatEngine.render()" placeholder="Filtrar por nombre..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
                     </div>
                     <div class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100" id="chat-list-dom"></div>
                 </div>
@@ -638,22 +658,73 @@
                 </div>
             </section>
 
-            <section id="view-pipeline" class="hidden h-[calc(100vh-140px)] flex flex-col space-y-4">
+            <!-- OPORTUNIDADES / PIPELINE KANBAN REAL CON DRAG & DROP -->
+            <section id="view-pipeline" class="hidden h-[calc(100vh-120px)] flex flex-col space-y-4">
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+                        <div class="relative flex-1 max-w-xs">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                        </div>
+                        <select id="pipeline-status-filter" onchange="App.renderPipelineBoard()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                            <option value="Abierto">Solo Abiertos</option>
+                            <option value="Todos">Todos los estados</option>
+                            <option value="Ganado">Ganados</option>
+                            <option value="Perdido">Perdidos</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="pipeline-summary-badge" class="text-[11px] font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">0 tratos · 0 €</span>
+                        <button onclick="App.refreshCurrentView()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 px-1">Arrastra cualquier tarjeta entre columnas para cambiar su fase automáticamente, o haz clic para ver su ficha completa.</p>
                 <div class="flex-1 flex gap-4 overflow-x-auto pb-2 custom-scrollbar items-start" id="kanban-board-dom"></div>
             </section>
 
+            <!-- CONTACTOS / CRM REAL -->
             <section id="view-contacts" class="hidden space-y-4">
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+                        <div class="relative flex-1 max-w-sm">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                        </div>
+                        <select id="contacts-stage-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                            <option value="all">Todas las fases</option>
+                        </select>
+                        <select id="contacts-status-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                            <option value="all">Todos los estados</option>
+                            <option value="Abierto">Abierto</option>
+                            <option value="Ganado">Ganado</option>
+                            <option value="Perdido">Perdido</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="contacts-count-badge" class="text-[11px] font-bold text-slate-500 mr-1">0 contactos</span>
+                        <button onclick="App.exportContactsCSV()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar CSV
+                        </button>
+                        <button onclick="App.refreshCurrentView()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto custom-scrollbar">
-                        <table class="w-full text-left border-collapse min-w-[900px]">
+                        <table class="w-full text-left border-collapse min-w-[980px]">
                             <thead>
                                 <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
                                     <th class="p-4">Nombre / Cliente</th>
                                     <th class="p-4">Contacto Directo</th>
+                                    <th class="p-4">Valor / Estado</th>
                                     <th class="p-4">Origen / Canal</th>
-                                    <th class="p-4">Fase de Conversión</th>
+                                    <th class="p-4">Fase</th>
                                     <th class="p-4">Etiquetas</th>
-                                    <th class="p-4 text-center">Acciones</th>
+                                    <th class="p-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 text-xs text-slate-700" id="crm-table-body"></tbody>
@@ -665,7 +736,7 @@
             <section id="view-ads-manager" class="hidden space-y-4">
                 <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
                     <h3 class="text-sm font-bold text-slate-900">Campañas y Tráfico</h3>
-                    <p class="text-xs text-slate-500 mt-1">Usa la ficha <strong>Video a Meta + Landing</strong> del menú izquierdo para publicar videos con enlace directo a tu landing page.</p>
+                    <p class="text-xs text-slate-500 mt-1">Usa la ficha <strong>Lanzar Anuncios</strong> del menú izquierdo para gestionar tus campañas en Meta Ads.</p>
                 </div>
             </section>
 
@@ -743,26 +814,166 @@
         </div>
     </main>
 
-    <!-- MODAL DE OPORTUNIDAD -->
-    <div id="modal-lead-dom" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all text-left">
+    <!-- MODAL FICHA COMPLETA DEL CONTACTO / LEAD -->
+    <div id="modal-lead-detail" onclick="if(event.target === this) App.closeDetailModal()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden text-left">
+            <div class="p-5 bg-gradient-to-r from-[#0f172a] to-[#1e293b] text-white flex items-start justify-between gap-4 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="detail-lead-name" class="text-base font-extrabold truncate">Cliente</h3>
+                        <span id="detail-lead-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold">Abierto</span>
+                    </div>
+                    <p id="detail-lead-meta" class="text-[11px] text-slate-300 mt-1">Origen · Fecha</p>
+                </div>
+                <button type="button" onclick="App.closeDetailModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto custom-scrollbar space-y-5 flex-1">
+                <!-- ACCIONES RÁPIDAS DE CONTACTO Y ESTADO -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div id="detail-contact-actions" class="flex flex-wrap items-center gap-2"></div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="App.quickSetStatus('Ganado')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-all">✓ Ganado</button>
+                        <button type="button" onclick="App.quickSetStatus('Perdido')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-all">✕ Perdido</button>
+                        <button type="button" onclick="App.quickSetStatus('Abierto')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition-all">Reabrir</button>
+                    </div>
+                </div>
+
+                <!-- RESUMEN COMERCIAL -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Valor Comercial</p>
+                        <p id="detail-lead-value" class="text-base font-black text-blue-600 mt-0.5">0 €</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Fase del Pipeline</p>
+                        <select id="detail-lead-stage-select" onchange="App.quickChangeStage(this.value)" class="w-full text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 outline-none focus:border-blue-500"></select>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Etiquetas</p>
+                        <div id="detail-lead-tags" class="flex flex-wrap gap-1 mt-1"></div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS DINÁMICOS DE LA LANDING (custom_data) -->
+                <div class="space-y-2">
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600"></i> Respuestas del Formulario / Campos Dinámicos
+                    </h4>
+                    <div id="detail-custom-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- ATRIBUCIÓN Y ORIGEN (attribution) -->
+                <div id="detail-attribution-block" class="space-y-2 hidden">
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i> Atribución de Campaña / Landing
+                    </h4>
+                    <div id="detail-attribution-grid" class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+                </div>
+
+                <!-- NOTAS INTERNAS COMERCIALES -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500"></i> Notas Comerciales
+                        </h4>
+                        <span id="detail-note-saved" class="hidden text-[10px] font-bold text-emerald-600">✓ Nota guardada</span>
+                    </div>
+                    <textarea id="detail-lead-notes" rows="3" placeholder="Escribe seguimiento, acuerdos, presupuesto o próximos pasos..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-blue-500"></textarea>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="App.saveDetailNotes()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all">
+                            Guardar nota
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="App.deleteActiveLead()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar contacto
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="App.editFromDetail()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-4 py-2 rounded-xl text-xs font-bold transition-all">
+                        Editar datos
+                    </button>
+                    <button type="button" onclick="App.closeDetailModal()" class="bg-slate-200/70 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition-all">
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CREAR / EDITAR OPORTUNIDAD -->
+    <div id="modal-lead-dom" onclick="if(event.target === this) App.closeModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all text-left">
             <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                 <h3 class="text-xs font-black uppercase tracking-wider text-slate-700" id="modal-title-dom">Administrar Oportunidad</h3>
-                <button onclick="App.closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" onclick="App.closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form id="lead-interactive-form" class="p-4 space-y-4" onsubmit="App.handleFormSubmit(event)">
+            <form id="lead-interactive-form" class="p-4 space-y-3.5" onsubmit="App.handleFormSubmit(event)">
                 <input type="hidden" id="form-lead-id">
-                <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nombre Completo del Cliente</label><input type="text" id="form-lead-name" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Email</label><input type="email" id="form-lead-email" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Teléfono Móvil</label><input type="text" id="form-lead-phone" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nombre Completo del Cliente *</label>
+                    <input type="text" id="form-lead-name" required class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Comercial Trato</label><input type="number" id="form-lead-value" required class="w-full text-xs border border-slate-200 rounded-lg p-2.5 outline-none focus:border-blue-500"></div>
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Origen de Tráfico</label><select id="form-lead-source" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"><option value="Facebook Ads">Facebook Ads</option><option value="Landing Page">Landing Page</option><option value="Google Ads">Google Ads</option><option value="WhatsApp Inbound">WhatsApp Inbound</option></select></div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Email</label>
+                        <input type="email" id="form-lead-email" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Teléfono Móvil</label>
+                        <input type="text" id="form-lead-phone" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                    </div>
                 </div>
-                <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline Comercial</label><select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white outline-none focus:border-blue-500"></select></div>
-                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100"><button type="button" onclick="App.closeModal()" class="border px-4 py-2 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors">Cancelar</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-md">Guardar Datos</button></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Comercial Trato</label>
+                        <input type="number" step="0.01" id="form-lead-value" value="0" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Origen de Tráfico</label>
+                        <input type="text" id="form-lead-source" list="lead-source-options" placeholder="Ej. Meta Ads, Landing Page..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        <datalist id="lead-source-options">
+                            <option value="Meta Ads">
+                            <option value="Landing Page">
+                            <option value="Google Ads">
+                            <option value="WhatsApp Inbound">
+                            <option value="Referido">
+                            <option value="Llamada Directa">
+                        </datalist>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline</label>
+                        <select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Estado</label>
+                        <select id="form-lead-status" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500">
+                            <option value="Abierto">Abierto</option>
+                            <option value="Ganado">Ganado</option>
+                            <option value="Perdido">Perdido</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Etiquetas (separadas por coma)</label>
+                    <input type="text" id="form-lead-tags" placeholder="Ej. VIP, Inmueble, Urgente" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nota interna</label>
+                    <textarea id="form-lead-notes" rows="2" placeholder="Detalles adicionales del cliente..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                </div>
+                <div id="form-lead-error" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"></div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="App.closeModal()" class="border border-slate-200 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-colors">Cancelar</button>
+                    <button type="submit" id="btn-save-lead" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md">Guardar Datos</button>
+                </div>
             </form>
         </div>
     </div>
@@ -781,16 +992,20 @@
         };
 
         const STAGES = {
-            'lead_entrante': { name: 'Lead Entrante', color: 'bg-blue-500' },
-            'contactado': { name: 'Contactado', color: 'bg-indigo-500' },
-            'cita_agendada': { name: 'Cita Agendada', color: 'bg-amber-500' },
-            'negociacion': { name: 'En Negociación', color: 'bg-teal-500' }
+            'lead_entrante': { name: 'Lead Entrante', color: 'bg-blue-500', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+            'contactado': { name: 'Contactado', color: 'bg-indigo-500', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+            'cita_agendada': { name: 'Cita Agendada', color: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+            'negociacion': { name: 'En Negociación', color: 'bg-teal-500', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+            'cierre': { name: 'Propuesta / Cierre', color: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
         };
 
         const Store = {
             leads: [],
             funnels: [],
             activeChatId: null,
+            activeDetailLeadId: null,
+            draggingLeadId: null,
+            currentView: 'launchpad',
 
             init() {
                 this.funnels = [
@@ -799,6 +1014,59 @@
                 this.leads = [];
             }
         };
+
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatMoney(amount, currency) {
+            const num = Number(amount) || 0;
+            const cur = currency || window.currentUser?.currency || 'EUR';
+            const symbolMap = { EUR: '€', USD: '$', MXN: '$', COP: '$' };
+            const sym = symbolMap[cur] || cur;
+            return cur === 'EUR' ? `${num.toLocaleString('es-ES')} ${sym}` : `${sym} ${num.toLocaleString('es-ES')}`;
+        }
+
+        function formatShortDate(iso) {
+            if (!iso) return 'Hoy';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return 'Hoy';
+            return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function normalizeLead(item) {
+            const safeStage = STAGES[item.stage] ? item.stage : 'lead_entrante';
+            const safeStatus = ['Abierto', 'Ganado', 'Perdido'].includes(item.status) ? item.status : 'Abierto';
+            const customData = (item.custom_data && typeof item.custom_data === 'object') ? item.custom_data : {};
+            const attribution = (item.attribution && typeof item.attribution === 'object') ? item.attribution : {};
+            const tags = Array.isArray(item.tags) ? item.tags : [];
+            const messages = Array.isArray(item.messages) ? item.messages : [];
+            return {
+                ...item,
+                value: Number(item.value) || 0,
+                stage: safeStage,
+                status: safeStatus,
+                tags,
+                custom_data: customData,
+                attribution,
+                messages
+            };
+        }
+
+        function statusBadgeHtml(status) {
+            if (status === 'Ganado') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Ganado</span>';
+            if (status === 'Perdido') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Perdido</span>';
+            return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Abierto</span>';
+        }
+
+        function cleanPhoneForWa(phone) {
+            return String(phone || '').replace(/[^0-9]/g, '');
+        }
 
         const PublicFunnelEngine = {
             currentStep: 1,
@@ -892,20 +1160,16 @@
                 };
 
                 try {
-                    await fetch('/api/meta/leads', {
+                    const resp = await fetch('/api/meta/leads', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(leadPayload)
                     });
+                    const saved = await resp.json();
+                    if (saved.success && saved.lead) {
+                        Store.leads.unshift(normalizeLead(saved.lead));
+                    }
                 } catch (e) {}
-
-                Store.leads.unshift({
-                    id: Date.now().toString(),
-                    ...leadPayload,
-                    status: 'Abierto',
-                    tags: ['Landing Page'],
-                    messages: [{ sender: 'lead', text: `Interés: ${this.formData.interest || 'Consulta general'}` }]
-                });
 
                 this.currentStep = 3;
                 this.render();
@@ -974,6 +1238,7 @@
                         }
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        await this.fetchLeads();
                         this.navigate('launchpad');
                     } else if (data.needsActivation) {
                         this.openActivateWithEmail(data.email || email);
@@ -1013,6 +1278,7 @@
                     } else if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        await this.fetchLeads();
                         this.navigate('launchpad');
                     } else {
                         alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
@@ -1042,6 +1308,7 @@
                     if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        await this.fetchLeads();
                         this.navigate('launchpad');
                     } else {
                         alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
@@ -1053,6 +1320,28 @@
                     alertBox.textContent = 'Error de conexión al validar el código.';
                     alertBox.classList.remove('hidden');
                 }
+            },
+
+            async fetchLeads() {
+                try {
+                    const res = await fetch('/api/meta/leads');
+                    const data = await res.json();
+                    if (data.success && Array.isArray(data.leads)) {
+                        Store.leads = data.leads.map(normalizeLead);
+                    }
+                } catch (e) {
+                    console.error('Error cargando leads:', e);
+                }
+                return Store.leads;
+            },
+
+            async refreshCurrentView() {
+                await this.fetchLeads();
+                if (Store.currentView === 'dashboard') this.renderDashboardView();
+                if (Store.currentView === 'pipeline') this.renderPipelineBoard();
+                if (Store.currentView === 'contacts') this.renderContactsTable();
+                if (Store.currentView === 'conversations') ChatEngine.render();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             async init() {
@@ -1113,6 +1402,7 @@
                     if (data.loggedIn && data.user && data.user.role !== 'superadmin') {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        await this.fetchLeads();
                         this.navigate('launchpad');
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
@@ -1169,7 +1459,8 @@
                 this.navigate('funnels');
             },
 
-            navigate(viewId) {
+            async navigate(viewId) {
+                Store.currentView = viewId;
                 const views = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels'];
                 
                 views.forEach(v => {
@@ -1191,46 +1482,79 @@
                 }
 
                 if (viewId === 'launchpad') checkMetaConnectionStatus();
-                if (viewId === 'dashboard') this.renderDashboard();
-                if (viewId === 'pipeline') this.renderPipeline();
-                if (viewId === 'conversations') ChatEngine.render();
-                if (viewId === 'contacts') this.renderContacts();
+                if (viewId === 'dashboard') {
+                    await this.fetchLeads();
+                    this.renderDashboardView();
+                }
+                if (viewId === 'pipeline') {
+                    await this.fetchLeads();
+                    this.renderPipelineBoard();
+                }
+                if (viewId === 'conversations') {
+                    await this.fetchLeads();
+                    ChatEngine.render();
+                }
+                if (viewId === 'contacts') {
+                    await this.fetchLeads();
+                    this.renderContactsTable();
+                }
                 if (viewId === 'funnels') PageBuilder.renderList();
 
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             populateStageSelectors() {
-                const select = document.getElementById('form-lead-stage');
-                if(!select) return;
-                select.innerHTML = '';
-                Object.keys(STAGES).forEach(k => { select.innerHTML += `<option value="${k}">${STAGES[k].name}</option>`; });
+                const formSel = document.getElementById('form-lead-stage');
+                const detailSel = document.getElementById('detail-lead-stage-select');
+                const filterSel = document.getElementById('contacts-stage-filter');
+
+                const optionsHtml = Object.keys(STAGES)
+                    .map(k => `<option value="${k}">${STAGES[k].name}</option>`)
+                    .join('');
+
+                if (formSel) formSel.innerHTML = optionsHtml;
+                if (detailSel) detailSel.innerHTML = optionsHtml;
+                if (filterSel) filterSel.innerHTML = '<option value="all">Todas las fases</option>' + optionsHtml;
             },
 
-            renderDashboard() {
-                const totalLeads = Store.leads.length;
-                const openLeads = Store.leads.filter(l => (l.status || 'Abierto') === 'Abierto');
-                const totalVal = openLeads.reduce((sum, l) => sum + (Number(l.value) || 0), 0);
-                
-                const totalLeadsEl = document.getElementById('dash-total-leads');
-                const pipelineValEl = document.getElementById('dash-pipeline-value');
-                const openOppsEl = document.getElementById('dash-open-opps');
-                if(totalLeadsEl) totalLeadsEl.innerText = totalLeads;
-                if(pipelineValEl) pipelineValEl.innerText = totalVal.toLocaleString();
-                if(openOppsEl) openOppsEl.innerText = openLeads.length;
+            renderDashboardView() {
+                const leads = Store.leads;
+                const totalLeads = leads.length;
+                const openLeads = leads.filter(l => l.status === 'Abierto');
+                const wonLeads = leads.filter(l => l.status === 'Ganado');
+                const lostLeads = leads.filter(l => l.status === 'Perdido');
+
+                const openVal = openLeads.reduce((s, l) => s + l.value, 0);
+                const wonVal = wonLeads.reduce((s, l) => s + l.value, 0);
+                const conversionRate = totalLeads > 0 ? Math.round((wonLeads.length / totalLeads) * 100) : 0;
+
+                const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+                const recentWeek = leads.filter(l => l.created_at && new Date(l.created_at).getTime() >= sevenDaysAgo).length;
+
+                document.getElementById('dash-total-leads').innerText = totalLeads;
+                document.getElementById('dash-leads-week').innerText = `${recentWeek} en los últimos 7 días`;
+                document.getElementById('dash-pipeline-value').innerText = formatMoney(openVal);
+                document.getElementById('dash-won-value').innerText = `Ganado: ${formatMoney(wonVal)}`;
+                document.getElementById('dash-conversion-rate').innerText = `${conversionRate}%`;
+                document.getElementById('dash-won-lost-summary').innerText = `${wonLeads.length} ganados · ${lostLeads.length} perdidos`;
+                document.getElementById('dash-open-opps').innerText = openLeads.length;
 
                 const funnelContainer = document.getElementById('dash-funnel-container');
                 if (funnelContainer) {
-                    funnelContainer.innerHTML = '';
-                    Object.keys(STAGES).forEach(k => {
-                        const count = Store.leads.filter(l => l.stage === k).length;
+                    funnelContainer.innerHTML = Object.keys(STAGES).map(k => {
+                        const count = leads.filter(l => l.stage === k).length;
                         const pct = totalLeads > 0 ? Math.round((count / totalLeads) * 100) : 0;
-                        funnelContainer.innerHTML += `
+                        return `
                             <div>
-                                <div class="flex justify-between text-xs font-semibold mb-1"><span>${STAGES[k].name}</span><span class="text-slate-500">${count} Leads (${pct}%)</span></div>
-                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="${STAGES[k].color} h-full" style="width: ${pct || 5}%"></div></div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>${STAGES[k].name}</span>
+                                    <span class="text-slate-500">${count} (${pct}%)</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div class="${STAGES[k].color} h-full transition-all" style="width: ${count > 0 ? Math.max(pct, 6) : 0}%"></div>
+                                </div>
                             </div>`;
-                    });
+                    }).join('');
                 }
 
                 const canvas = document.getElementById('dash-chart-canvas');
@@ -1241,125 +1565,577 @@
                         type: 'bar',
                         data: {
                             labels: Object.keys(STAGES).map(k => STAGES[k].name),
-                            datasets: [{ data: Object.keys(STAGES).map(k => Store.leads.filter(l => l.stage === k).reduce((s, l) => s + (Number(l.value) || 0), 0)), backgroundColor: '#2563eb', borderRadius: 8 }]
+                            datasets: [{
+                                label: 'Valor en fase',
+                                data: Object.keys(STAGES).map(k =>
+                                    leads.filter(l => l.stage === k && l.status !== 'Perdido').reduce((s, l) => s + l.value, 0)
+                                ),
+                                backgroundColor: ['#3b82f6', '#6366f1', '#f59e0b', '#14b8a6', '#10b981'],
+                                borderRadius: 8
+                            }]
                         },
-                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { beginAtZero: true } }
+                        }
                     });
+                }
+
+                const recentBox = document.getElementById('dash-recent-leads');
+                if (recentBox) {
+                    if (leads.length === 0) {
+                        recentBox.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Aún no hay leads registrados. Crea una oportunidad o prueba una de tus landing pages.</div>';
+                    } else {
+                        recentBox.innerHTML = leads.slice(0, 6).map(l => `
+                            <div onclick="App.openDetailModal('${l.id}')" class="p-3.5 px-5 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-4 transition-colors">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <p class="text-xs font-bold text-slate-900 truncate">${escHtml(l.name)}</p>
+                                        ${statusBadgeHtml(l.status)}
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${escHtml(l.source || 'Landing Page')} · ${escHtml(l.phone || l.email || 'Sin contacto')} · ${formatShortDate(l.created_at)}</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="text-xs font-extrabold text-blue-600">${formatMoney(l.value, l.currency)}</p>
+                                    <p class="text-[10px] text-slate-400">${STAGES[l.stage]?.name || l.stage}</p>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
                 }
             },
 
-            async renderPipeline() {
+            renderPipelineBoard() {
                 const board = document.getElementById('kanban-board-dom');
-                if(!board) return;
+                if (!board) return;
 
-                try {
-                    const res = await fetch('/api/meta/leads');
-                    const data = await res.json();
-                    if (data.success && Array.isArray(data.leads)) {
-                        Store.leads = data.leads.map(item => ({
-                            ...item,
-                            value: Number(item.value) || 0,
-                            tags: Array.isArray(item.tags) ? item.tags : [],
-                            messages: Array.isArray(item.messages) ? item.messages : []
-                        }));
-                    }
-                } catch (e) {}
+                const q = (document.getElementById('pipeline-search')?.value || '').trim().toLowerCase();
+                const statusFilter = document.getElementById('pipeline-status-filter')?.value || 'Abierto';
 
-                board.innerHTML = '';
-                Object.keys(STAGES).forEach(k => {
-                    const stageLeads = Store.leads.filter(l => (l.stage || 'lead_entrante') === k && (l.status || 'Abierto') === 'Abierto');
-                    let cards = '';
-                    stageLeads.forEach(l => {
-                        cards += `
-                            <div onclick="App.openEditModal('${l.id}')" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer space-y-2">
-                                <div class="flex justify-between items-start"><h4 class="font-bold text-xs text-slate-800 truncate max-w-[160px]">${l.name}</h4></div>
-                                <p class="text-xs font-bold text-blue-600">${(Number(l.value) || 0).toLocaleString()}</p>
-                                <div class="flex justify-between items-center text-[9px] text-slate-500">
-                                    <span class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">${l.source || 'Landing Page'}</span>
-                                    <span>${l.phone || l.email || ''}</span>
+                const filtered = Store.leads.filter(l => {
+                    if (statusFilter !== 'Todos' && l.status !== statusFilter) return false;
+                    if (!q) return true;
+                    const hay = `${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')}`.toLowerCase();
+                    return hay.includes(q);
+                });
+
+                const totalVisibleVal = filtered.reduce((s, l) => s + l.value, 0);
+                const summaryEl = document.getElementById('pipeline-summary-badge');
+                if (summaryEl) summaryEl.textContent = `${filtered.length} tratos · ${formatMoney(totalVisibleVal)}`;
+
+                board.innerHTML = Object.keys(STAGES).map(k => {
+                    const stageLeads = filtered.filter(l => l.stage === k);
+                    const stageVal = stageLeads.reduce((s, l) => s + l.value, 0);
+
+                    const cardsHtml = stageLeads.map(l => {
+                        const waNum = cleanPhoneForWa(l.phone);
+                        const customCount = Object.keys(l.custom_data || {}).filter(key => !key.startsWith('_')).length;
+                        return `
+                            <div draggable="true"
+                                 ondragstart="App.onCardDragStart(event, '${l.id}')"
+                                 onclick="App.openDetailModal('${l.id}')"
+                                 class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-grab active:cursor-grabbing space-y-2">
+                                <div class="flex justify-between items-start gap-2">
+                                    <h4 class="font-bold text-xs text-slate-900 leading-snug line-clamp-2">${escHtml(l.name)}</h4>
+                                    ${l.status !== 'Abierto' ? statusBadgeHtml(l.status) : ''}
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-extrabold text-blue-600">${formatMoney(l.value, l.currency)}</p>
+                                    <span class="text-[10px] text-slate-400">${formatShortDate(l.created_at)}</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                                    <span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-semibold truncate max-w-[160px]">${escHtml(l.source || 'Landing Page')}</span>
+                                    ${customCount > 0 ? `<span class="bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-semibold">${customCount} campos</span>` : ''}
+                                </div>
+                                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+                                    <span class="truncate max-w-[140px]">${escHtml(l.phone || l.email || 'Sin datos')}</span>
+                                    <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                        ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="WhatsApp" class="p-1 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><i data-lucide="message-circle" class="w-3 h-3"></i></a>` : ''}
+                                        <button type="button" onclick="App.openEditModal('${l.id}')" title="Editar" class="p-1 rounded bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                                    </div>
                                 </div>
                             </div>`;
-                    });
-                    board.innerHTML += `
-                        <div class="w-72 bg-slate-100 rounded-xl p-3 flex flex-col shrink-0 max-h-full">
-                            <div class="flex justify-between items-center mb-3">
-                                <h3 class="text-xs font-black text-slate-700 uppercase">${STAGES[k].name}</h3>
-                                <span class="bg-slate-200 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${stageLeads.length}</span>
+                    }).join('');
+
+                    return `
+                        <div data-stage="${k}"
+                             ondragover="App.onColumnDragOver(event)"
+                             ondragleave="App.onColumnDragLeave(event)"
+                             ondrop="App.onColumnDrop(event, '${k}')"
+                             class="w-72 bg-slate-100/90 border border-slate-200/80 rounded-2xl p-3 flex flex-col shrink-0 max-h-full transition-colors">
+                            <div class="flex items-center justify-between mb-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full ${STAGES[k].color}"></span>
+                                    <h3 class="text-xs font-black text-slate-700 uppercase">${STAGES[k].name}</h3>
+                                </div>
+                                <span class="bg-white text-slate-700 border border-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-full">${stageLeads.length}</span>
                             </div>
-                            <div class="space-y-2 flex-1 overflow-y-auto custom-scrollbar">
-                                ${cards || '<div class="text-center py-6 text-[10px] text-slate-400 border border-dashed border-slate-300 rounded-xl">Sin tratos</div>'}
+                            <p class="text-[10px] font-bold text-slate-400 mb-3 pl-4">${formatMoney(stageVal)}</p>
+                            <div class="space-y-2.5 flex-1 overflow-y-auto custom-scrollbar pr-0.5">
+                                ${cardsHtml || '<div class="text-center py-8 text-[10px] text-slate-400 border border-dashed border-slate-300 rounded-xl">Arrastra tratos aquí</div>'}
                             </div>
                         </div>`;
+                }).join('');
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            onCardDragStart(event, leadId) {
+                Store.draggingLeadId = leadId;
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', leadId);
+            },
+
+            onColumnDragOver(event) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                event.currentTarget.classList.add('kanban-drop-active');
+            },
+
+            onColumnDragLeave(event) {
+                event.currentTarget.classList.remove('kanban-drop-active');
+            },
+
+            async onColumnDrop(event, targetStage) {
+                event.preventDefault();
+                event.currentTarget.classList.remove('kanban-drop-active');
+                const leadId = Store.draggingLeadId || event.dataTransfer.getData('text/plain');
+                Store.draggingLeadId = null;
+                if (!leadId) return;
+
+                const lead = Store.leads.find(l => l.id === leadId);
+                if (!lead || lead.stage === targetStage) return;
+
+                const previousStage = lead.stage;
+                lead.stage = targetStage;
+                this.renderPipelineBoard();
+
+                try {
+                    const res = await fetch(`/api/meta/leads/${encodeURIComponent(leadId)}/stage`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ stage: targetStage })
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        lead.stage = previousStage;
+                        this.renderPipelineBoard();
+                        alert(data.error || 'No se pudo mover la oportunidad.');
+                    }
+                } catch (err) {
+                    lead.stage = previousStage;
+                    this.renderPipelineBoard();
+                    alert('Error de conexión al guardar la fase.');
+                }
+            },
+
+            getFilteredContacts() {
+                const q = (document.getElementById('contacts-search')?.value || '').trim().toLowerCase();
+                const stageF = document.getElementById('contacts-stage-filter')?.value || 'all';
+                const statusF = document.getElementById('contacts-status-filter')?.value || 'all';
+
+                return Store.leads.filter(l => {
+                    if (stageF !== 'all' && l.stage !== stageF) return false;
+                    if (statusF !== 'all' && l.status !== statusF) return false;
+                    if (!q) return true;
+                    const customStr = Object.values(l.custom_data || {}).join(' ');
+                    const hay = `${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')} ${customStr}`.toLowerCase();
+                    return hay.includes(q);
                 });
             },
 
-            renderContacts() {
+            renderContactsTable() {
                 const tbody = document.getElementById('crm-table-body');
-                if(!tbody) return;
-                tbody.innerHTML = '';
-                Store.leads.forEach(l => {
-                    const tagsArr = Array.isArray(l.tags) ? l.tags : [];
-                    const stageLabel = STAGES[l.stage]?.name || l.stage || 'Lead Entrante';
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="p-4 font-bold text-slate-800">${l.name}</td>
-                            <td class="p-4 text-slate-500 font-medium">${l.phone || '-'}<br><span class="text-[11px] text-slate-400">${l.email || '-'}</span></td>
-                            <td class="p-4 font-bold text-slate-600">${l.source || 'Landing Page'}</td>
-                            <td class="p-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-200">${stageLabel}</span></td>
-                            <td class="p-4">${tagsArr.map(t => `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold mr-1">${t}</span>`).join('')}</td>
-                            <td class="p-4 text-center"><button onclick="App.openEditModal('${l.id}')" class="text-blue-600 font-bold hover:underline">Editar</button></td>
+                if (!tbody) return;
+
+                const list = this.getFilteredContacts();
+                const badge = document.getElementById('contacts-count-badge');
+                if (badge) badge.textContent = `${list.length} contacto${list.length === 1 ? '' : 's'}`;
+
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-xs text-slate-400">No se encontraron contactos con los filtros seleccionados.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(l => {
+                    const st = STAGES[l.stage] || STAGES.lead_entrante;
+                    const waNum = cleanPhoneForWa(l.phone);
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-4">
+                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="font-bold text-slate-900 hover:text-blue-600 text-left">
+                                    ${escHtml(l.name)}
+                                </button>
+                                <div class="text-[10px] text-slate-400 mt-0.5">${formatShortDate(l.created_at)}</div>
+                            </td>
+                            <td class="p-4">
+                                <div class="flex items-center gap-1.5 font-medium text-slate-700">
+                                    <span>${escHtml(l.phone || '-')}</span>
+                                    ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="Abrir WhatsApp" class="text-emerald-600 hover:text-emerald-700"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-400">${l.email ? `<a href="mailto:${escHtml(l.email)}" class="hover:underline">${escHtml(l.email)}</a>` : '-'}</div>
+                            </td>
+                            <td class="p-4 space-y-1">
+                                <div class="font-extrabold text-slate-800">${formatMoney(l.value, l.currency)}</div>
+                                <div>${statusBadgeHtml(l.status)}</div>
+                            </td>
+                            <td class="p-4 font-semibold text-slate-600">${escHtml(l.source || 'Landing Page')}</td>
+                            <td class="p-4">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${st.badge}">${st.name}</span>
+                            </td>
+                            <td class="p-4">
+                                <div class="flex flex-wrap gap-1 max-w-[180px]">
+                                    ${(l.tags || []).slice(0, 3).map(t => `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">${escHtml(t)}</span>`).join('')}
+                                </div>
+                            </td>
+                            <td class="p-4 text-right whitespace-nowrap space-x-2">
+                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="text-slate-700 hover:text-blue-600 font-bold hover:underline">Ver ficha</button>
+                                <button type="button" onclick="App.openEditModal('${l.id}')" class="text-blue-600 font-bold hover:underline">Editar</button>
+                                <button type="button" onclick="App.deleteLeadById('${l.id}')" class="text-rose-500 hover:text-rose-700 font-bold hover:underline">Eliminar</button>
+                            </td>
                         </tr>`;
-                });
+                }).join('');
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            exportContactsCSV() {
+                const list = this.getFilteredContacts();
+                if (!list.length) {
+                    alert('No hay contactos para exportar.');
+                    return;
+                }
+                const headers = ['Nombre', 'Email', 'Telefono', 'Valor', 'Moneda', 'Estado', 'Fase', 'Origen', 'Etiquetas', 'Fecha'];
+                const rows = list.map(l => [
+                    l.name || '',
+                    l.email || '',
+                    l.phone || '',
+                    l.value || 0,
+                    l.currency || 'EUR',
+                    l.status || 'Abierto',
+                    STAGES[l.stage]?.name || l.stage,
+                    l.source || '',
+                    (l.tags || []).join(' | '),
+                    l.created_at || ''
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+                const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `stelafunnels-contactos-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+
+            openDetailModal(id) {
+                const lead = Store.leads.find(l => l.id === id);
+                if (!lead) return;
+                Store.activeDetailLeadId = id;
+
+                document.getElementById('detail-lead-name').textContent = lead.name;
+                document.getElementById('detail-lead-meta').textContent = `${lead.source || 'Landing Page'} · Registrado el ${formatShortDate(lead.created_at)}`;
+                document.getElementById('detail-lead-value').textContent = formatMoney(lead.value, lead.currency);
+
+                const badgeEl = document.getElementById('detail-lead-status-badge');
+                if (lead.status === 'Ganado') {
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                } else if (lead.status === 'Perdido') {
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+                } else {
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
+                }
+                badgeEl.textContent = lead.status;
+
+                const stageSel = document.getElementById('detail-lead-stage-select');
+                if (stageSel) stageSel.value = lead.stage;
+
+                const actionsBox = document.getElementById('detail-contact-actions');
+                const waNum = cleanPhoneForWa(lead.phone);
+                let actionsHtml = '';
+                if (lead.phone) {
+                    actionsHtml += `<a href="tel:${escHtml(lead.phone)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"><i data-lucide="phone" class="w-3.5 h-3.5 text-blue-600"></i> ${escHtml(lead.phone)}</a>`;
+                }
+                if (waNum) {
+                    actionsHtml += `<a href="https://wa.me/${waNum}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>`;
+                }
+                if (lead.email) {
+                    actionsHtml += `<a href="mailto:${escHtml(lead.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold"><i data-lucide="mail" class="w-3.5 h-3.5"></i> ${escHtml(lead.email)}</a>`;
+                }
+                actionsBox.innerHTML = actionsHtml || '<span class="text-xs text-slate-400">Sin teléfono ni correo registrados.</span>';
+
+                const tagsBox = document.getElementById('detail-lead-tags');
+                tagsBox.innerHTML = (lead.tags && lead.tags.length)
+                    ? lead.tags.map(t => `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">${escHtml(t)}</span>`).join('')
+                    : '<span class="text-[11px] text-slate-400">Sin etiquetas</span>';
+
+                const customEntries = Object.entries(lead.custom_data || {}).filter(([k, v]) => !k.startsWith('_') && v !== '' && v !== null && v !== undefined);
+                const customBox = document.getElementById('detail-custom-data');
+                if (customEntries.length === 0) {
+                    customBox.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">No hay campos personalizados adicionales en este registro.</div>';
+                } else {
+                    customBox.innerHTML = customEntries.map(([k, v]) => {
+                        const label = k.replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+                        const strVal = String(v);
+                        const isAssetImg = strVal.startsWith('/api/sites/assets/');
+                        const valueHtml = isAssetImg
+                            ? `<a href="${escHtml(strVal)}" target="_blank" class="inline-block mt-1"><img src="${escHtml(strVal)}" alt="${escHtml(label)}" class="h-20 rounded-lg border border-slate-200 object-cover"></a>`
+                            : `<p class="text-xs font-bold text-slate-800 mt-0.5 break-words">${escHtml(strVal)}</p>`;
+                        return `
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">${escHtml(label)}</p>
+                                ${valueHtml}
+                            </div>`;
+                    }).join('');
+                }
+
+                const attr = lead.attribution || {};
+                const attrEntries = [
+                    ['Landing', attr.site_name],
+                    ['Oferta', attr.offer_purpose],
+                    ['UTM Source', attr.utm_source],
+                    ['UTM Medium', attr.utm_medium],
+                    ['UTM Campaign', attr.utm_campaign],
+                    ['FBCLID', attr.fbclid ? 'Detectado (Meta Ads)' : '']
+                ].filter(([, val]) => Boolean(val));
+
+                const attrBlock = document.getElementById('detail-attribution-block');
+                const attrGrid = document.getElementById('detail-attribution-grid');
+                if (attrEntries.length > 0) {
+                    attrBlock.classList.remove('hidden');
+                    attrGrid.innerHTML = attrEntries.map(([lbl, val]) => `
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">${escHtml(lbl)}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escHtml(val)}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    attrBlock.classList.add('hidden');
+                }
+
+                document.getElementById('detail-lead-notes').value = lead.custom_data?._notas_crm || '';
+                document.getElementById('detail-note-saved').classList.add('hidden');
+                document.getElementById('modal-lead-detail').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            closeDetailModal() {
+                document.getElementById('modal-lead-detail').classList.add('hidden');
+            },
+
+            editFromDetail() {
+                const id = Store.activeDetailLeadId;
+                this.closeDetailModal();
+                if (id) this.openEditModal(id);
+            },
+
+            async quickChangeStage(newStage) {
+                const id = Store.activeDetailLeadId;
+                if (!id) return;
+                try {
+                    const res = await fetch(`/api/meta/leads/${encodeURIComponent(id)}/stage`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ stage: newStage })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.lead) {
+                        const idx = Store.leads.findIndex(l => l.id === id);
+                        if (idx !== -1) Store.leads[idx] = normalizeLead(data.lead);
+                        this.rerenderVisibleDataViews();
+                    }
+                } catch (e) {
+                    alert('No se pudo actualizar la fase.');
+                }
+            },
+
+            async quickSetStatus(newStatus) {
+                const id = Store.activeDetailLeadId;
+                if (!id) return;
+                try {
+                    const res = await fetch(`/api/meta/leads/${encodeURIComponent(id)}/stage`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: newStatus })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.lead) {
+                        const idx = Store.leads.findIndex(l => l.id === id);
+                        if (idx !== -1) Store.leads[idx] = normalizeLead(data.lead);
+                        this.openDetailModal(id);
+                        this.rerenderVisibleDataViews();
+                    }
+                } catch (e) {
+                    alert('No se pudo actualizar el estado.');
+                }
+            },
+
+            async saveDetailNotes() {
+                const id = Store.activeDetailLeadId;
+                if (!id) return;
+                const notes = document.getElementById('detail-lead-notes').value;
+                try {
+                    const res = await fetch(`/api/meta/leads/${encodeURIComponent(id)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ notes })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.lead) {
+                        const idx = Store.leads.findIndex(l => l.id === id);
+                        if (idx !== -1) Store.leads[idx] = normalizeLead(data.lead);
+                        const savedBadge = document.getElementById('detail-note-saved');
+                        savedBadge.classList.remove('hidden');
+                        setTimeout(() => savedBadge.classList.add('hidden'), 2500);
+                    }
+                } catch (e) {
+                    alert('Error al guardar la nota.');
+                }
+            },
+
+            async deleteActiveLead() {
+                const id = Store.activeDetailLeadId;
+                if (!id) return;
+                const ok = await this.deleteLeadById(id);
+                if (ok) this.closeDetailModal();
+            },
+
+            async deleteLeadById(id) {
+                const lead = Store.leads.find(l => l.id === id);
+                if (!confirm(`¿Seguro que deseas eliminar a "${lead?.name || 'este contacto'}" de forma permanente?`)) {
+                    return false;
+                }
+                try {
+                    const res = await fetch(`/api/meta/leads/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) {
+                        Store.leads = Store.leads.filter(l => l.id !== id);
+                        this.rerenderVisibleDataViews();
+                        return true;
+                    }
+                    alert(data.error || 'No se pudo eliminar.');
+                    return false;
+                } catch (e) {
+                    alert('Error de conexión al eliminar.');
+                    return false;
+                }
+            },
+
+            rerenderVisibleDataViews() {
+                if (Store.currentView === 'dashboard') this.renderDashboardView();
+                if (Store.currentView === 'pipeline') this.renderPipelineBoard();
+                if (Store.currentView === 'contacts') this.renderContactsTable();
+                if (Store.currentView === 'conversations') ChatEngine.render();
             },
 
             openCreateModal() {
                 document.getElementById('modal-title-dom').innerText = "Crear Oportunidad";
                 document.getElementById('form-lead-id').value = '';
                 document.getElementById('lead-interactive-form').reset();
+                document.getElementById('form-lead-source').value = 'Meta Ads';
+                document.getElementById('form-lead-status').value = 'Abierto';
+                document.getElementById('form-lead-error').classList.add('hidden');
                 document.getElementById('modal-lead-dom').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             openEditModal(id) {
                 const lead = Store.leads.find(l => l.id === id);
-                if(!lead) return;
-                document.getElementById('modal-title-dom').innerText = "Editar Parámetros de Oportunidad";
+                if (!lead) return;
+                document.getElementById('modal-title-dom').innerText = "Editar Oportunidad";
                 document.getElementById('form-lead-id').value = lead.id;
-                document.getElementById('form-lead-name').value = lead.name;
+                document.getElementById('form-lead-name').value = lead.name || '';
                 document.getElementById('form-lead-email').value = lead.email || '';
                 document.getElementById('form-lead-phone').value = lead.phone || '';
                 document.getElementById('form-lead-value').value = lead.value || 0;
-                document.getElementById('form-lead-source').value = lead.source || 'Facebook Ads';
+                document.getElementById('form-lead-source').value = lead.source || 'Landing Page';
                 document.getElementById('form-lead-stage').value = lead.stage || 'lead_entrante';
+                document.getElementById('form-lead-status').value = lead.status || 'Abierto';
+                document.getElementById('form-lead-tags').value = (lead.tags || []).join(', ');
+                document.getElementById('form-lead-notes').value = lead.custom_data?._notas_crm || '';
+                document.getElementById('form-lead-error').classList.add('hidden');
                 document.getElementById('modal-lead-dom').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            closeModal() { document.getElementById('modal-lead-dom').classList.add('hidden'); },
+            closeModal() {
+                document.getElementById('modal-lead-dom').classList.add('hidden');
+            },
 
             async handleFormSubmit(e) {
                 e.preventDefault();
-                const id = document.getElementById('form-lead-id').value;
-                const name = document.getElementById('form-lead-name').value;
-                const email = document.getElementById('form-lead-email').value;
-                const phone = document.getElementById('form-lead-phone').value;
-                const value = parseInt(document.getElementById('form-lead-value').value) || 0;
-                const source = document.getElementById('form-lead-source').value;
-                const stage = document.getElementById('form-lead-stage').value;
+                const errBox = document.getElementById('form-lead-error');
+                errBox.classList.add('hidden');
 
-                if(id) {
-                    const idx = Store.leads.findIndex(l => l.id === id);
-                    if(idx !== -1) Store.leads[idx] = { ...Store.leads[idx], name, email, phone, value, source, stage };
-                } else {
-                    try {
-                        await fetch('/api/meta/leads', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ name, email, phone, value, source, stage })
-                        });
-                    } catch (err) {}
-                    Store.leads.unshift({ id: Date.now().toString(), name, email, phone, value, source, stage, status: 'Abierto', tags: ['Inbound'], messages: [] });
+                const id = document.getElementById('form-lead-id').value;
+                const name = document.getElementById('form-lead-name').value.trim();
+                const email = document.getElementById('form-lead-email').value.trim();
+                const phone = document.getElementById('form-lead-phone').value.trim();
+                const value = parseFloat(document.getElementById('form-lead-value').value) || 0;
+                const source = document.getElementById('form-lead-source').value.trim() || 'Manual';
+                const stage = document.getElementById('form-lead-stage').value;
+                const status = document.getElementById('form-lead-status').value;
+                const tags = document.getElementById('form-lead-tags').value
+                    .split(',')
+                    .map(t => t.trim())
+                    .filter(Boolean);
+                const notes = document.getElementById('form-lead-notes').value.trim();
+
+                if (!name || (!email && !phone)) {
+                    errBox.textContent = 'Ingresa el nombre y al menos un correo o teléfono.';
+                    errBox.classList.remove('hidden');
+                    return;
                 }
-                this.closeModal();
-                this.navigate('pipeline');
+
+                const btn = document.getElementById('btn-save-lead');
+                btn.disabled = true;
+                btn.textContent = 'Guardando...';
+
+                try {
+                    const url = id ? `/api/meta/leads/${encodeURIComponent(id)}` : '/api/meta/leads';
+                    const method = id ? 'PUT' : 'POST';
+
+                    const res = await fetch(url, {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, email, phone, value, source, stage, status, tags, notes })
+                    });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        errBox.textContent = data.error || 'No se pudo guardar la oportunidad.';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    if (data.lead) {
+                        const normalized = normalizeLead(data.lead);
+                        if (id) {
+                            const idx = Store.leads.findIndex(l => l.id === id);
+                            if (idx !== -1) Store.leads[idx] = normalized;
+                        } else {
+                            Store.leads.unshift(normalized);
+                        }
+                    } else {
+                        await this.fetchLeads();
+                    }
+
+                    this.closeModal();
+                    if (['dashboard', 'pipeline', 'contacts'].includes(Store.currentView)) {
+                        this.rerenderVisibleDataViews();
+                    } else {
+                        this.navigate('pipeline');
+                    }
+                } catch (err) {
+                    errBox.textContent = 'Error de conexión al guardar en PostgreSQL.';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Guardar Datos';
+                }
             }
         };
 
@@ -1375,8 +2151,8 @@
                 if (tbody) {
                     tbody.innerHTML = Store.funnels.map(f => `
                         <tr class="hover:bg-slate-50 border-b border-slate-100">
-                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:text-blue-600" onclick="PageBuilder.openBuilder()">${f.name}</td>
-                            <td class="p-4 text-slate-500">${f.updated}</td>
+                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:text-blue-600" onclick="PageBuilder.openBuilder()">${escHtml(f.name)}</td>
+                            <td class="p-4 text-slate-500">${escHtml(f.updated)}</td>
                             <td class="p-4 font-semibold text-slate-700">${f.steps} Pasos</td>
                             <td class="p-4 text-right">
                                 <button onclick="PageBuilder.openBuilder()" class="text-blue-600 font-bold hover:underline">Abrir Embudo</button>
@@ -1409,22 +2185,27 @@
         const ChatEngine = {
             render() {
                 const list = document.getElementById('chat-list-dom');
-                if(!list) return;
+                if (!list) return;
+                const q = (document.getElementById('chat-search-input')?.value || '').trim().toLowerCase();
+                const visible = Store.leads.filter(l => !q || (l.name || '').toLowerCase().includes(q));
+
                 list.innerHTML = '';
-                if(Store.leads.length === 0) {
+                if (visible.length === 0) {
                     list.innerHTML = '<div class="p-4 text-xs text-slate-400">Sin conversaciones todavía.</div>';
                     return;
                 }
-                if(!Store.activeChatId) Store.activeChatId = Store.leads[0].id;
+                if (!Store.activeChatId || !visible.some(l => l.id === Store.activeChatId)) {
+                    Store.activeChatId = visible[0].id;
+                }
 
-                Store.leads.forEach(l => {
+                visible.forEach(l => {
                     const msgs = Array.isArray(l.messages) ? l.messages : [];
-                    const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].text : 'Sin mensajes.';
+                    const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].text : (l.source || 'Lead entrante');
                     const isAct = l.id === Store.activeChatId;
                     list.innerHTML += `
                         <div onclick="ChatEngine.setActive('${l.id}')" class="p-3 cursor-pointer border-b transition-all ${isAct ? 'bg-blue-50/80 border-l-4 border-blue-600' : 'bg-white hover:bg-slate-100'}">
-                            <div class="flex justify-between items-center"><h4 class="text-xs font-bold text-slate-800">${l.name}</h4><span class="text-[9px] text-slate-400 uppercase font-black">Lead</span></div>
-                            <p class="text-[11px] text-slate-500 truncate mt-1">${lastMsg}</p>
+                            <div class="flex justify-between items-center"><h4 class="text-xs font-bold text-slate-800 truncate">${escHtml(l.name)}</h4><span class="text-[9px] text-slate-400 uppercase font-black">Lead</span></div>
+                            <p class="text-[11px] text-slate-500 truncate mt-1">${escHtml(lastMsg)}</p>
                         </div>`;
                 });
                 this.renderMessages();
@@ -1434,22 +2215,22 @@
 
             renderMessages() {
                 const box = document.getElementById('chat-messages-box');
-                if(!box) return;
+                if (!box) return;
                 const lead = Store.leads.find(l => l.id === Store.activeChatId);
                 box.innerHTML = '';
-                if(!lead) return;
+                if (!lead) return;
 
                 const nameEl = document.getElementById('chat-header-name');
                 const avatarEl = document.getElementById('chat-header-avatar');
-                if(nameEl) nameEl.innerText = lead.name;
-                if(avatarEl) avatarEl.innerText = lead.name.charAt(0).toUpperCase();
+                if (nameEl) nameEl.innerText = lead.name;
+                if (avatarEl) avatarEl.innerText = (lead.name || 'L').charAt(0).toUpperCase();
 
                 const msgs = Array.isArray(lead.messages) ? lead.messages : [];
                 msgs.forEach(m => {
                     const isLead = m.sender === 'lead';
                     box.innerHTML += `
                         <div class="flex max-w-[80%] ${isLead ? 'mr-auto' : 'ml-auto justify-end'}">
-                            <div class="p-3 text-xs rounded-2xl shadow-sm ${isLead ? 'bg-white text-slate-800 rounded-tl-none border' : 'bg-blue-600 text-white rounded-tr-none'}">${m.text}</div>
+                            <div class="p-3 text-xs rounded-2xl shadow-sm ${isLead ? 'bg-white text-slate-800 rounded-tl-none border' : 'bg-blue-600 text-white rounded-tr-none'}">${escHtml(m.text)}</div>
                         </div>`;
                 });
                 box.scrollTop = box.scrollHeight;
@@ -1458,11 +2239,11 @@
             sendMessage(e) {
                 e.preventDefault();
                 const inp = document.getElementById('chat-text-input');
-                if(!inp) return;
+                if (!inp) return;
                 const val = inp.value.trim();
-                if(!val) return;
+                if (!val) return;
                 const lead = Store.leads.find(l => l.id === Store.activeChatId);
-                if(lead) {
+                if (lead) {
                     if (!Array.isArray(lead.messages)) lead.messages = [];
                     lead.messages.push({ sender: 'agent', text: val });
                     inp.value = '';
@@ -1486,13 +2267,13 @@
                             <div class="w-9 h-9 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-sm">
                                 <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
                             </div>
-                            <button onclick="window.location.href='/video-publisher.html'" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
-                                Publicar Video
+                            <button onclick="window.location.href='/ads-launcher.html'" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
+                                Lanzar Anuncios
                             </button>
                         </div>
                     `;
                     if (descEl) {
-                        descEl.innerText = "Meta conectado. Usa 'Publicar Video' para subir tu video con enlace a tu landing page.";
+                        descEl.innerText = "Meta conectado. Usa 'Lanzar Anuncios' para crear campañas conectadas a tu landing page.";
                     }
                 } else {
                     actionContainer.innerHTML = `

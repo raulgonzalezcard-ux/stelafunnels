@@ -141,6 +141,7 @@ router.get('/leads', requireAuth, async (req, res) => {
         );
         res.json({ success: true, leads: result.rows });
     } catch (err) {
+        console.error('Error consultando leads:', err);
         res.status(500).json({ success: false, error: 'Error al consultar leads.' });
     }
 });
@@ -148,7 +149,7 @@ router.get('/leads', requireAuth, async (req, res) => {
 router.post('/leads', async (req, res) => {
     try {
         const {
-            name, email, phone, value, source, stage, notes,
+            name, email, phone, value, source, stage, status, notes, tags: bodyTags,
             funnelId, tenantId: bodyTenantId, customData,
             utm_source, utm_campaign, utm_medium, utm_content, fbclid, fbc, fbp
         } = req.body;
@@ -176,35 +177,167 @@ router.post('/leads', async (req, res) => {
 
         const leadId = 'lead_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
         const leadValue = Number.isFinite(Number(value)) ? Number(value) : 0;
+        const allowedStatuses = ['Abierto', 'Ganado', 'Perdido'];
+        const finalStatus = allowedStatuses.includes(status) ? status : 'Abierto';
+        const currency = req.session?.user?.currency || 'EUR';
         const attribution = { utm_source, utm_campaign, utm_medium, utm_content, fbclid, fbc, fbp };
-        const tags = ['Landing Page'];
-        if (notes) tags.push(notes);
 
-        await pool.query(
+        let finalTags = Array.isArray(bodyTags)
+            ? bodyTags.map(t => String(t).trim()).filter(Boolean)
+            : [req.session?.user?.tenantId ? (source || 'Manual') : 'Landing Page'];
+
+        const finalCustomData = (customData && typeof customData === 'object') ? { ...customData } : {};
+        if (notes && String(notes).trim()) {
+            finalCustomData._notas_crm = String(notes).trim();
+        }
+
+        const inserted = await pool.query(
             `INSERT INTO leads (
-                id, tenant_id, funnel_id, name, email, phone, value,
+                id, tenant_id, funnel_id, name, email, phone, value, currency,
                 stage, source, status, tags, custom_data, attribution
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Abierto', $10::jsonb, $11::jsonb, $12::jsonb)`,
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14::jsonb)
+            RETURNING *`,
             [
                 leadId,
                 resolvedTenantId,
                 funnelId || null,
                 name.trim(),
-                email || null,
-                phone || null,
+                email ? email.trim() : null,
+                phone ? phone.trim() : null,
                 leadValue,
+                currency,
                 stage || 'lead_entrante',
                 source || (utm_source ? `Paid Social (${utm_source})` : 'Landing Page'),
-                JSON.stringify(tags),
-                JSON.stringify(customData || {}),
+                finalStatus,
+                JSON.stringify(finalTags),
+                JSON.stringify(finalCustomData),
                 JSON.stringify(attribution)
             ]
         );
 
-        res.status(201).json({ success: true, message: 'Lead capturado con éxito.', leadId });
+        res.status(201).json({
+            success: true,
+            message: 'Lead capturado con éxito.',
+            leadId,
+            lead: inserted.rows[0]
+        });
     } catch (err) {
         console.error('Error guardando lead:', err);
         res.status(500).json({ success: false, error: 'Error interno al registrar el lead.' });
+    }
+});
+
+router.put('/leads/:id', requireAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+        const { name, email, phone, value, source, stage, status, tags, notes, customData } = req.body;
+
+        const existingRes = await pool.query(
+            `SELECT * FROM leads WHERE id = $1 AND tenant_id = $2`,
+            [id, tenantId]
+        );
+        if (existingRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Oportunidad no encontrada.' });
+        }
+
+        const current = existingRes.rows[0];
+        const allowedStatuses = ['Abierto', 'Ganado', 'Perdido'];
+        const finalStatus = status && allowedStatuses.includes(status) ? status : (current.status || 'Abierto');
+        const finalValue = value !== undefined && Number.isFinite(Number(value)) ? Number(value) : Number(current.value || 0);
+        const finalTags = Array.isArray(tags)
+            ? tags.map(t => String(t).trim()).filter(Boolean)
+            : (Array.isArray(current.tags) ? current.tags : []);
+
+        const mergedCustomData = {
+            ...(current.custom_data && typeof current.custom_data === 'object' ? current.custom_data : {}),
+            ...(customData && typeof customData === 'object' ? customData : {})
+        };
+        if (notes !== undefined) {
+            mergedCustomData._notas_crm = String(notes || '').trim();
+        }
+
+        const updated = await pool.query(
+            `UPDATE leads
+             SET name = $1,
+                 email = $2,
+                 phone = $3,
+                 value = $4,
+                 source = $5,
+                 stage = $6,
+                 status = $7,
+                 tags = $8::jsonb,
+                 custom_data = $9::jsonb
+             WHERE id = $10 AND tenant_id = $11
+             RETURNING *`,
+            [
+                name !== undefined ? String(name).trim() : current.name,
+                email !== undefined ? (String(email).trim() || null) : current.email,
+                phone !== undefined ? (String(phone).trim() || null) : current.phone,
+                finalValue,
+                source !== undefined ? String(source).trim() : current.source,
+                stage !== undefined ? String(stage).trim() : current.stage,
+                finalStatus,
+                JSON.stringify(finalTags),
+                JSON.stringify(mergedCustomData),
+                id,
+                tenantId
+            ]
+        );
+
+        res.json({ success: true, lead: updated.rows[0] });
+    } catch (err) {
+        console.error('Error actualizando lead:', err);
+        res.status(500).json({ success: false, error: 'Error interno al actualizar la oportunidad.' });
+    }
+});
+
+router.patch('/leads/:id/stage', requireAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+        const { stage, status } = req.body;
+
+        const allowedStatuses = ['Abierto', 'Ganado', 'Perdido'];
+        const hasValidStatus = status && allowedStatuses.includes(status);
+
+        if (!stage && !hasValidStatus) {
+            return res.status(400).json({ success: false, error: 'Debes indicar una fase o estado válido.' });
+        }
+
+        const updated = await pool.query(
+            `UPDATE leads
+             SET stage = COALESCE($1, stage),
+                 status = COALESCE($2, status)
+             WHERE id = $3 AND tenant_id = $4
+             RETURNING *`,
+            [stage || null, hasValidStatus ? status : null, id, tenantId]
+        );
+
+        if (updated.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Oportunidad no encontrada.' });
+        }
+
+        res.json({ success: true, lead: updated.rows[0] });
+    } catch (err) {
+        console.error('Error cambiando fase del lead:', err);
+        res.status(500).json({ success: false, error: 'Error al mover la oportunidad.' });
+    }
+});
+
+router.delete('/leads/:id', requireAuth, async (req, res) => {
+    try {
+        const deleted = await pool.query(
+            `DELETE FROM leads WHERE id = $1 AND tenant_id = $2 RETURNING id`,
+            [req.params.id, req.session.user.tenantId]
+        );
+        if (deleted.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Oportunidad no encontrada.' });
+        }
+        res.json({ success: true, id: req.params.id });
+    } catch (err) {
+        console.error('Error eliminando lead:', err);
+        res.status(500).json({ success: false, error: 'Error al eliminar la oportunidad.' });
     }
 });
 
