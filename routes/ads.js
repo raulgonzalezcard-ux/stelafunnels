@@ -29,6 +29,10 @@ function getBaseUrl(req) {
     return (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 }
 
+function isValidIsoDate(str) {
+    return typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str.trim());
+}
+
 async function getTenantMetaToken(tenantId) {
     const res = await pool.query(
         `SELECT access_token FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta'`,
@@ -44,6 +48,50 @@ function extractMetaError(data, fallback) {
     const userTitle = e.error_user_title ? `${e.error_user_title}: ` : '';
     const userMsg = e.error_user_msg || e.message || fallback;
     return `${userTitle}${userMsg}`;
+}
+
+function extractMetaLeadResults(actions) {
+    if (!Array.isArray(actions)) return 0;
+    const priorityTypes = [
+        'lead',
+        'onsite_conversion.lead_grouped',
+        'offsite_conversion.fb_pixel_lead',
+        'submit_application_total'
+    ];
+    for (const type of priorityTypes) {
+        const found = actions.find((a) => a.action_type === type);
+        if (found && Number(found.value) > 0) {
+            return parseInt(found.value, 10) || 0;
+        }
+    }
+    return 0;
+}
+
+async function countCrmLeadsForCampaign(tenantId, siteId, since, until) {
+    if (!siteId) return 0;
+    try {
+        if (isValidIsoDate(since) && isValidIsoDate(until)) {
+            const res = await pool.query(
+                `SELECT COUNT(*)::int AS cnt
+                 FROM leads
+                 WHERE tenant_id = $1
+                   AND funnel_id = $2
+                   AND created_at >= $3::date
+                   AND created_at < ($4::date + INTERVAL '1 day')`,
+                [tenantId, siteId, since, until]
+            );
+            return res.rows[0]?.cnt || 0;
+        }
+        const res = await pool.query(
+            `SELECT COUNT(*)::int AS cnt
+             FROM leads
+             WHERE tenant_id = $1 AND funnel_id = $2`,
+            [tenantId, siteId]
+        );
+        return res.rows[0]?.cnt || 0;
+    } catch {
+        return 0;
+    }
 }
 
 async function metaPostForm(endpoint, accessToken, payload) {
@@ -68,19 +116,26 @@ async function metaPostForm(endpoint, accessToken, payload) {
 
 async function pollVideoThumbnail(videoId, accessToken) {
     for (let i = 0; i < 6; i++) {
-        await new Promise(r => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 2000));
         try {
             const resp = await fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/${videoId}/thumbnails?access_token=${encodeURIComponent(accessToken)}`
             );
             const data = await resp.json();
             if (Array.isArray(data.data) && data.data.length > 0) {
-                const preferred = data.data.find(t => t.is_preferred) || data.data[0];
+                const preferred = data.data.find((t) => t.is_preferred) || data.data[0];
                 if (preferred?.uri) return preferred.uri;
             }
         } catch (e) {}
     }
     return null;
+}
+
+function classifyCampaignBucket(camp) {
+    const eff = String(camp.metrics?.effective_status || camp.status || 'PAUSED').toUpperCase();
+    if (eff === 'ACTIVE') return 'active';
+    if (['IN_PROCESS', 'PENDING_REVIEW', 'PREAPPROVED', 'WITH_ISSUES'].includes(eff)) return 'queued';
+    return 'paused';
 }
 
 // ==========================================
@@ -91,7 +146,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
         const tenantId = req.session.user.tenantId;
         const accessToken = await getTenantMetaToken(tenantId);
 
-        const [sitesRes, tenantRes] = await Promise.all([
+        const [sitesRes, tenantRes, lastSyncRes] = await Promise.all([
             pool.query(
                 `SELECT id, name, slug, offer_purpose, status
                  FROM crm_sites
@@ -99,16 +154,19 @@ router.get('/setup', requireClientAuth, async (req, res) => {
                  ORDER BY updated_at DESC`,
                 [tenantId]
             ),
-            pool.query(`SELECT name, country, currency, industry FROM tenants WHERE id = $1`, [tenantId])
+            pool.query(`SELECT name, country, currency, industry FROM tenants WHERE id = $1`, [tenantId]),
+            pool.query(`SELECT MAX(updated_at) AS last_update FROM crm_ad_campaigns WHERE tenant_id = $1`, [tenantId])
         ]);
 
         const tenant = tenantRes.rows[0] || { name: 'Mi Empresa', country: 'ES', currency: 'EUR', industry: 'general' };
+        const lastUpdate = lastSyncRes.rows[0]?.last_update || null;
 
         if (!accessToken) {
             return res.json({
                 success: true,
                 connected: false,
                 tenant,
+                lastUpdate,
                 adAccounts: [],
                 pages: [],
                 sites: sitesRes.rows
@@ -141,6 +199,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
             connected: true,
             warning,
             tenant,
+            lastUpdate,
             adAccounts,
             pages,
             sites: sitesRes.rows
@@ -391,19 +450,30 @@ router.post(
 
             // Guardar registro local en PostgreSQL
             const id = makeId('cmp');
+            const initialMetrics = {
+                spend: 0,
+                impressions: 0,
+                clicks: 0,
+                ctr: 0,
+                results: 0,
+                cpa: 0,
+                effective_status: targetStatus,
+                synced_at: new Date().toISOString()
+            };
+
             const saved = await pool.query(
                 `INSERT INTO crm_ad_campaigns (
                     id, tenant_id, site_id, ad_account_id, page_id, page_name,
                     meta_campaign_id, meta_adset_id, meta_creative_id, meta_ad_id, meta_video_id,
                     name, objective, special_ad_category, daily_budget, currency, status,
                     landing_url, cta_type, primary_text, headline, description,
-                    location_label, advertiser_name
+                    location_label, advertiser_name, metrics
                  ) VALUES (
                     $1, $2, $3, $4, $5, $6,
                     $7, $8, $9, $10, $11,
                     $12, 'OUTCOME_LEADS', $13, $14, $15, $16,
                     $17, $18, $19, $20, $21,
-                    $22, $23
+                    $22, $23, $24::jsonb
                  ) RETURNING *`,
                 [
                     id,
@@ -428,7 +498,8 @@ router.post(
                     headline.trim(),
                     (description || '').trim(),
                     locationLabel || countryCode || 'ES',
-                    (advertiserName || '').trim()
+                    (advertiserName || '').trim(),
+                    JSON.stringify(initialMetrics)
                 ]
             );
 
@@ -450,12 +521,167 @@ router.post(
 );
 
 // ==========================================
-// 4. LISTAR CAMPAÑAS Y SINCRONIZAR MÉTRICAS DE META
+// 4. IMPORTAR / SINCRONIZAR CAMPAÑAS EXISTENTES DE UNA CUENTA PUBLICITARIA
+// ==========================================
+router.post('/sync-account', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const accessToken = await getTenantMetaToken(tenantId);
+        if (!accessToken) {
+            return res.status(400).json({ success: false, error: 'Conecta tu cuenta de Meta primero.' });
+        }
+
+        const rawAdAccount = String(req.body?.adAccountId || '').trim();
+        if (!rawAdAccount) {
+            return res.status(400).json({ success: false, error: 'Selecciona una cuenta publicitaria para sincronizar.' });
+        }
+
+        const cleanAdAccount = rawAdAccount.startsWith('act_') ? rawAdAccount : `act_${rawAdAccount}`;
+        const currency = String(req.body?.currency || req.session.user.currency || 'EUR').toUpperCase();
+
+        const fields = [
+            'id',
+            'name',
+            'status',
+            'effective_status',
+            'objective',
+            'created_time',
+            'daily_budget',
+            'adsets.limit(1){id,daily_budget,status}',
+            'ads.limit(1){id,preview_shareable_link,creative{id}}'
+        ].join(',');
+
+        const url =
+            `https://graph.facebook.com/${META_API_VERSION}/${cleanAdAccount}/campaigns` +
+            `?fields=${encodeURIComponent(fields)}&limit=50&access_token=${encodeURIComponent(accessToken)}`;
+
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (data.error) {
+            return res.status(400).json({ success: false, error: extractMetaError(data, 'No se pudieron consultar las campañas en Meta.') });
+        }
+
+        const metaList = Array.isArray(data.data) ? data.data : [];
+        let imported = 0;
+        let updated = 0;
+
+        for (const mc of metaList) {
+            if (!mc.id || mc.status === 'DELETED' || mc.effective_status === 'DELETED') continue;
+
+            const firstAdset = mc.adsets?.data?.[0] || null;
+            const firstAd = mc.ads?.data?.[0] || null;
+            const rawBudgetCents = Number(mc.daily_budget || firstAdset?.daily_budget || 0);
+            const dailyBudgetNum = rawBudgetCents > 0 ? Number((rawBudgetCents / 100).toFixed(2)) : 0;
+            const status = mc.status || 'PAUSED';
+            const effectiveStatus = mc.effective_status || status;
+            const previewUrl = firstAd?.preview_shareable_link || null;
+
+            const existingRes = await pool.query(
+                `SELECT id, metrics FROM crm_ad_campaigns WHERE tenant_id = $1 AND meta_campaign_id = $2 LIMIT 1`,
+                [tenantId, mc.id]
+            );
+
+            if (existingRes.rows.length > 0) {
+                const row = existingRes.rows[0];
+                const mergedMetrics = {
+                    ...(row.metrics && typeof row.metrics === 'object' ? row.metrics : {}),
+                    effective_status: effectiveStatus,
+                    ...(previewUrl ? { preview_url: previewUrl } : {})
+                };
+
+                await pool.query(
+                    `UPDATE crm_ad_campaigns
+                     SET name = $1,
+                         status = $2,
+                         daily_budget = CASE WHEN $3 > 0 THEN $3 ELSE daily_budget END,
+                         meta_adset_id = COALESCE(meta_adset_id, $4),
+                         meta_ad_id = COALESCE(meta_ad_id, $5),
+                         meta_creative_id = COALESCE(meta_creative_id, $6),
+                         metrics = $7::jsonb,
+                         updated_at = NOW()
+                     WHERE id = $8`,
+                    [
+                        mc.name || 'Campaña Meta',
+                        status,
+                        dailyBudgetNum,
+                        firstAdset?.id || null,
+                        firstAd?.id || null,
+                        firstAd?.creative?.id || null,
+                        JSON.stringify(mergedMetrics),
+                        row.id
+                    ]
+                );
+                updated++;
+            } else {
+                const id = makeId('cmp');
+                const metrics = {
+                    spend: 0,
+                    impressions: 0,
+                    clicks: 0,
+                    ctr: 0,
+                    results: 0,
+                    cpa: 0,
+                    effective_status: effectiveStatus,
+                    ...(previewUrl ? { preview_url: previewUrl } : {}),
+                    synced_at: new Date().toISOString()
+                };
+
+                await pool.query(
+                    `INSERT INTO crm_ad_campaigns (
+                        id, tenant_id, site_id, ad_account_id, page_id, page_name,
+                        meta_campaign_id, meta_adset_id, meta_creative_id, meta_ad_id,
+                        name, objective, special_ad_category, daily_budget, currency, status,
+                        landing_url, metrics, created_at, updated_at
+                     ) VALUES (
+                        $1, $2, NULL, $3, '', '',
+                        $4, $5, $6, $7,
+                        $8, $9, 'NONE', $10, $11, $12,
+                        '', $13::jsonb, COALESCE($14::timestamptz, NOW()), NOW()
+                     )`,
+                    [
+                        id,
+                        tenantId,
+                        cleanAdAccount,
+                        mc.id,
+                        firstAdset?.id || null,
+                        firstAd?.creative?.id || null,
+                        firstAd?.id || null,
+                        mc.name || 'Campaña Meta',
+                        mc.objective || 'OUTCOME_LEADS',
+                        dailyBudgetNum,
+                        currency,
+                        status,
+                        JSON.stringify(metrics),
+                        mc.created_time || null
+                    ]
+                );
+                imported++;
+            }
+        }
+
+        res.json({
+            success: true,
+            imported,
+            updated,
+            total: metaList.length,
+            message: `Sincronización completada: ${imported} campañas importadas y ${updated} actualizadas.`
+        });
+    } catch (err) {
+        console.error('Error sincronizando cuenta Meta Ads:', err);
+        res.status(500).json({ success: false, error: 'Error al importar campañas desde Meta Ads.' });
+    }
+});
+
+// ==========================================
+// 5. LISTAR CAMPAÑAS Y SINCRONIZAR MÉTRICAS (CON RANGO DE FECHAS)
 // ==========================================
 router.get('/campaigns', requireClientAuth, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
         const sync = req.query.sync === 'true';
+        const since = isValidIsoDate(req.query.since) ? req.query.since.trim() : null;
+        const until = isValidIsoDate(req.query.until) ? req.query.until.trim() : null;
+        const hasDateRange = Boolean(since && until);
 
         const result = await pool.query(
             `SELECT c.*, s.name AS site_name, s.leads_count AS crm_leads_count
@@ -466,59 +692,122 @@ router.get('/campaigns', requireClientAuth, async (req, res) => {
             [tenantId]
         );
 
-        let campaigns = result.rows;
+        const campaigns = result.rows;
 
         if (sync && campaigns.length > 0) {
             const accessToken = await getTenantMetaToken(tenantId);
             if (accessToken) {
+                const timeParam = hasDateRange
+                    ? `time_range=${encodeURIComponent(JSON.stringify({ since, until }))}`
+                    : `date_preset=maximum`;
+
                 for (const camp of campaigns) {
                     if (!camp.meta_campaign_id) continue;
                     try {
-                        const [statusResp, insightResp] = await Promise.all([
+                        const [statusResp, insightResp, crmLeads] = await Promise.all([
                             fetch(
                                 `https://graph.facebook.com/${META_API_VERSION}/${camp.meta_campaign_id}` +
-                                `?fields=effective_status,status&access_token=${encodeURIComponent(accessToken)}`
+                                `?fields=effective_status,status,daily_budget,adsets.limit(1){id,daily_budget}&access_token=${encodeURIComponent(accessToken)}`
                             ),
                             fetch(
                                 `https://graph.facebook.com/${META_API_VERSION}/${camp.meta_campaign_id}/insights` +
-                                `?fields=spend,impressions,clicks,ctr,actions&date_preset=maximum&access_token=${encodeURIComponent(accessToken)}`
-                            )
+                                `?fields=spend,impressions,clicks,ctr,actions&${timeParam}&access_token=${encodeURIComponent(accessToken)}`
+                            ),
+                            countCrmLeadsForCampaign(tenantId, camp.site_id, since, until)
                         ]);
 
                         const statusData = await statusResp.json();
                         const insightData = await insightResp.json();
                         const row = insightData?.data?.[0] || {};
+
                         const spend = parseFloat(row.spend || 0);
                         const impressions = parseInt(row.impressions || 0, 10);
                         const clicks = parseInt(row.clicks || 0, 10);
                         const ctr = parseFloat(row.ctr || 0);
-                        const results = Number(camp.crm_leads_count || 0);
+                        const metaResults = extractMetaLeadResults(row.actions);
+                        const results = Math.max(crmLeads, metaResults);
                         const cpa = results > 0 ? Number((spend / results).toFixed(2)) : 0;
 
                         const newStatus = statusData.status || camp.status;
+                        const effectiveStatus = statusData.effective_status || newStatus;
+                        const remoteBudgetCents = Number(statusData.daily_budget || statusData.adsets?.data?.[0]?.daily_budget || 0);
+                        const remoteBudget = remoteBudgetCents > 0 ? Number((remoteBudgetCents / 100).toFixed(2)) : Number(camp.daily_budget || 0);
+                        const resolvedAdsetId = camp.meta_adset_id || statusData.adsets?.data?.[0]?.id || null;
+
+                        const prevMetrics = camp.metrics && typeof camp.metrics === 'object' ? camp.metrics : {};
                         const metrics = {
+                            ...prevMetrics,
                             spend,
                             impressions,
                             clicks,
                             ctr,
                             results,
+                            meta_results: metaResults,
+                            crm_results: crmLeads,
                             cpa,
+                            effective_status: effectiveStatus,
+                            range_since: since,
+                            range_until: until,
                             synced_at: new Date().toISOString()
                         };
 
                         await pool.query(
-                            `UPDATE crm_ad_campaigns SET status = $1, metrics = $2::jsonb, updated_at = NOW() WHERE id = $3`,
-                            [newStatus, JSON.stringify(metrics), camp.id]
+                            `UPDATE crm_ad_campaigns
+                             SET status = $1,
+                                 daily_budget = $2,
+                                 meta_adset_id = COALESCE(meta_adset_id, $3),
+                                 metrics = $4::jsonb,
+                                 updated_at = NOW()
+                             WHERE id = $5`,
+                            [newStatus, remoteBudget, resolvedAdsetId, JSON.stringify(metrics), camp.id]
                         );
 
                         camp.status = newStatus;
+                        camp.daily_budget = remoteBudget;
+                        camp.meta_adset_id = resolvedAdsetId;
                         camp.metrics = metrics;
                     } catch (e) {}
                 }
             }
         }
 
-        res.json({ success: true, campaigns });
+        const counts = { active: 0, paused: 0, queued: 0, all: campaigns.length };
+        let totalSpend = 0;
+        let totalResults = 0;
+        let totalImpressions = 0;
+        let lastSyncedAt = null;
+
+        for (const c of campaigns) {
+            const bucket = classifyCampaignBucket(c);
+            counts[bucket] = (counts[bucket] || 0) + 1;
+
+            const m = c.metrics && typeof c.metrics === 'object' ? c.metrics : {};
+            totalSpend += Number(m.spend || 0);
+            totalResults += Number(m.results || 0);
+            totalImpressions += Number(m.impressions || 0);
+
+            const ts = m.synced_at || c.updated_at;
+            if (ts && (!lastSyncedAt || new Date(ts) > new Date(lastSyncedAt))) {
+                lastSyncedAt = ts;
+            }
+        }
+
+        const avgCpa = totalResults > 0 ? Number((totalSpend / totalResults).toFixed(2)) : 0;
+
+        res.json({
+            success: true,
+            campaigns,
+            counts,
+            overview: {
+                spend: Number(totalSpend.toFixed(2)),
+                results: totalResults,
+                impressions: totalImpressions,
+                cpa: avgCpa,
+                since,
+                until,
+                lastSyncedAt
+            }
+        });
     } catch (err) {
         console.error('Error listando campañas:', err);
         res.status(500).json({ success: false, error: 'Error al consultar campañas.' });
@@ -526,7 +815,7 @@ router.get('/campaigns', requireClientAuth, async (req, res) => {
 });
 
 // ==========================================
-// 5. PAUSAR O ACTIVAR CAMPAÑA AL INSTANTE EN META
+// 6. PAUSAR O ACTIVAR CAMPAÑA AL INSTANTE EN META
 // ==========================================
 router.patch('/campaigns/:id/status', requireClientAuth, async (req, res) => {
     try {
@@ -558,15 +847,272 @@ router.patch('/campaigns/:id/status', requireClientAuth, async (req, res) => {
             await metaPostForm(camp.meta_ad_id, accessToken, { status: targetStatus }).catch(() => {});
         }
 
+        const mergedMetrics = {
+            ...(camp.metrics && typeof camp.metrics === 'object' ? camp.metrics : {}),
+            effective_status: targetStatus
+        };
+
         await pool.query(
-            `UPDATE crm_ad_campaigns SET status = $1, updated_at = NOW() WHERE id = $2`,
-            [targetStatus, id]
+            `UPDATE crm_ad_campaigns SET status = $1, metrics = $2::jsonb, updated_at = NOW() WHERE id = $3`,
+            [targetStatus, JSON.stringify(mergedMetrics), id]
         );
 
         res.json({ success: true, id, status: targetStatus });
     } catch (err) {
         console.error('Error cambiando estado de campaña:', err);
         res.status(400).json({ success: false, error: err.message || 'No se pudo cambiar el estado en Meta.' });
+    }
+});
+
+// ==========================================
+// 7. EDITAR PRESUPUESTO DIARIO INLINE EN META
+// ==========================================
+router.patch('/campaigns/:id/budget', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+        const dailyBudget = parseFloat(req.body.dailyBudget);
+
+        if (!Number.isFinite(dailyBudget) || dailyBudget < 1) {
+            return res.status(400).json({ success: false, error: 'El presupuesto diario debe ser al menos 1.' });
+        }
+
+        const campRes = await pool.query(
+            `SELECT * FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`,
+            [id, tenantId]
+        );
+        if (campRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Campaña no encontrada.' });
+        }
+
+        const camp = campRes.rows[0];
+        const accessToken = await getTenantMetaToken(tenantId);
+        if (!accessToken) {
+            return res.status(400).json({ success: false, error: 'Falta conexión activa con Meta.' });
+        }
+
+        const budgetCents = Math.round(dailyBudget * 100);
+        let updatedInMeta = false;
+        let lastErr = null;
+
+        // Intentar primero en el conjunto de anuncios (ABO) y si falla, a nivel de campaña (CBO)
+        if (camp.meta_adset_id) {
+            try {
+                await metaPostForm(camp.meta_adset_id, accessToken, { daily_budget: budgetCents });
+                updatedInMeta = true;
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+
+        if (!updatedInMeta && camp.meta_campaign_id) {
+            try {
+                await metaPostForm(camp.meta_campaign_id, accessToken, { daily_budget: budgetCents });
+                updatedInMeta = true;
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+
+        if (!updatedInMeta) {
+            throw lastErr || new Error('Meta no permitió modificar el presupuesto de esta campaña.');
+        }
+
+        const finalBudget = Number(dailyBudget.toFixed(2));
+        await pool.query(
+            `UPDATE crm_ad_campaigns SET daily_budget = $1, updated_at = NOW() WHERE id = $2`,
+            [finalBudget, id]
+        );
+
+        res.json({
+            success: true,
+            id,
+            dailyBudget: finalBudget,
+            message: 'Presupuesto diario actualizado en Meta Ads.'
+        });
+    } catch (err) {
+        console.error('Error actualizando presupuesto diario:', err);
+        res.status(400).json({ success: false, error: err.message || 'No se pudo actualizar el presupuesto en Meta.' });
+    }
+});
+
+// ==========================================
+// 8. OBTENER ENLACE DE VISTA PREVIA DEL ANUNCIO (GET PREVIEW LINK)
+// ==========================================
+router.get('/campaigns/:id/preview', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+
+        const campRes = await pool.query(
+            `SELECT * FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`,
+            [id, tenantId]
+        );
+        if (campRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Campaña no encontrada.' });
+        }
+
+        const camp = campRes.rows[0];
+        const accessToken = await getTenantMetaToken(tenantId);
+        if (!accessToken) {
+            return res.status(400).json({ success: false, error: 'Falta conexión activa con Meta.' });
+        }
+
+        let adId = camp.meta_ad_id;
+        let previewUrl = camp.metrics?.preview_url || null;
+
+        if (!adId && camp.meta_campaign_id) {
+            const adsResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/${camp.meta_campaign_id}/ads` +
+                `?fields=id,preview_shareable_link&limit=1&access_token=${encodeURIComponent(accessToken)}`
+            );
+            const adsData = await adsResp.json();
+            const firstAd = adsData?.data?.[0];
+            if (firstAd?.id) adId = firstAd.id;
+            if (firstAd?.preview_shareable_link) previewUrl = firstAd.preview_shareable_link;
+        }
+
+        if (adId && !previewUrl) {
+            const adResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/${adId}` +
+                `?fields=preview_shareable_link&access_token=${encodeURIComponent(accessToken)}`
+            );
+            const adData = await adResp.json();
+            if (adData?.preview_shareable_link) {
+                previewUrl = adData.preview_shareable_link;
+            }
+        }
+
+        if (!previewUrl && camp.meta_campaign_id) {
+            const numericAct = String(camp.ad_account_id || '').replace(/^act_/, '');
+            previewUrl = `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(numericAct)}&selected_campaign_ids=${encodeURIComponent(camp.meta_campaign_id)}`;
+        }
+
+        if (!previewUrl) {
+            return res.status(404).json({ success: false, error: 'Meta no devolvió un enlace de vista previa para esta campaña.' });
+        }
+
+        const mergedMetrics = {
+            ...(camp.metrics && typeof camp.metrics === 'object' ? camp.metrics : {}),
+            preview_url: previewUrl
+        };
+
+        await pool.query(
+            `UPDATE crm_ad_campaigns
+             SET meta_ad_id = COALESCE(meta_ad_id, $1),
+                 metrics = $2::jsonb,
+                 updated_at = NOW()
+             WHERE id = $3`,
+            [adId || null, JSON.stringify(mergedMetrics), id]
+        );
+
+        res.json({ success: true, previewUrl });
+    } catch (err) {
+        console.error('Error obteniendo Preview Link:', err);
+        res.status(400).json({ success: false, error: err.message || 'No se pudo obtener la vista previa en Meta.' });
+    }
+});
+
+// ==========================================
+// 9. REINICIAR FASE DE APRENDIZAJE (KICK TO LEARNING MODE)
+// ==========================================
+router.post('/campaigns/:id/kick-learning', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+
+        const campRes = await pool.query(
+            `SELECT * FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`,
+            [id, tenantId]
+        );
+        if (campRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Campaña no encontrada.' });
+        }
+
+        const camp = campRes.rows[0];
+        const accessToken = await getTenantMetaToken(tenantId);
+        if (!accessToken) {
+            return res.status(400).json({ success: false, error: 'Falta conexión activa con Meta.' });
+        }
+
+        let targetId = camp.meta_adset_id;
+        if (!targetId && camp.meta_campaign_id) {
+            const adsetsResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/${camp.meta_campaign_id}/adsets` +
+                `?fields=id&limit=1&access_token=${encodeURIComponent(accessToken)}`
+            );
+            const adsetsData = await adsetsResp.json();
+            targetId = adsetsData?.data?.[0]?.id || camp.meta_campaign_id;
+        }
+
+        if (!targetId) {
+            return res.status(400).json({ success: false, error: 'No se encontró identificador de Meta para reiniciar entrega.' });
+        }
+
+        // Ciclo seguro PAUSED -> ACTIVE para refrescar la entrega sin alterar tu presupuesto
+        await metaPostForm(targetId, accessToken, { status: 'PAUSED' });
+        await new Promise((r) => setTimeout(r, 700));
+        await metaPostForm(targetId, accessToken, { status: 'ACTIVE' });
+        if (camp.meta_campaign_id && targetId !== camp.meta_campaign_id) {
+            await metaPostForm(camp.meta_campaign_id, accessToken, { status: 'ACTIVE' }).catch(() => {});
+        }
+
+        const mergedMetrics = {
+            ...(camp.metrics && typeof camp.metrics === 'object' ? camp.metrics : {}),
+            effective_status: 'ACTIVE',
+            learning_kicked_at: new Date().toISOString()
+        };
+
+        await pool.query(
+            `UPDATE crm_ad_campaigns
+             SET status = 'ACTIVE',
+                 meta_adset_id = COALESCE(meta_adset_id, $1),
+                 metrics = $2::jsonb,
+                 updated_at = NOW()
+             WHERE id = $3`,
+            [targetId !== camp.meta_campaign_id ? targetId : null, JSON.stringify(mergedMetrics), id]
+        );
+
+        res.json({
+            success: true,
+            message: 'Entrega reiniciada en Meta Ads (fase de aprendizaje refrescada).'
+        });
+    } catch (err) {
+        console.error('Error en kick-learning:', err);
+        res.status(400).json({ success: false, error: err.message || 'No se pudo reiniciar la entrega en Meta.' });
+    }
+});
+
+// ==========================================
+// 10. ELIMINAR / ARCHIVAR CAMPAÑA
+// ==========================================
+router.delete('/campaigns/:id', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const { id } = req.params;
+        const archiveInMeta = req.query.archiveInMeta === 'true';
+
+        const campRes = await pool.query(
+            `SELECT * FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`,
+            [id, tenantId]
+        );
+        if (campRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Campaña no encontrada.' });
+        }
+
+        const camp = campRes.rows[0];
+        if (archiveInMeta && camp.meta_campaign_id) {
+            const accessToken = await getTenantMetaToken(tenantId);
+            if (accessToken) {
+                await metaPostForm(camp.meta_campaign_id, accessToken, { status: 'ARCHIVED' }).catch(() => {});
+            }
+        }
+
+        await pool.query(`DELETE FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`, [id, tenantId]);
+        res.json({ success: true, id });
+    } catch (err) {
+        console.error('Error eliminando campaña:', err);
+        res.status(500).json({ success: false, error: 'Error al eliminar la campaña.' });
     }
 });
 
