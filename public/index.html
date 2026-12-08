@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels CRM | Enterprise Sales OS</title>
     
-    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-    <script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)"></script>
-    <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
-    <script src="[https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js](https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js)"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <script src="/js/stela-theme.js"></script>
     
     <style>
-        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap)');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
         
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
@@ -62,7 +62,7 @@
 <body class="h-screen flex overflow-hidden text-slate-800 selection:bg-slate-900 selection:text-white">
 
     <!-- VISTA PÚBLICA EXTERNA PARA LANDING PAGE -->
-    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('[https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80)'); background-size: cover; background-position: center;">
+    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'); background-size: cover; background-position: center;">
         <div class="w-full max-w-xl flex justify-between items-center py-4">
             <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">Stelafunnels</div>
             <button onclick="App.exitPublicFunnel()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2 rounded-xl backdrop-blur-md transition-all border border-white/20">Volver al CRM</button>
@@ -324,7 +324,7 @@
                             </div>
                         </div>
 
-                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
+                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <defs>
                                 <linearGradient id="funnelTop" x1="40" y1="52" x2="240" y2="112" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#60a5fa"/>
@@ -1296,8 +1296,6 @@
 
             parseRouteFromUrl() {
                 const parts = window.location.pathname.split('/').filter(Boolean);
-                // Formato actual: /<Sector>/<tenantId>/<modId>/<recordId>
-                // Formato anterior compatible: /crm/<tenantId>/<modId>/<recordId>
                 if (parts.length >= 3) {
                     const first = decodeURIComponent(parts[0]);
                     const isSectorRoute = Boolean(StelaTheme.resolveSectorFromPathname('/' + first));
@@ -1535,7 +1533,6 @@
                 Store.init();
                 this.populateStageSelectors();
 
-                // Aplica el tema según el sector de la URL (o Estándar si está en "/")
                 const initialSector =
                     StelaTheme.resolveSectorFromPathname(window.location.pathname) ||
                     StelaTheme.resolveFromQuery(window.location.search) ||
@@ -1884,7 +1881,7 @@
                                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
                                     <span class="truncate max-w-[140px]">${escHtml(l.phone || l.email || 'Sin datos')}</span>
                                     <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                                        ${waNum ? `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" title="WhatsApp" class="p-1 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><i data-lucide="message-circle" class="w-3 h-3"></i></a>` : ''}
+                                        ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="WhatsApp" class="p-1 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><i data-lucide="message-circle" class="w-3 h-3"></i></a>` : ''}
                                         <button type="button" onclick="App.openEditModal('${l.id}')" title="Editar" class="p-1 rounded bg-slate-100 text-slate-600 hover:bg-slate-200"><i data-lucide="pencil" class="w-3 h-3"></i></button>
                                     </div>
                                 </div>
@@ -2008,7 +2005,7 @@
                             <td class="p-4">
                                 <div class="flex items-center gap-1.5 font-medium text-slate-700">
                                     <span>${escHtml(l.phone || '-')}</span>
-                                    ${waNum ? `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" title="Abrir WhatsApp" class="text-emerald-600 hover:text-emerald-700"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
+                                    ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="Abrir WhatsApp" class="text-emerald-600 hover:text-emerald-700"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
                                 </div>
                                 <div class="text-[11px] text-slate-400">${l.email ? `<a href="mailto:${escHtml(l.email)}" class="hover:underline">${escHtml(l.email)}</a>` : '-'}</div>
                             </td>
@@ -2106,7 +2103,7 @@
                     actionsHtml += `<a href="tel:${escHtml(lead.phone)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"><i data-lucide="phone" class="w-3.5 h-3.5 stela-text-soft"></i> ${escHtml(lead.phone)}</a>`;
                 }
                 if (waNum) {
-                    actionsHtml += `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>`;
+                    actionsHtml += `<a href="https://wa.me/${waNum}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>`;
                 }
                 if (lead.email) {
                     actionsHtml += `<a href="mailto:${escHtml(lead.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border stela-badge-soft text-xs font-bold"><i data-lucide="mail" class="w-3.5 h-3.5"></i> ${escHtml(lead.email)}</a>`;
