@@ -264,10 +264,10 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
-                            <button onclick="window.location.href='/auth/google'" type="button" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs py-3 px-3 rounded-xl border border-slate-200 shadow-sm transition-all">
+                            <button onclick="App.startOAuth('google')" type="button" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs py-3 px-3 rounded-xl border border-slate-200 shadow-sm transition-all">
                                 <i data-lucide="chrome" class="w-4 h-4 text-red-500"></i> Google
                             </button>
-                            <button onclick="window.location.href='/auth/facebook'" type="button" class="flex items-center justify-center gap-2 bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs py-3 px-3 rounded-xl border border-blue-200 shadow-sm transition-all">
+                            <button onclick="App.startOAuth('facebook')" type="button" class="flex items-center justify-center gap-2 bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs py-3 px-3 rounded-xl border border-blue-200 shadow-sm transition-all">
                                 <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Facebook
                             </button>
                         </div>
@@ -1309,7 +1309,35 @@
                 return { viewId: 'launchpad', recordId: null };
             },
 
+            getTenantIdFromUrl() {
+                const parts = window.location.pathname.split('/').filter(Boolean);
+                if (parts.length >= 2) {
+                    const candidate = decodeURIComponent(parts[1]);
+                    if (/^ten_[a-zA-Z0-9_-]+$/.test(candidate)) return candidate;
+                }
+                return null;
+            },
+
+            startOAuth(provider) {
+                const expectedTenantId = this.getTenantIdFromUrl();
+                const params = new URLSearchParams();
+                if (expectedTenantId) {
+                    params.set('expectedTenantId', expectedTenantId);
+                    params.set('returnPath', window.location.pathname);
+                }
+                const query = params.toString();
+                window.location.href = `/auth/${provider}${query ? `?${query}` : ''}`;
+            },
+
             async restoreRouteFromUrl(replace = true) {
+                const urlTenantId = this.getTenantIdFromUrl();
+                if (urlTenantId && window.currentUser?.tenantId && urlTenantId !== window.currentUser.tenantId) {
+                    await this.navigate('launchpad', { skipHistory: true });
+                    this.updateUrl('launchpad', null, true);
+                    this.showToast('Redirigido a tu espacio de trabajo asignado');
+                    return;
+                }
+
                 const { viewId, recordId } = this.parseRouteFromUrl();
                 await this.navigate(viewId, { skipHistory: true });
                 this.updateUrl(viewId, recordId, replace);
@@ -1410,7 +1438,7 @@
                     const res = await fetch('/api/auth/login', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, password })
+                        body: JSON.stringify({ email, password, expectedTenantId: this.getTenantIdFromUrl() })
                     });
                     const data = await res.json();
                     if (data.success && data.user) {
@@ -1487,7 +1515,7 @@
                     const res = await fetch('/api/auth/verify-activation', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, code })
+                        body: JSON.stringify({ email, code, expectedTenantId: this.getTenantIdFromUrl() })
                     });
                     const data = await res.json();
                     if (data.success && data.user) {
@@ -1576,6 +1604,7 @@
                     }
                 } else if (banner && oauthError) {
                     const errorMessages = {
+                        wrong_tenant: 'Acceso denegado. Tu cuenta no corresponde al ID de CRM de este enlace. Ingresa desde la URL asignada a tu empresa.',
                         account_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
                         google_auth_failed: 'No se pudo completar el acceso con Google.',
                         google_token_failed: 'Error validando token de Google.',

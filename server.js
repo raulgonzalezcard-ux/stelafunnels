@@ -75,6 +75,48 @@ function getBaseUrl(req) {
     return (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 }
 
+function sanitizeReturnPath(rawPath) {
+    if (typeof rawPath !== 'string') return '/';
+    const trimmed = rawPath.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/';
+    return trimmed.split('?')[0].split('#')[0] || '/';
+}
+
+function extractTenantFromUrlPath(rawPath) {
+    const parts = String(rawPath || '').split('/').filter(Boolean);
+    if (parts.length >= 2) {
+        const candidate = decodeURIComponent(parts[1]);
+        if (/^ten_[a-zA-Z0-9_-]+$/.test(candidate)) return candidate;
+    }
+    return null;
+}
+
+function normalizeTenantId(raw) {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    return /^ten_[a-zA-Z0-9_-]+$/.test(trimmed) ? trimmed : null;
+}
+
+function getExpectedTenantContext(req) {
+    let expectedTenantId = normalizeTenantId(req.query.expectedTenantId);
+    let returnPath = req.query.returnPath ? sanitizeReturnPath(req.query.returnPath) : null;
+
+    const referer = req.get('referer') || '';
+    if (referer) {
+        try {
+            const refUrl = new URL(referer);
+            const refPath = sanitizeReturnPath(refUrl.pathname);
+            if (!returnPath && refPath !== '/') returnPath = refPath;
+            if (!expectedTenantId) expectedTenantId = extractTenantFromUrlPath(refPath);
+        } catch {}
+    }
+
+    return {
+        expectedTenantId,
+        returnPath: returnPath || '/'
+    };
+}
+
 const requireAuth = (req, res, next) => {
     if (req.session && req.session.user && req.session.user.tenantId) {
         if (req.session.user.status === 'suspended') {
@@ -160,10 +202,12 @@ app.post('/api/auth/register', async (req, res) => {
 
 app.post('/api/auth/login', async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password, expectedTenantId } = req.body;
         if (!email || !password) {
             return res.status(400).json({ success: false, error: 'Ingresa correo y contraseña.' });
         }
+
+        const targetTenantId = normalizeTenantId(expectedTenantId);
 
         const result = await pool.query(
             `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
@@ -181,6 +225,15 @@ app.post('/api/auth/login', async (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
+        }
+
+        // Validación estricta: la cuenta debe pertenecer al ID de CRM de la URL
+        if (targetTenantId && user.role !== 'superadmin' && user.tenant_id !== targetTenantId) {
+            return res.status(403).json({
+                success: false,
+                wrongTenant: true,
+                error: 'Acceso denegado. Esta cuenta no corresponde al ID de CRM de este enlace. Ingresa desde la URL asignada a tu empresa.'
+            });
         }
 
         if (user.status === 'suspended' || user.subscription_status === 'suspended') {
@@ -237,6 +290,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
     try {
         const email = (req.body.email || '').trim().toLowerCase();
         const code = String(req.body.code || '').trim();
+        const targetTenantId = normalizeTenantId(req.body.expectedTenantId);
 
         if (!email || !code) {
             return res.status(400).json({ success: false, error: 'Ingresa tu correo y el código de verificación.' });
@@ -255,6 +309,14 @@ app.post('/api/auth/verify-activation', async (req, res) => {
         }
 
         const user = result.rows[0];
+
+        if (targetTenantId && user.role !== 'superadmin' && user.tenant_id !== targetTenantId) {
+            return res.status(403).json({
+                success: false,
+                wrongTenant: true,
+                error: 'Acceso denegado. Este correo no corresponde al ID de CRM de este enlace.'
+            });
+        }
 
         if (user.status === 'suspended' || user.subscription_status === 'suspended') {
             return res.status(403).json({ success: false, error: 'Esta cuenta está suspendida. Contacta con soporte.' });
@@ -435,12 +497,14 @@ app.get('/auth/facebook', (req, res) => {
     );
 
     const referer = req.get('referer') || '';
-    const returnTo = referer.includes('/ads-launcher.html') ? '/ads-launcher.html' : '/';
+    const { expectedTenantId, returnPath } = getExpectedTenantContext(req);
+    const returnTo = referer.includes('/ads-launcher.html') ? '/ads-launcher.html' : returnPath;
 
     const state = signOAuthState({
         mode: isLoggedClient ? 'connect' : 'login',
         tenantId: isLoggedClient ? req.session.user.tenantId : null,
         userId: isLoggedClient ? req.session.user.id : null,
+        expectedTenantId: isLoggedClient ? null : expectedTenantId,
         returnTo,
         ts: Date.now()
     });
@@ -476,9 +540,12 @@ app.get('/auth/facebook', (req, res) => {
 
 app.get('/auth/facebook/callback', async (req, res) => {
     const { code, error, state } = req.query;
-    if (error || !code) return res.redirect('/?error=meta_auth_failed');
-
     const verifiedState = verifyOAuthState(state) || {};
+    const expectedTenantId = normalizeTenantId(verifiedState.expectedTenantId);
+    const returnPath = sanitizeReturnPath(verifiedState.returnTo || '/');
+
+    if (error || !code) return res.redirect(`${returnPath}?error=meta_auth_failed`);
+
     const client = await pool.connect();
 
     try {
@@ -495,7 +562,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const data = await response.json();
         if (data.error || !data.access_token) {
             console.error('Error token Meta:', data.error);
-            return res.redirect('/?error=meta_token_failed');
+            return res.redirect(`${returnPath}?error=meta_token_failed`);
         }
 
         const llUrl =
@@ -516,7 +583,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
                     updated_at = NOW()`,
                 [verifiedState.tenantId, encryptToken(finalToken)]
             );
-            const dest = verifiedState.returnTo === '/ads-launcher.html' ? '/ads-launcher.html' : '/';
+            const dest = verifiedState.returnTo === '/ads-launcher.html' ? '/ads-launcher.html' : returnPath;
             return res.redirect(`${dest}?success=meta_connected`);
         }
 
@@ -526,7 +593,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const fbProfile = await profileResp.json();
         if (fbProfile.error || !fbProfile.id) {
             console.error('Error perfil Meta:', fbProfile.error);
-            return res.redirect('/?error=meta_profile_failed');
+            return res.redirect(`${returnPath}?error=meta_profile_failed`);
         }
 
         const normalizedEmail = (
@@ -546,15 +613,18 @@ app.get('/auth/facebook/callback', async (req, res) => {
         if (existing.rows.length > 0) {
             const u = existing.rows[0];
             if (u.role === 'superadmin') {
-                return res.redirect('/?error=invalid_client_role');
+                return res.redirect(`${returnPath}?error=invalid_client_role`);
+            }
+            if (expectedTenantId && u.tenant_id !== expectedTenantId) {
+                return res.redirect(`${returnPath}?error=wrong_tenant`);
             }
             if (u.status === 'suspended' || u.subscription_status === 'suspended') {
-                return res.redirect('/?error=account_suspended');
+                return res.redirect(`${returnPath}?error=account_suspended`);
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
                 return res.redirect(
-                    `/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                    `${returnPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
                 );
             }
 
@@ -579,6 +649,10 @@ app.get('/auth/facebook/callback', async (req, res) => {
                 status: u.status
             };
         } else {
+            if (expectedTenantId) {
+                return res.redirect(`${returnPath}?error=wrong_tenant`);
+            }
+
             await client.query('BEGIN');
             const tenantId = 'ten_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
             const userId = 'usr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
@@ -614,11 +688,11 @@ app.get('/auth/facebook/callback', async (req, res) => {
         }
 
         req.session.user = sessionUser;
-        req.session.save(() => res.redirect('/?success=facebook_connected'));
+        req.session.save(() => res.redirect(`${expectedTenantId ? returnPath : '/'}?success=facebook_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Facebook:', err);
-        res.redirect('/?error=meta_server_error');
+        res.redirect(`${returnPath}?error=meta_server_error`);
     } finally {
         client.release();
     }
@@ -630,17 +704,27 @@ app.get('/auth/google', (req, res) => {
 
     const redirectUri = `${getBaseUrl(req)}/auth/google/callback`;
     const scope = encodeURIComponent('https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email');
+    const { expectedTenantId, returnPath } = getExpectedTenantContext(req);
+    const state = signOAuthState({
+        expectedTenantId,
+        returnPath,
+        ts: Date.now()
+    });
 
     res.redirect(
         `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}` +
         `&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code` +
-        `&scope=${scope}&access_type=offline&prompt=consent`
+        `&scope=${scope}&state=${encodeURIComponent(state)}&access_type=offline&prompt=consent`
     );
 });
 
 app.get('/auth/google/callback', async (req, res) => {
-    const { code, error } = req.query;
-    if (error || !code) return res.redirect('/?error=google_auth_failed');
+    const { code, error, state } = req.query;
+    const verifiedState = verifyOAuthState(state) || {};
+    const expectedTenantId = normalizeTenantId(verifiedState.expectedTenantId);
+    const returnPath = sanitizeReturnPath(verifiedState.returnPath || '/');
+
+    if (error || !code) return res.redirect(`${returnPath}?error=google_auth_failed`);
 
     const client = await pool.connect();
     try {
@@ -659,13 +743,13 @@ app.get('/auth/google/callback', async (req, res) => {
             body: params.toString()
         });
         const tokenData = await tokenResp.json();
-        if (tokenData.error) return res.redirect('/?error=google_token_failed');
+        if (tokenData.error) return res.redirect(`${returnPath}?error=google_token_failed`);
 
         const userResp = await fetch('https://www.googleapis.com/oauth2/v1/userinfo?alt=json', {
             headers: { Authorization: `Bearer ${tokenData.access_token}` }
         });
         const userData = await userResp.json();
-        if (!userData.email) return res.redirect('/?error=google_no_email');
+        if (!userData.email) return res.redirect(`${returnPath}?error=google_no_email`);
 
         const normalizedEmail = userData.email.toLowerCase();
         const existing = await client.query(
@@ -679,15 +763,18 @@ app.get('/auth/google/callback', async (req, res) => {
         if (existing.rows.length > 0) {
             const u = existing.rows[0];
             if (u.role === 'superadmin') {
-                return res.redirect('/?error=invalid_client_role');
+                return res.redirect(`${returnPath}?error=invalid_client_role`);
+            }
+            if (expectedTenantId && u.tenant_id !== expectedTenantId) {
+                return res.redirect(`${returnPath}?error=wrong_tenant`);
             }
             if (u.status === 'suspended' || u.subscription_status === 'suspended') {
-                return res.redirect('/?error=account_suspended');
+                return res.redirect(`${returnPath}?error=account_suspended`);
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
                 return res.redirect(
-                    `/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                    `${returnPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
                 );
             }
             sessionUser = {
@@ -702,6 +789,10 @@ app.get('/auth/google/callback', async (req, res) => {
                 status: u.status
             };
         } else {
+            if (expectedTenantId) {
+                return res.redirect(`${returnPath}?error=wrong_tenant`);
+            }
+
             await client.query('BEGIN');
             const tenantId = 'ten_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
             const userId = 'usr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
@@ -729,11 +820,11 @@ app.get('/auth/google/callback', async (req, res) => {
         }
 
         req.session.user = sessionUser;
-        req.session.save(() => res.redirect('/?success=google_connected'));
+        req.session.save(() => res.redirect(`${expectedTenantId ? returnPath : '/'}?success=google_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Google:', err);
-        res.redirect('/?error=google_server_error');
+        res.redirect(`${returnPath}?error=google_server_error`);
     } finally {
         client.release();
     }
