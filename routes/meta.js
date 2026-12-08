@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const router = express.Router();
 const { pool, encryptToken, decryptToken } = require('../db');
+const { syncLeadToSalesforceIfAuto } = require('../services/salesforce');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
@@ -215,11 +216,19 @@ router.post('/leads', async (req, res) => {
             ]
         );
 
+        let finalLead = inserted.rows[0];
+        if (finalLead && finalLead.stage === 'lead_entrante') {
+            const sfResult = await syncLeadToSalesforceIfAuto(resolvedTenantId, finalLead, { timeoutMs: 4500 });
+            if (sfResult && sfResult.lead) {
+                finalLead = sfResult.lead;
+            }
+        }
+
         res.status(201).json({
             success: true,
             message: 'Lead capturado con éxito.',
             leadId,
-            lead: inserted.rows[0]
+            lead: finalLead
         });
     } catch (err) {
         console.error('Error guardando lead:', err);

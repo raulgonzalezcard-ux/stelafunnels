@@ -837,6 +837,7 @@ const superadminRoutes = require('./routes/superadmin');
 const objectsRoutes = require('./routes/objects');
 const sitesRoutes = require('./routes/sites');
 const adsRoutes = require('./routes/ads');
+const salesforceRoutes = require('./routes/salesforce');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -846,6 +847,7 @@ app.use('/api/superadmin', superadminRoutes);
 app.use('/api/objects', objectsRoutes);
 app.use('/api/sites', sitesRoutes);
 app.use('/api/ads', adsRoutes);
+app.use('/api/salesforce', salesforceRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
 

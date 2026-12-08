@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const router = express.Router();
 const { pool } = require('../db');
+const { syncLeadToSalesforceIfAuto } = require('../services/salesforce');
 
 const upload = multer({
     storage: multer.memoryStorage(),
@@ -220,11 +221,12 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
         const tags = [site.name];
         if (site.offer_purpose) tags.push(site.offer_purpose);
 
-        await pool.query(
+        const insertedLeadRes = await pool.query(
             `INSERT INTO leads (
                 id, tenant_id, funnel_id, name, email, phone, value, currency,
                 stage, source, status, tags, custom_data, attribution
-             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'lead_entrante', $9, 'Abierto', $10::jsonb, $11::jsonb, $12::jsonb)`,
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'lead_entrante', $9, 'Abierto', $10::jsonb, $11::jsonb, $12::jsonb)
+             RETURNING *`,
             [
                 leadId,
                 site.tenant_id,
@@ -242,6 +244,14 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
         );
 
         await pool.query(`UPDATE crm_sites SET leads_count = leads_count + 1 WHERE id = $1`, [site.id]);
+
+        // Envío automático en segundo plano a Salesforce Web-to-Lead si el cliente lo tiene activo
+        const createdLead = insertedLeadRes.rows[0];
+        if (createdLead) {
+            syncLeadToSalesforceIfAuto(site.tenant_id, createdLead).catch((sfErr) => {
+                console.error('Error enviando lead de landing a Salesforce:', sfErr);
+            });
+        }
 
         res.status(201).json({
             success: true,
