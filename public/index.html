@@ -1649,12 +1649,16 @@
             },
 
             async logout() {
+                const user = window.currentUser;
+                let redirectUrl = '/';
+                if (user && user.tenantId && typeof StelaTheme !== 'undefined') {
+                    const theme = StelaTheme.getTheme(user.industry || 'general');
+                    redirectUrl = `/${encodeURIComponent(theme.slug || 'General')}/${encodeURIComponent(user.tenantId)}`;
+                }
                 try {
                     await fetch('/api/logout', { method: 'POST' });
-                    window.location.href = '/';
-                } catch (e) {
-                    window.location.reload();
-                }
+                } catch (e) {}
+                window.location.href = redirectUrl;
             },
 
             openPublicFunnel() {
