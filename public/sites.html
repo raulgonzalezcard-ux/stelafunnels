@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels | Sitios y Constructor de Landing Pages</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/js/stela-theme.js"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Lato:wght@400;700;900&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700;800&family=Roboto:wght@400;500;700;900&display=swap">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
@@ -18,20 +20,21 @@
     <!-- HEADER SUPERIOR -->
     <header class="bg-[#0f172a] text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm shadow">
-                ST
-            </div>
+            <div id="header-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
             <div>
-                <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · SITIOS Y LANDING PAGES</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · SITIOS Y LANDING PAGES</h1>
+                    <div id="header-sector-pill"></div>
+                </div>
                 <p id="tenant-label" class="text-[11px] text-slate-400">Cargando cuenta...</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="/objects.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+            <a id="link-objects" href="/objects.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
                 <i data-lucide="database" class="w-3.5 h-3.5"></i> Objetos y Campos
             </a>
-            <a href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+            <a id="link-back-crm" href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
             </a>
         </div>
@@ -44,7 +47,7 @@
                 <h2 class="text-lg font-extrabold text-slate-900">Tus Landing Pages y Embudos</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Crea landings clásicas o con botones + formulario en carrusel, listas para conectar a tus vídeos de Meta.</p>
             </div>
-            <button onclick="SitesApp.newSite()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+            <button onclick="SitesApp.newSite()" class="stela-btn-primary text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
                 <i data-lucide="plus" class="w-4 h-4"></i> Crear Nueva Landing Page
             </button>
         </div>
@@ -77,7 +80,7 @@
                     ← Mis Sitios
                 </button>
                 <div class="h-5 w-px bg-slate-200"></div>
-                <span id="builder-url-preview" class="text-[11px] font-mono text-blue-600 font-bold truncate max-w-[200px] xl:max-w-sm"></span>
+                <span id="builder-url-preview" class="text-[11px] font-mono stela-text-soft font-bold truncate max-w-[200px] xl:max-w-sm"></span>
             </div>
 
             <!-- SELECTOR DE DIMENSIONES Y VISTA PREVIA -->
@@ -90,7 +93,7 @@
                 <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                     <span class="text-[10px] font-bold uppercase text-slate-500">Dimensiones:</span>
                     <select id="device-preset-select" onchange="SitesApp.selectDevice(this.value)"
-                        class="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-blue-500">
+                        class="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-slate-500">
                         <optgroup label="Escritorio">
                             <option value="desktop">Responsive (Escritorio)</option>
                         </optgroup>
@@ -115,7 +118,7 @@
                 </div>
 
                 <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                    <button onclick="SitesApp.selectDevice('desktop')" id="vp-desktop" title="Escritorio" class="p-1.5 rounded bg-white text-blue-600 shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="SitesApp.selectDevice('desktop')" id="vp-desktop" title="Escritorio" class="p-1.5 rounded bg-white stela-text-soft shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
                     <button onclick="SitesApp.selectDevice('ipad_mini')" id="vp-tablet" title="Tablet" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
                     <button onclick="SitesApp.selectDevice('iphone_16')" id="vp-mobile" title="Móvil" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
                 </div>
@@ -126,7 +129,7 @@
                 <button onclick="SitesApp.saveSite('draft')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg">
                     Borrador
                 </button>
-                <button onclick="SitesApp.saveSite('published')" id="btn-publish-site" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
+                <button onclick="SitesApp.saveSite('published')" id="btn-publish-site" class="stela-btn-primary text-xs font-extrabold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
                     <i data-lucide="send" class="w-3.5 h-3.5"></i> Publicar Landing
                 </button>
             </div>
@@ -138,7 +141,7 @@
             <!-- PANEL DE CONFIGURACIÓN -->
             <aside class="w-96 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
                 <div class="grid grid-cols-3 border-b border-slate-200 text-[11px] font-extrabold bg-slate-50 shrink-0">
-                    <button onclick="SitesApp.switchEditorTab('content')" id="etab-content" class="py-3 border-b-2 border-blue-600 text-blue-600 bg-white">Oferta / Textos</button>
+                    <button onclick="SitesApp.switchEditorTab('content')" id="etab-content" class="py-3 border-b-2 stela-border-accent stela-text-soft bg-white">Oferta / Textos</button>
                     <button onclick="SitesApp.switchEditorTab('brand')" id="etab-brand" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Marca / Diseño</button>
                     <button onclick="SitesApp.switchEditorTab('fields')" id="etab-fields" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Campos Form</button>
                 </div>
@@ -148,12 +151,12 @@
                     <!-- PESTAÑA 1: OFERTA, BOTONES, FORMULARIO Y PIE DE PÁGINA -->
                     <div id="epanel-content" class="space-y-3.5">
                         <!-- TIPO DE LANDING Y ESTILO DE FORMULARIO -->
-                        <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5">
-                            <p class="text-[10px] font-black uppercase text-blue-700">Estructura de la Landing</p>
+                        <div class="p-3.5 border rounded-xl space-y-2.5 stela-badge-soft">
+                            <p class="text-[10px] font-black uppercase">Estructura de la Landing</p>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-1">Tipo de Diseño</label>
                                 <select id="ed-layout-mode" onchange="SitesApp.toggleLayoutControls(); SitesApp.syncFromInputs();"
-                                    class="w-full bg-white border border-blue-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
+                                    class="w-full bg-white border border-slate-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
                                     <option value="hero_form">Clásica (Oferta + Formulario visible)</option>
                                     <option value="buttons_modal">Con Botones (Abre Formulario Dinámico)</option>
                                 </select>
@@ -161,7 +164,7 @@
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-1">Estilo del Formulario</label>
                                 <select id="ed-form-style" onchange="SitesApp.syncFromInputs()"
-                                    class="w-full bg-white border border-blue-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
+                                    class="w-full bg-white border border-slate-200 rounded-lg p-2 font-bold text-slate-800 outline-none">
                                     <option value="carousel">Carrusel (Paso a paso interactivo)</option>
                                     <option value="classic">Clásico (Todos los campos a la vez)</option>
                                 </select>
@@ -171,27 +174,27 @@
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nombre interno de la Landing *</label>
                             <input type="text" id="ed-name" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Valoración Gratuita / Linktree Clientes"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-semibold">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-semibold">
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Enlace público (Slug) *</label>
                             <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
                                 <span class="px-2.5 text-[11px] text-slate-400 font-mono">/p/</span>
                                 <input type="text" id="ed-slug" oninput="SitesApp.syncFromInputs()" placeholder="valoracion-gratuita"
-                                    class="w-full bg-white p-2.5 outline-none font-mono text-blue-600 font-bold">
+                                    class="w-full bg-white p-2.5 outline-none font-mono stela-text-soft font-bold">
                             </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">¿Para qué es esta Landing / Oferta?</label>
                             <input type="text" id="ed-purpose" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Captación de clientes desde Meta Ads"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                         </div>
 
                         <!-- EDITOR DE BOTONES (SOLO EN MODO BOTONES) -->
                         <div id="buttons-editor-block" class="hidden p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                             <div class="flex items-center justify-between">
                                 <p class="text-[10px] font-black uppercase text-slate-600">Botones de Acción</p>
-                                <button type="button" onclick="SitesApp.addActionButton()" class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">
+                                <button type="button" onclick="SitesApp.addActionButton()" class="stela-btn-primary text-[10px] font-bold px-2.5 py-1 rounded-lg">
                                     + Añadir Botón
                                 </button>
                             </div>
@@ -203,22 +206,22 @@
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Etiqueta superior (Badge)</label>
                                 <input type="text" id="ed-badge" oninput="SitesApp.syncFromInputs()" placeholder="Ej. OFERTA LIMITADA / SIN COMPROMISO"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Título Principal *</label>
                                 <input type="text" id="ed-headline" oninput="SitesApp.syncFromInputs()" placeholder="Descubre nuestra propuesta personalizada"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-bold">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Subtítulo / Descripción</label>
                                 <textarea id="ed-subheadline" rows="2" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Beneficios (uno por línea)</label>
                                 <textarea id="ed-benefits" rows="3" oninput="SitesApp.syncFromInputs()" placeholder="Atención personalizada&#10;Respuesta rápida&#10;Sin compromiso"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                             </div>
                         </div>
 
@@ -226,11 +229,11 @@
                         <div class="border-t border-slate-100 pt-3 space-y-2.5">
                             <p class="text-[10px] font-black uppercase text-slate-500">Datos de Contacto (opcionales)</p>
                             <input type="text" id="ed-phone" oninput="SitesApp.syncFromInputs()" placeholder="Teléfono: +34 600 000 000"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             <input type="text" id="ed-contact-email" oninput="SitesApp.syncFromInputs()" placeholder="Correo: info@empresa.com"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             <input type="text" id="ed-address" oninput="SitesApp.syncFromInputs()" placeholder="Dirección física o ciudad"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                         </div>
 
                         <!-- TEXTOS DEL FORMULARIO -->
@@ -239,22 +242,22 @@
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Título de la tarjeta del formulario</label>
                                 <input type="text" id="ed-form-title" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Subtítulo del formulario</label>
                                 <input type="text" id="ed-form-subtitle" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del botón final (CTA)</label>
                                 <input type="text" id="ed-cta" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-bold">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Mensaje tras enviar el formulario</label>
                                 <textarea id="ed-thanks" rows="2" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                             </div>
                         </div>
 
@@ -264,22 +267,22 @@
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del pie (usa {{year}} y {{empresa}})</label>
                                 <input type="text" id="ed-footer-text" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del enlace de Privacidad</label>
                                 <input type="text" id="ed-privacy-label" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">URL Política de Privacidad</label>
                                 <input type="url" id="ed-privacy-url" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] outline-none focus:border-blue-500">
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px] outline-none focus:border-slate-500">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Aviso legal Meta / Facebook (opcional)</label>
                                 <textarea id="ed-disclaimer" rows="2" oninput="SitesApp.syncFromInputs()"
-                                    class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px] outline-none focus:border-blue-500"></textarea>
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px] outline-none focus:border-slate-500"></textarea>
                             </div>
                         </div>
                     </div>
@@ -301,7 +304,7 @@
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                             <p class="text-[10px] font-black uppercase text-slate-500">Logotipo de Empresa</p>
                             <input type="file" id="upload-logo-file" accept="image/*" onchange="SitesApp.uploadAsset('logo', this)"
-                                class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                                class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-bold">
                             <input type="text" id="ed-logo-url" oninput="SitesApp.syncFromInputs()" placeholder="O pega URL del logo..."
                                 class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] outline-none">
                             <div>
@@ -416,13 +419,13 @@
 
                     <!-- PESTAÑA 3: CAMPOS DINÁMICOS DESDE OBJETOS -->
                     <div id="epanel-fields" class="hidden space-y-4">
-                        <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5">
+                        <div class="p-3.5 border rounded-xl space-y-2.5 stela-badge-soft">
                             <div class="flex items-center justify-between">
-                                <p class="text-[10px] font-black uppercase text-blue-700">Añadir campo desde Objetos</p>
-                                <a href="/objects.html" target="_blank" class="text-[10px] font-bold text-blue-600 underline">+ Crear nuevo</a>
+                                <p class="text-[10px] font-black uppercase">Añadir campo desde Objetos</p>
+                                <a id="link-objects-inline" href="/objects.html" target="_blank" class="text-[10px] font-bold underline">+ Crear nuevo</a>
                             </div>
-                            <select id="available-fields-select" class="w-full bg-white border border-blue-200 rounded-lg p-2 font-semibold outline-none"></select>
-                            <button type="button" onclick="SitesApp.addSelectedField()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg transition-all">
+                            <select id="available-fields-select" class="w-full bg-white border border-slate-200 rounded-lg p-2 font-semibold text-slate-800 outline-none"></select>
+                            <button type="button" onclick="SitesApp.addSelectedField()" class="w-full stela-btn-primary font-bold py-2 rounded-lg transition-all">
                                 + Añadir al Formulario
                             </button>
                         </div>
@@ -501,6 +504,11 @@
             state: null,
 
             async init() {
+                if (typeof StelaTheme !== 'undefined') {
+                    const preSector = StelaTheme.resolveFromQuery(window.location.search) || 'general';
+                    StelaTheme.apply(preSector);
+                }
+
                 try {
                     const sessionRes = await fetch('/api/user-session');
                     const sessionData = await sessionRes.json();
@@ -509,7 +517,19 @@
                         return;
                     }
                     this.user = sessionData.user;
-                    document.getElementById('tenant-label').textContent = `Empresa: ${this.user.name} (${this.user.email})`;
+
+                    if (typeof StelaTheme !== 'undefined') {
+                        const theme = StelaTheme.apply(this.user.industry || 'general');
+                        const backLink = document.getElementById('link-back-crm');
+                        if (backLink) backLink.href = StelaTheme.getCrmHomeUrl(this.user);
+                        const objectsUrl = `/objects.html?sector=${encodeURIComponent(theme.slug)}&crmId=${encodeURIComponent(this.user.tenantId || '')}&mod=mod_objects`;
+                        const objLink = document.getElementById('link-objects');
+                        const objInline = document.getElementById('link-objects-inline');
+                        if (objLink) objLink.href = objectsUrl;
+                        if (objInline) objInline.href = objectsUrl;
+                    }
+
+                    document.getElementById('tenant-label').textContent = `Empresa: ${this.user.name} (${this.user.email}) · ID: ${this.user.tenantId}`;
 
                     await Promise.all([this.loadSites(), this.loadAvailableFields()]);
                     if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -565,12 +585,12 @@
                     return `
                         <tr class="hover:bg-slate-50">
                             <td class="p-4">
-                                <div class="font-extrabold text-slate-900 cursor-pointer hover:text-blue-600" onclick="SitesApp.openBuilder('${s.id}')">${escapeHtml(s.name)}</div>
+                                <div class="font-extrabold text-slate-900 cursor-pointer hover:underline" onclick="SitesApp.openBuilder('${s.id}')">${escapeHtml(s.name)}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(s.offer_purpose || 'Sin descripción de oferta')}</div>
                             </td>
                             <td class="p-4">
                                 <div class="flex items-center gap-1.5">
-                                    <a href="${liveUrl}" target="_blank" class="font-mono text-[11px] text-blue-600 hover:underline truncate max-w-[220px]">/p/${escapeHtml(s.slug)}</a>
+                                    <a href="${liveUrl}" target="_blank" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/${escapeHtml(s.slug)}</a>
                                     <button onclick="SitesApp.copyUrl('${liveUrl}')" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button>
                                 </div>
                             </td>
@@ -582,7 +602,7 @@
                                 </span>
                             </td>
                             <td class="p-4 text-right space-x-2 whitespace-nowrap">
-                                <button onclick="SitesApp.openBuilder('${s.id}')" class="text-blue-600 font-bold hover:underline">Editar</button>
+                                <button onclick="SitesApp.openBuilder('${s.id}')" class="stela-text-soft font-bold hover:underline">Editar</button>
                                 <a href="${liveUrl}" target="_blank" class="text-slate-600 font-bold hover:underline">Abrir</a>
                                 <button onclick="SitesApp.deleteSite('${s.id}')" class="text-rose-600 font-bold hover:underline">Eliminar</button>
                             </td>
@@ -772,7 +792,7 @@
                 ['content', 'brand', 'fields'].forEach(t => {
                     document.getElementById(`epanel-${t}`).classList.toggle('hidden', t !== tab);
                     document.getElementById(`etab-${t}`).className = t === tab
-                        ? 'py-3 border-b-2 border-blue-600 text-blue-600 bg-white'
+                        ? 'py-3 border-b-2 stela-border-accent stela-text-soft bg-white'
                         : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800';
                 });
             },
@@ -806,9 +826,9 @@
                             <button type="button" onclick="SitesApp.removeActionButton(${idx})" class="text-rose-500 text-[10px] font-bold hover:underline">Quitar</button>
                         </div>
                         <input type="text" value="${escapeHtml(b.title)}" oninput="SitesApp.updateActionButton(${idx}, 'title', this.value)"
-                            placeholder="Texto principal del botón" class="w-full border border-slate-200 rounded-lg p-1.5 font-bold outline-none focus:border-blue-500">
+                            placeholder="Texto principal del botón" class="w-full border border-slate-200 rounded-lg p-1.5 font-bold outline-none focus:border-slate-500">
                         <input type="text" value="${escapeHtml(b.subtitle || '')}" oninput="SitesApp.updateActionButton(${idx}, 'subtitle', this.value)"
-                            placeholder="Subtítulo opcional (ej. Gana 500€)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] outline-none focus:border-blue-500">
+                            placeholder="Subtítulo opcional (ej. Gana 500€)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] outline-none focus:border-slate-500">
                         <select onchange="SitesApp.updateActionButton(${idx}, 'action', this.value)" class="w-full border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-[11px] font-semibold outline-none">
                             <option value="form" ${b.action !== 'url' ? 'selected' : ''}>Acción: Abrir Formulario Dinámico</option>
                             <option value="url" ${b.action === 'url' ? 'selected' : ''}>Acción: Ir a Enlace URL</option>
@@ -865,7 +885,7 @@
                     const btn = document.getElementById(`vp-${m}`);
                     if (!btn) return;
                     btn.className = preset.mode === m
-                        ? 'p-1.5 rounded bg-white text-blue-600 shadow-sm'
+                        ? 'p-1.5 rounded bg-white stela-text-soft shadow-sm'
                         : 'p-1.5 rounded text-slate-500 hover:bg-white';
                 });
 
@@ -1104,7 +1124,6 @@
                     `;
                 }
 
-                // Estilo clásico
                 const fieldsHtml = fields.map((f, i) => {
                     const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (i === fields.length - 1 && fields.length % 2 === 1);
                     const spanClass = isWide ? 'col-span-2' : 'col-span-1';
@@ -1221,7 +1240,6 @@
                     return;
                 }
 
-                // Modo Clásico (Oferta + Formulario)
                 const phoneHtml = c.headerPhone
                     ? `<span class="px-3 py-1.5 rounded-full text-[11px] font-extrabold shadow whitespace-nowrap" style="background:${d.cardBgColor}; color:${d.cardTextColor};">📞 ${escapeHtml(c.headerPhone)}</span>`
                     : '';

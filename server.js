@@ -116,13 +116,14 @@ app.post('/api/auth/register', async (req, res) => {
         const tenantId = 'ten_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
         const userId = 'usr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
         const companyName = (name || 'Mi Empresa').trim();
+        const finalIndustry = (industry || 'general').trim();
         const slug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + tenantId.slice(-4);
         const hashedPassword = await bcrypt.hash(password, 12);
 
         await client.query(
             `INSERT INTO tenants (id, name, slug, industry, country, currency, timezone, subscription_status)
              VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
-            [tenantId, companyName, slug, industry || 'general', country || 'ES', currency || 'EUR', timezone || 'Europe/Madrid']
+            [tenantId, companyName, slug, finalIndustry, country || 'ES', currency || 'EUR', timezone || 'Europe/Madrid']
         );
 
         await client.query(
@@ -144,6 +145,7 @@ app.post('/api/auth/register', async (req, res) => {
             success: true,
             pending: true,
             tenantId,
+            industry: finalIndustry,
             email: normalizedEmail,
             message: 'Solicitud registrada. Tu cuenta está en espera de firma de contrato y confirmación de pago.'
         });
@@ -195,6 +197,7 @@ app.post('/api/auth/login', async (req, res) => {
                     success: false,
                     needsActivation: true,
                     tenantId: user.tenant_id,
+                    industry: user.industry || 'general',
                     email: user.email,
                     error: 'Tu cuenta fue aprobada. Ingresa el código de verificación enviado a tu correo para activar el acceso.'
                 });
@@ -203,6 +206,7 @@ app.post('/api/auth/login', async (req, res) => {
                 success: false,
                 pending: true,
                 tenantId: user.tenant_id,
+                industry: user.industry || 'general',
                 email: user.email,
                 error: 'Tu cuenta está en espera de firma de contrato y confirmación de pago. Cuando sea aprobada recibirás un código de verificación por correo.'
             });
@@ -213,8 +217,8 @@ app.post('/api/auth/login', async (req, res) => {
             tenantId: user.tenant_id,
             name: user.name,
             email: user.email,
-            industry: user.industry,
-            currency: user.currency,
+            industry: user.industry || 'general',
+            currency: user.currency || 'EUR',
             role: user.role,
             status: user.status
         };
@@ -265,6 +269,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
                 success: false,
                 pending: true,
                 tenantId: user.tenant_id,
+                industry: user.industry || 'general',
                 error: 'Tu cuenta aún está pendiente de aprobación por el administrador. Aún no se ha emitido un código.'
             });
         }
@@ -321,17 +326,50 @@ app.post('/api/auth/verify-activation', async (req, res) => {
     }
 });
 
-app.get('/api/user-session', (req, res) => {
-    if (req.session && req.session.user) {
-        if (req.session.user.status === 'suspended') {
-            return res.json({ loggedIn: false, suspended: true });
-        }
-        if (req.session.user.status === 'pending') {
-            return res.json({ loggedIn: false, pending: true });
-        }
-        return res.json({ loggedIn: true, user: req.session.user });
+app.get('/api/user-session', async (req, res) => {
+    if (!req.session || !req.session.user) {
+        return res.json({ loggedIn: false });
     }
-    res.json({ loggedIn: false });
+
+    try {
+        if (req.session.user.id) {
+            const fresh = await pool.query(
+                `SELECT u.name, u.email, u.role, u.status, t.industry, t.currency, t.subscription_status
+                 FROM users u
+                 LEFT JOIN tenants t ON t.id = u.tenant_id
+                 WHERE u.id = $1`,
+                [req.session.user.id]
+            );
+            if (fresh.rows.length > 0) {
+                const row = fresh.rows[0];
+                if (row.status === 'suspended' || row.subscription_status === 'suspended') {
+                    return res.json({ loggedIn: false, suspended: true });
+                }
+                if (row.role !== 'superadmin' && (row.status === 'pending' || row.subscription_status === 'pending')) {
+                    return res.json({ loggedIn: false, pending: true });
+                }
+                req.session.user = {
+                    ...req.session.user,
+                    name: row.name || req.session.user.name,
+                    email: row.email || req.session.user.email,
+                    role: row.role || req.session.user.role,
+                    status: row.status || req.session.user.status,
+                    industry: row.industry || req.session.user.industry || 'general',
+                    currency: row.currency || req.session.user.currency || 'EUR'
+                };
+            }
+        }
+    } catch (err) {
+        console.error('Error sincronizando sesión:', err);
+    }
+
+    if (req.session.user.status === 'suspended') {
+        return res.json({ loggedIn: false, suspended: true });
+    }
+    if (req.session.user.status === 'pending' && req.session.user.role !== 'superadmin') {
+        return res.json({ loggedIn: false, pending: true });
+    }
+    return res.json({ loggedIn: true, user: req.session.user });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -469,7 +507,6 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const llData = await llResp.json();
         const finalToken = llData.access_token || data.access_token;
 
-        // Modo 1: Cliente ya autenticado conectando su página y cuenta publicitaria de Meta
         if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
             await client.query(
                 `INSERT INTO tenant_integrations (tenant_id, provider, access_token, updated_at)
@@ -483,7 +520,6 @@ app.get('/auth/facebook/callback', async (req, res) => {
             return res.redirect(`${dest}?success=meta_connected`);
         }
 
-        // Modo 2: Inicio de sesión o solicitud de registro directo con Facebook
         const profileResp = await fetch(
             `https://graph.facebook.com/${META_API_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(finalToken)}`
         );
@@ -517,7 +553,9 @@ app.get('/auth/facebook/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
-                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}`);
+                return res.redirect(
+                    `/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                );
             }
 
             await client.query(
@@ -535,8 +573,8 @@ app.get('/auth/facebook/callback', async (req, res) => {
                 name: u.name,
                 email: u.email,
                 picture: pictureUrl,
-                industry: u.industry,
-                currency: u.currency,
+                industry: u.industry || 'general',
+                currency: u.currency || 'EUR',
                 role: u.role,
                 status: u.status
             };
@@ -548,7 +586,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
             await client.query(
-                `INSERT INTO tenants (id, name, slug, subscription_status) VALUES ($1, $2, $3, 'pending')`,
+                `INSERT INTO tenants (id, name, slug, industry, subscription_status) VALUES ($1, $2, $3, 'general', 'pending')`,
                 [tenantId, displayName, slug]
             );
             await client.query(
@@ -572,7 +610,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}`);
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
         }
 
         req.session.user = sessionUser;
@@ -648,7 +686,9 @@ app.get('/auth/google/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
-                return res.redirect(`/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}`);
+                return res.redirect(
+                    `/?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                );
             }
             sessionUser = {
                 id: u.id,
@@ -656,8 +696,8 @@ app.get('/auth/google/callback', async (req, res) => {
                 name: u.name,
                 email: u.email,
                 picture: userData.picture || null,
-                industry: u.industry,
-                currency: u.currency,
+                industry: u.industry || 'general',
+                currency: u.currency || 'EUR',
                 role: u.role,
                 status: u.status
             };
@@ -670,7 +710,7 @@ app.get('/auth/google/callback', async (req, res) => {
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
             await client.query(
-                `INSERT INTO tenants (id, name, slug, subscription_status) VALUES ($1, $2, $3, 'pending')`,
+                `INSERT INTO tenants (id, name, slug, industry, subscription_status) VALUES ($1, $2, $3, 'general', 'pending')`,
                 [tenantId, displayName, slug]
             );
             await client.query(
@@ -685,7 +725,7 @@ app.get('/auth/google/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}`);
+            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
         }
 
         req.session.user = sessionUser;

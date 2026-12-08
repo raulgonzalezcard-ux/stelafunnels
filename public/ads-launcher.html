@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels | Lanzar Anuncios en Meta Ads</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/js/stela-theme.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
@@ -16,20 +18,21 @@
     <!-- HEADER -->
     <header class="bg-[#0f172a] text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm shadow">
-                AD
-            </div>
+            <div id="header-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
             <div>
-                <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · LANZAR ANUNCIOS (META ADS)</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · LANZAR ANUNCIOS (META ADS)</h1>
+                    <div id="header-sector-pill"></div>
+                </div>
                 <p id="tenant-label" class="text-[11px] text-slate-400">Cargando cuenta...</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="/sites.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+            <a id="link-sites" href="/sites.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
                 <i data-lucide="layers" class="w-3.5 h-3.5"></i> Mis Sitios
             </a>
-            <a href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+            <a id="link-back-crm" href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
             </a>
         </div>
@@ -43,7 +46,7 @@
                 <p class="font-extrabold">Conexión con Meta Ads requerida</p>
                 <p id="meta-warning-text" class="text-amber-800">Conecta o reconecta tu cuenta de Meta para autorizar tu cuenta publicitaria y páginas.</p>
             </div>
-            <a href="/auth/facebook" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl shadow-sm">
+            <a href="/auth/facebook" class="stela-btn-primary font-bold px-4 py-2 rounded-xl shadow-sm">
                 Conectar / Reconectar Meta
             </a>
         </div>
@@ -52,7 +55,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
             <div class="flex items-center gap-2">
                 <button onclick="AdsApp.switchTab('campaigns')" id="tab-campaigns"
-                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm">
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm">
                     Tablero y Métricas
                 </button>
                 <button onclick="AdsApp.switchTab('launcher')" id="tab-launcher"
@@ -86,7 +89,7 @@
                 </div>
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <p class="text-[10px] font-bold uppercase text-slate-400">CPA Promedio</p>
-                    <h3 id="kpi-cpa" class="text-2xl font-black text-blue-600 mt-1">€0.00</h3>
+                    <h3 id="kpi-cpa" class="text-2xl font-black stela-text-soft mt-1">€0.00</h3>
                 </div>
             </div>
 
@@ -121,7 +124,7 @@
                 <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div>
-                            <span class="text-[10px] font-black uppercase text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">Nivel 1 · Campaña</span>
+                            <span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border stela-badge-soft">Nivel 1 · Campaña</span>
                             <h2 class="text-sm font-extrabold text-slate-900 mt-1">Identidad, Presupuesto y Categoría</h2>
                         </div>
                         <span class="text-[11px] font-bold text-slate-500">Objetivo: Clientes Potenciales</span>
@@ -130,11 +133,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Cuenta Publicitaria de Meta *</label>
-                            <select id="ad-account-select" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500"></select>
+                            <select id="ad-account-select" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-slate-500"></select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Página de Facebook Oficial *</label>
-                            <select id="fb-page-select" required onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500"></select>
+                            <select id="fb-page-select" required onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-slate-500"></select>
                         </div>
                     </div>
 
@@ -142,16 +145,16 @@
                         <div class="sm:col-span-1">
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre de la Campaña *</label>
                             <input type="text" id="camp-name" required placeholder="Ej. Valoración Gratuita - Local"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-semibold">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-semibold">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Presupuesto Diario *</label>
                             <input type="number" id="camp-budget" required min="1" step="0.5" value="10"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-bold">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Categoría Especial Meta</label>
-                            <select id="camp-category" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-blue-500">
+                            <select id="camp-category" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-semibold outline-none focus:border-slate-500">
                                 <option value="NONE">Ninguna (General / Servicios)</option>
                                 <option value="HOUSING">Vivienda (Obligatorio Inmobiliarias)</option>
                                 <option value="CREDIT">Crédito / Finanzas</option>
@@ -188,7 +191,7 @@
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar Ciudad / Zona Local (Opcional)</label>
                             <div class="flex gap-2">
                                 <input type="text" id="location-search-input" placeholder="Ej. San Fernando, Madrid, Monterrey..."
-                                    class="flex-1 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                    class="flex-1 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                                 <button type="button" onclick="AdsApp.searchLocations()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shrink-0">
                                     Buscar
                                 </button>
@@ -201,7 +204,7 @@
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Anunciante (Transparencia UE) *</label>
                             <input type="text" id="adset-advertiser" required placeholder="Nombre comercial real"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Fecha de inicio (opcional)</label>
@@ -227,7 +230,7 @@
                     <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
                         <div class="flex items-center justify-between">
                             <label class="text-[11px] font-extrabold text-emerald-900">Landing Page de Destino (creada en Sitios) *</label>
-                            <a href="/sites.html" class="text-[11px] font-bold text-emerald-700 underline">+ Crear o editar Landing</a>
+                            <a id="link-sites-inline" href="/sites.html" class="text-[11px] font-bold text-emerald-700 underline">+ Crear o editar Landing</a>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <select id="site-landing-select" required onchange="AdsApp.updatePreview()"
@@ -244,7 +247,7 @@
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Subir Vídeo del Anuncio (.MP4 / .MOV) *</label>
                             <input type="file" id="ad-video-file" accept="video/*" onchange="AdsApp.handleVideoPreview(this)"
-                                class="w-full border border-slate-200 rounded-xl p-2 bg-slate-50 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                                class="w-full border border-slate-200 rounded-xl p-2 bg-slate-50 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-bold">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Imagen de Portada / Miniatura (opcional)</label>
@@ -257,23 +260,23 @@
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Texto Principal del Anuncio *</label>
                         <textarea id="ad-primary-text" required rows="3" oninput="AdsApp.updatePreview()"
                             placeholder="Escribe aquí el mensaje comercial que aparece encima del vídeo..."
-                            class="w-full border border-slate-200 rounded-xl p-3 outline-none focus:border-blue-500"></textarea>
+                            class="w-full border border-slate-200 rounded-xl p-3 outline-none focus:border-slate-500"></textarea>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Título debajo del vídeo *</label>
                             <input type="text" id="ad-headline" required oninput="AdsApp.updatePreview()" placeholder="Ej. Solicita tu propuesta gratis"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500 font-bold">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-bold">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Descripción corta</label>
                             <input type="text" id="ad-description" oninput="AdsApp.updatePreview()" placeholder="Ej. Atención en 3 minutos"
-                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Botón debajo del vídeo (CTA) *</label>
-                            <select id="ad-cta-type" onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-bold outline-none focus:border-blue-500">
+                            <select id="ad-cta-type" onchange="AdsApp.updatePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white font-bold outline-none focus:border-slate-500">
                                 <option value="LEARN_MORE">Más información</option>
                                 <option value="GET_QUOTE">Obtener presupuesto</option>
                                 <option value="SIGN_UP">Registrarse</option>
@@ -293,7 +296,7 @@
                         </div>
                         <div class="flex items-end h-full">
                             <button type="submit" id="btn-launch-submit"
-                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3.5 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                                class="w-full stela-btn-primary font-extrabold text-xs py-3.5 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
                                 <i data-lucide="rocket" class="w-4 h-4"></i> Publicar Campaña en Meta Ads
                             </button>
                         </div>
@@ -308,25 +311,22 @@
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-black uppercase text-slate-400 tracking-wider">Vista Previa · Feed Móvil Meta</span>
-                        <span class="text-[10px] font-bold text-blue-600">Botón Clicable</span>
+                        <span class="text-[10px] font-bold stela-text-soft">Botón Clicable</span>
                     </div>
 
                     <div class="border-4 border-slate-900 rounded-3xl overflow-hidden bg-white shadow-xl">
-                        <!-- Cabecera del post patrocinado -->
                         <div class="p-3 flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center">FB</div>
+                            <div class="w-9 h-9 rounded-full stela-avatar-primary font-black text-xs flex items-center justify-center">FB</div>
                             <div class="min-w-0">
                                 <p id="prev-page-name" class="text-xs font-extrabold text-slate-900 truncate">Tu Página de Facebook</p>
                                 <p class="text-[10px] text-slate-400">Publicidad · 🌍</p>
                             </div>
                         </div>
 
-                        <!-- Texto principal -->
                         <p id="prev-primary-text" class="px-3 pb-2.5 text-[11px] text-slate-800 leading-relaxed whitespace-pre-line">
                             Aquí aparecerá el texto comercial de tu anuncio...
                         </p>
 
-                        <!-- Vídeo -->
                         <div class="bg-slate-950 aspect-[4/5] w-full flex items-center justify-center relative overflow-hidden">
                             <video id="prev-video-player" controls playsinline class="hidden w-full h-full object-cover"></video>
                             <div id="prev-video-placeholder" class="text-center p-6 text-slate-400 space-y-2">
@@ -335,7 +335,6 @@
                             </div>
                         </div>
 
-                        <!-- Barra inferior con URL, Título y BOTÓN CTA -->
                         <div class="p-3 bg-slate-100 border-t border-slate-200 flex items-center justify-between gap-2">
                             <div class="min-w-0 flex-1">
                                 <p id="prev-domain" class="text-[9px] uppercase font-bold text-slate-500 truncate">STELAFUNNELS.COM</p>
@@ -378,6 +377,11 @@
             videoObjectUrl: null,
 
             async init() {
+                if (typeof StelaTheme !== 'undefined') {
+                    const preSector = StelaTheme.resolveFromQuery(window.location.search) || 'general';
+                    StelaTheme.apply(preSector);
+                }
+
                 try {
                     const sessionRes = await fetch('/api/user-session');
                     const sessionData = await sessionRes.json();
@@ -385,8 +389,21 @@
                         window.location.href = '/';
                         return;
                     }
-                    document.getElementById('tenant-label').textContent = `Empresa: ${sessionData.user.name} (${sessionData.user.email})`;
-                    document.getElementById('adset-advertiser').value = sessionData.user.name || '';
+
+                    const user = sessionData.user;
+                    if (typeof StelaTheme !== 'undefined') {
+                        const theme = StelaTheme.apply(user.industry || 'general');
+                        const backLink = document.getElementById('link-back-crm');
+                        if (backLink) backLink.href = StelaTheme.getCrmHomeUrl(user);
+                        const sitesUrl = `/sites.html?sector=${encodeURIComponent(theme.slug)}&crmId=${encodeURIComponent(user.tenantId || '')}&mod=mod_sites`;
+                        const sitesLink = document.getElementById('link-sites');
+                        const sitesInline = document.getElementById('link-sites-inline');
+                        if (sitesLink) sitesLink.href = sitesUrl;
+                        if (sitesInline) sitesInline.href = sitesUrl;
+                    }
+
+                    document.getElementById('tenant-label').textContent = `Empresa: ${user.name} (${user.email}) · ID: ${user.tenantId}`;
+                    document.getElementById('adset-advertiser').value = user.name || '';
 
                     await Promise.all([this.loadSetup(), this.loadCampaigns(false)]);
                     if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -401,10 +418,10 @@
                 document.getElementById('view-launcher').classList.toggle('hidden', isCamp);
 
                 document.getElementById('tab-campaigns').className = isCamp
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm'
                     : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
                 document.getElementById('tab-launcher').className = !isCamp
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm'
                     : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
             },
 
@@ -671,7 +688,7 @@
                                 <div class="font-extrabold text-slate-900">${escapeHtml(c.name)}</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
                                     <span>${escapeHtml(c.page_name || 'Página Meta')}</span> ·
-                                    <a href="${escapeHtml(c.landing_url)}" target="_blank" class="text-blue-600 hover:underline font-semibold">
+                                    <a href="${escapeHtml(c.landing_url)}" target="_blank" class="stela-text-soft hover:underline font-semibold">
                                         ${escapeHtml(c.site_name || 'Abrir Landing')} ↗
                                     </a>
                                 </div>

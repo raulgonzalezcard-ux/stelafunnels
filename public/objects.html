@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels | Objetos y Campos Personalizados</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/js/stela-theme.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
@@ -16,17 +18,21 @@
     <!-- HEADER -->
     <header class="bg-[#0f172a] text-white border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm shadow">
-                SF
-            </div>
+            <div id="header-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
             <div>
-                <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · OBJETOS Y CAMPOS</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · OBJETOS Y CAMPOS</h1>
+                    <div id="header-sector-pill"></div>
+                </div>
                 <p id="tenant-label" class="text-[11px] text-slate-400">Cargando cuenta...</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2.5">
-            <a href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1.5">
+            <a id="link-sites" href="/sites.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Mis Sitios
+            </a>
+            <a id="link-back-crm" href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1.5">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
             </a>
         </div>
@@ -40,7 +46,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div class="flex items-center gap-2">
                 <button onclick="ObjectsApp.switchTab('objects')" id="tab-objects"
-                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm">
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm">
                     Objetos
                 </button>
                 <button onclick="ObjectsApp.switchTab('fields')" id="tab-fields"
@@ -53,13 +59,13 @@
                 <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-sm">
                     <select id="sector-template-select" class="text-xs font-semibold text-slate-700 bg-transparent outline-none">
                         <option value="real_estate">Sector: Inmobiliaria</option>
-                        <option value="health_clinic">Sector: Clínica / Salud</option>
-                        <option value="aesthetic_beauty">Sector: Estética / Belleza</option>
-                        <option value="legal_consulting">Sector: Consultoría / Legal</option>
-                        <option value="education_coaching">Sector: Academia / Formación</option>
+                        <option value="legal_consulting">Sector: Jurídico</option>
+                        <option value="aesthetic_beauty">Sector: Bienestar</option>
+                        <option value="education_coaching">Sector: Formación</option>
+                        <option value="local_services">Sector: Construcción</option>
+                        <option value="health_clinic">Sector: Dental</option>
                         <option value="automotive">Sector: Automoción</option>
-                        <option value="local_services">Sector: Servicios Locales</option>
-                        <option value="general">Sector: General</option>
+                        <option value="general">Sector: Estándar / General</option>
                     </select>
                     <button onclick="ObjectsApp.applySectorTemplate()" id="btn-apply-template"
                         class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">
@@ -72,7 +78,7 @@
                     <i data-lucide="box" class="w-3.5 h-3.5"></i> + Añadir Objeto
                 </button>
                 <button onclick="ObjectsApp.openFieldModal()"
-                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                    class="stela-btn-primary text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Crear Campo
                 </button>
             </div>
@@ -100,7 +106,7 @@
                 <div class="relative w-full sm:w-64">
                     <input type="text" id="field-search" oninput="ObjectsApp.renderFieldsTable()"
                         placeholder="Buscar campo o clave..."
-                        class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 outline-none focus:border-blue-500 focus:bg-white">
+                        class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 outline-none focus:border-slate-500 focus:bg-white">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
                 </div>
             </div>
@@ -128,43 +134,43 @@
     </main>
 
     <!-- MODAL: CREAR OBJETO PERSONALIZADO -->
-    <div id="modal-object" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-object" onclick="if(event.target === this) ObjectsApp.closeObjectModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                 <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">Nuevo Objeto Personalizado</h3>
-                <button onclick="ObjectsApp.closeObjectModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" onclick="ObjectsApp.closeObjectModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form onsubmit="ObjectsApp.saveObject(event)" class="p-5 space-y-4 text-xs">
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre en singular *</label>
                     <input type="text" id="obj-singular" required placeholder="Ej. Propiedad, Tratamiento, Vehículo"
-                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre en plural *</label>
                     <input type="text" id="obj-plural" required placeholder="Ej. Propiedades, Tratamientos, Vehículos"
-                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Descripción</label>
                     <textarea id="obj-desc" rows="2" placeholder="Describe para qué usarás este objeto en tus landings y CRM..."
-                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                 </div>
                 <div id="obj-error" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold"></div>
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
                     <button type="button" onclick="ObjectsApp.closeObjectModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm">Crear Objeto</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl stela-btn-primary font-bold shadow-sm">Crear Objeto</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- MODAL: CREAR / EDITAR CAMPO -->
-    <div id="modal-field" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-field" onclick="if(event.target === this) ObjectsApp.closeFieldModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
             <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                 <h3 id="modal-field-title" class="text-xs font-black uppercase tracking-wider text-slate-800">Crear Campo Personalizado</h3>
-                <button onclick="ObjectsApp.closeFieldModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" onclick="ObjectsApp.closeFieldModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form onsubmit="ObjectsApp.saveField(event)" class="p-5 space-y-4 text-xs">
                 <input type="hidden" id="fld-id">
@@ -172,11 +178,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Objeto al que pertenece *</label>
-                        <select id="fld-object" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500"></select>
+                        <select id="fld-object" required class="w-full border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-slate-500"></select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Tipo de dato *</label>
-                        <select id="fld-type" required onchange="ObjectsApp.toggleOptionsInput()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500">
+                        <select id="fld-type" required onchange="ObjectsApp.toggleOptionsInput()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-slate-500">
                             <option value="text">Texto (una sola línea)</option>
                             <option value="textarea">Texto largo (multilínea)</option>
                             <option value="number">Número</option>
@@ -194,29 +200,29 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre del campo *</label>
                         <input type="text" id="fld-name" required placeholder="Ej. Presupuesto estimado, Foto fachada"
-                            class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Carpeta / Grupo</label>
                         <input type="text" id="fld-folder" value="General" placeholder="Ej. Datos Comerciales"
-                            class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                            class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Texto de ayuda (Placeholder)</label>
                     <input type="text" id="fld-placeholder" placeholder="Ej. Escribe aquí el importe aproximado..."
-                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
                 </div>
 
                 <div id="fld-options-wrapper" class="hidden">
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Opciones del desplegable (una por línea) *</label>
                     <textarea id="fld-options" rows="3" placeholder="Opción 1&#10;Opción 2&#10;Opción 3"
-                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                        class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                 </div>
 
                 <label class="flex items-center gap-2 cursor-pointer pt-1">
-                    <input type="checkbox" id="fld-required" class="w-4 h-4 rounded text-blue-600">
+                    <input type="checkbox" id="fld-required" class="w-4 h-4 rounded">
                     <span class="font-semibold text-slate-700">Marcar como campo obligatorio en las landings</span>
                 </label>
 
@@ -224,7 +230,7 @@
 
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
                     <button type="button" onclick="ObjectsApp.closeFieldModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm">Guardar Campo</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl stela-btn-primary font-bold shadow-sm">Guardar Campo</button>
                 </div>
             </form>
         </div>
@@ -252,6 +258,7 @@
         }
 
         const ObjectsApp = {
+            user: null,
             objects: [],
             fields: [],
             activeFilterObjectId: 'all',
@@ -272,6 +279,11 @@
             },
 
             async init() {
+                if (typeof StelaTheme !== 'undefined') {
+                    const preSector = StelaTheme.resolveFromQuery(window.location.search) || 'general';
+                    StelaTheme.apply(preSector);
+                }
+
                 try {
                     const sessionRes = await fetch('/api/user-session');
                     const sessionData = await sessionRes.json();
@@ -279,7 +291,19 @@
                         window.location.href = '/';
                         return;
                     }
-                    document.getElementById('tenant-label').textContent = `Empresa: ${sessionData.user.name} (${sessionData.user.email})`;
+
+                    this.user = sessionData.user;
+                    if (typeof StelaTheme !== 'undefined') {
+                        const theme = StelaTheme.apply(this.user.industry || 'general');
+                        const backLink = document.getElementById('link-back-crm');
+                        if (backLink) backLink.href = StelaTheme.getCrmHomeUrl(this.user);
+                        const sitesLink = document.getElementById('link-sites');
+                        if (sitesLink) {
+                            sitesLink.href = `/sites.html?sector=${encodeURIComponent(theme.slug)}&crmId=${encodeURIComponent(this.user.tenantId || '')}&mod=mod_sites`;
+                        }
+                    }
+
+                    document.getElementById('tenant-label').textContent = `Empresa: ${this.user.name} (${this.user.email}) · ID: ${this.user.tenantId}`;
                     await this.refreshAll();
                 } catch (e) {
                     this.showAlert('Error de conexión con el servidor: ' + e.message, 'error');
@@ -351,11 +375,11 @@
                 document.getElementById('view-fields').classList.toggle('hidden', isObj);
 
                 document.getElementById('tab-objects').className = isObj
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm'
                     : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
 
                 document.getElementById('tab-fields').className = !isObj
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow-sm'
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold transition-all stela-btn-primary shadow-sm'
                     : 'px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
             },
 
@@ -370,7 +394,7 @@
                     <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3">
-                                <div class="p-2.5 rounded-xl ${o.is_standard ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'}">
+                                <div class="p-2.5 rounded-xl border ${o.is_standard ? 'stela-badge-soft' : 'bg-emerald-50 text-emerald-600 border-emerald-200'}">
                                     <i data-lucide="${o.is_standard ? 'database' : 'box'}" class="w-5 h-5"></i>
                                 </div>
                                 <div>
@@ -382,7 +406,7 @@
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                             <span class="font-bold text-slate-500">${o.fields_count} campo(s)</span>
-                            <button onclick="ObjectsApp.viewObjectFields('${o.id}')" class="text-blue-600 font-bold hover:underline">
+                            <button onclick="ObjectsApp.viewObjectFields('${o.id}')" class="stela-text-soft font-bold hover:underline">
                                 Gestionar campos →
                             </button>
                         </div>
@@ -407,7 +431,7 @@
             renderFilters() {
                 const wrap = document.getElementById('field-object-filters');
                 const btnClass = (active) => active
-                    ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-bold stela-btn-primary'
                     : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
 
                 let html = `<button onclick="ObjectsApp.setFilter('all')" class="${btnClass(this.activeFilterObjectId === 'all')}">Todos (${this.fields.length})</button>`;
@@ -450,13 +474,13 @@
                             <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${meta.badge}">${meta.label}</span></td>
                             <td class="p-4 text-slate-500">${escapeHtml(f.folder || 'General')}</td>
                             <td class="p-4">
-                                <button onclick="ObjectsApp.copyKey('${tokenKey}')" class="font-mono text-[11px] bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 px-2 py-1 rounded-lg border border-slate-200 transition-all">
+                                <button onclick="ObjectsApp.copyKey('${tokenKey}')" class="font-mono text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg border border-slate-200 transition-all">
                                     ${escapeHtml(tokenKey)}
                                 </button>
                             </td>
                             <td class="p-4">${f.is_required ? '<span class="text-emerald-600 font-bold">Sí</span>' : '<span class="text-slate-400">No</span>'}</td>
                             <td class="p-4 text-right space-x-2 whitespace-nowrap">
-                                <button onclick="ObjectsApp.openFieldModal('${f.id}')" class="text-blue-600 font-bold hover:underline">Editar</button>
+                                <button onclick="ObjectsApp.openFieldModal('${f.id}')" class="stela-text-soft font-bold hover:underline">Editar</button>
                                 <button onclick="ObjectsApp.deleteField('${f.id}')" class="text-rose-600 font-bold hover:underline">Eliminar</button>
                             </td>
                         </tr>

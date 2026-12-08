@@ -6,13 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stelafunnels CRM | Enterprise Sales OS</title>
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)"></script>
+    <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
+    <script src="[https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js](https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js)"></script>
+    <script src="/js/stela-theme.js"></script>
     
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap)');
         
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
@@ -53,15 +54,15 @@
             animation: floatSlow 6s ease-in-out 1.5s infinite;
         }
         .kanban-drop-active {
-            outline: 2px dashed #2563eb;
-            background-color: #eff6ff !important;
+            outline: 2px dashed var(--stela-primary, #2563eb);
+            background-color: var(--stela-soft-bg, #eff6ff) !important;
         }
     </style>
 </head>
-<body class="h-screen flex overflow-hidden text-slate-800 selection:bg-blue-500 selection:text-white">
+<body class="h-screen flex overflow-hidden text-slate-800 selection:bg-slate-900 selection:text-white">
 
     <!-- VISTA PÚBLICA EXTERNA PARA LANDING PAGE -->
-    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'); background-size: cover; background-position: center;">
+    <div id="view-public-funnel" class="fixed inset-0 bg-slate-950 z-[150] hidden flex flex-col items-center justify-between p-6 overflow-y-auto custom-scrollbar" style="background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)), url('[https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80](https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80)'); background-size: cover; background-position: center;">
         <div class="w-full max-w-xl flex justify-between items-center py-4">
             <div class="bg-white/90 text-slate-900 font-black text-base px-6 py-2 rounded-xl shadow-lg">Stelafunnels</div>
             <button onclick="App.exitPublicFunnel()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2 rounded-xl backdrop-blur-md transition-all border border-white/20">Volver al CRM</button>
@@ -78,20 +79,18 @@
 
     <!-- OVERLAY DE CARGA -->
     <div id="app-loading-screen" class="fixed inset-0 bg-slate-900 z-[100] flex flex-col items-center justify-center gap-3">
-        <div class="w-10 h-10 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
+        <div class="w-10 h-10 border-4 border-white/15 rounded-full animate-spin stela-spinner"></div>
         <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Cargando StelaFunnels...</span>
     </div>
 
-    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN — MODELO A (PROFESIONAL CLARO & 3D) -->
+    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN (ADAPTABLE POR SECTOR) -->
     <div id="view-login" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center hidden">
         <div class="w-full h-full grid grid-cols-1 md:grid-cols-2 bg-white">
             <!-- COLUMNA IZQUIERDA: FORMULARIO -->
             <div class="p-8 md:p-14 lg:p-16 flex flex-col justify-between bg-white text-left overflow-y-auto custom-scrollbar">
                 <div class="max-w-md w-full mx-auto my-auto space-y-6">
-                    <!-- LOGOTIPO AMPLIADO -->
-                    <div class="flex items-center gap-4 mb-6">
-                        <img src="img/imageInmueble2.png" alt="Stelafunnels Logo" class="h-16 sm:h-20 w-auto max-w-[260px] object-contain" onerror="this.src='img/imageInmueble3.png'">
-                    </div>
+                    <!-- LOGOTIPO SVG DINÁMICO POR SECTOR -->
+                    <div id="login-brand-logo" class="flex items-center gap-3 mb-5 min-h-[58px]"></div>
 
                     <div id="oauth-status-banner" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
 
@@ -105,18 +104,18 @@
                         <form onsubmit="App.handlePasswordLogin(event)" class="space-y-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo electrónico *</label>
-                                <input type="email" id="auth-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all placeholder-slate-400">
+                                <input type="email" id="auth-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all placeholder-slate-400">
                             </div>
                             <div>
                                 <div class="flex justify-between items-center mb-1.5">
                                     <label class="block text-xs font-bold text-slate-700">Contraseña *</label>
                                 </div>
-                                <input type="password" id="auth-password" required placeholder="Introduzca su contraseña" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all placeholder-slate-400">
+                                <input type="password" id="auth-password" required placeholder="Introduzca su contraseña" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all placeholder-slate-400">
                             </div>
 
                             <div id="auth-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
 
-                            <button type="submit" id="btn-login-submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg shadow-red-600/20 transition-all">
+                            <button type="submit" id="btn-login-submit" class="w-full stela-btn-primary font-bold text-xs py-3.5 rounded-xl shadow-lg transition-all">
                                 Inicie sesión
                             </button>
                         </form>
@@ -124,7 +123,7 @@
                         <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
                                 ¿Es nuevo por aquí? 
-                                <button type="button" onclick="App.switchAuthMode('signup')" class="text-blue-600 font-bold hover:underline">Crear cuenta</button>
+                                <button type="button" onclick="App.switchAuthMode('signup')" class="stela-text-soft font-bold hover:underline">Crear cuenta</button>
                             </p>
                             <p class="text-[11px] text-slate-400">
                                 ¿Ya recibiste tu código de activación? 
@@ -133,30 +132,42 @@
                         </div>
                     </div>
 
-                    <!-- MÓDULO 2: SOLICITUD DE REGISTRO (EN ESPERA DE CONTRATO) -->
+                    <!-- MÓDULO 2: SOLICITUD DE REGISTRO (CON SELECTOR DE SECTOR) -->
                     <div id="auth-mode-signup" class="hidden space-y-5">
                         <div>
                             <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Solicitar acceso</h2>
-                            <p class="text-xs text-slate-500 mt-1.5">Registra tu empresa. Activaremos tu CRM con un código al confirmar contrato y pago.</p>
+                            <p class="text-xs text-slate-500 mt-1.5">Registra tu empresa y elige tu sector. Activaremos tu CRM con un código al confirmar contrato y pago.</p>
                         </div>
 
                         <form onsubmit="App.handleRegisterSubmit(event)" class="space-y-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Nombre completo / Empresa *</label>
-                                <input type="text" id="reg-name" required placeholder="Nombre de su negocio" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all">
+                                <input type="text" id="reg-name" required placeholder="Nombre de su negocio" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Perfil / Sector del Negocio *</label>
+                                <select id="reg-industry" required onchange="App.onSignupSectorChange(this.value)" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 font-semibold rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all">
+                                    <option value="real_estate">Inmobiliaria</option>
+                                    <option value="legal_consulting">Jurídico</option>
+                                    <option value="aesthetic_beauty">Bienestar</option>
+                                    <option value="education_coaching">Formación</option>
+                                    <option value="local_services">Construcción</option>
+                                    <option value="health_clinic">Dental</option>
+                                    <option value="general" selected>Estándar / Otro Sector</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo electrónico *</label>
-                                <input type="email" id="reg-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all">
+                                <input type="email" id="reg-email" required placeholder="tú@ejemplo.com" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Contraseña *</label>
-                                <input type="password" id="reg-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all">
+                                <input type="password" id="reg-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full text-xs bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-slate-800 transition-all">
                             </div>
 
                             <div id="reg-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
 
-                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg shadow-red-600/20 transition-all">
+                            <button type="submit" class="w-full stela-btn-primary font-bold text-xs py-3.5 rounded-xl shadow-lg transition-all">
                                 Solicitar acceso
                             </button>
                         </form>
@@ -164,7 +175,7 @@
                         <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
                                 ¿Ya tiene una cuenta? 
-                                <button type="button" onclick="App.switchAuthMode('login')" class="text-blue-600 font-bold hover:underline">Inicie sesión</button>
+                                <button type="button" onclick="App.switchAuthMode('login')" class="stela-text-soft font-bold hover:underline">Inicie sesión</button>
                             </p>
                             <p class="text-[11px] text-slate-400">
                                 ¿Ya recibiste tu código? 
@@ -208,7 +219,7 @@
                             <button type="button" onclick="SupportModal.open()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3 rounded-xl transition-all">
                                 Contactar con soporte / contratación
                             </button>
-                            <button type="button" onclick="App.switchAuthMode('login')" class="w-full text-blue-600 hover:underline font-bold text-xs py-2">
+                            <button type="button" onclick="App.switchAuthMode('login')" class="w-full stela-text-soft hover:underline font-bold text-xs py-2">
                                 ← Volver al inicio de sesión
                             </button>
                         </div>
@@ -233,13 +244,13 @@
 
                             <div id="act-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
 
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
+                            <button type="submit" class="w-full stela-btn-primary font-bold text-xs py-3.5 rounded-xl shadow-lg transition-all">
                                 Verificar código y entrar al CRM
                             </button>
                         </form>
 
                         <div class="text-center pt-1">
-                            <button type="button" onclick="App.switchAuthMode('login')" class="text-xs text-blue-600 font-bold hover:underline">
+                            <button type="button" onclick="App.switchAuthMode('login')" class="text-xs stela-text-soft font-bold hover:underline">
                                 ← Volver al inicio de sesión
                             </button>
                         </div>
@@ -266,22 +277,23 @@
                 <!-- PIE DE PÁGINA CON DISPARADOR DE MODAL DE SOPORTE -->
                 <div class="max-w-md w-full mx-auto pt-8 flex justify-between items-center text-xs text-slate-400">
                     <span>© Stelafunnels CRM</span>
-                    <button type="button" onclick="SupportModal.open()" class="inline-flex items-center gap-1.5 text-slate-500 hover:text-blue-600 font-semibold transition-colors">
+                    <button type="button" onclick="SupportModal.open()" class="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-semibold transition-colors">
                         <i data-lucide="headphones" class="w-3.5 h-3.5"></i> Soporte técnico
                     </button>
                 </div>
             </div>
 
-            <!-- COLUMNA DERECHA: PANEL VISUAL AZUL PROFUNDO + EMBUDO 3D -->
-            <div class="hidden md:flex flex-col items-center justify-center p-12 lg:p-16 bg-gradient-to-br from-[#081233] via-[#0e1f52] to-[#070e26] relative overflow-hidden text-white">
+            <!-- COLUMNA DERECHA: PANEL VISUAL ADAPTABLE AL SECTOR + EMBUDO 3D -->
+            <div class="hidden md:flex flex-col items-center justify-center p-12 lg:p-16 stela-login-visual relative overflow-hidden text-white transition-all duration-500">
                 <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(rgba(148,163,184,0.35) 1px, transparent 1px); background-size: 28px 28px;"></div>
-                <div class="absolute -right-24 -top-24 w-[420px] h-[420px] bg-blue-500/20 rounded-full blur-3xl"></div>
-                <div class="absolute -left-24 -bottom-24 w-[420px] h-[420px] bg-emerald-500/15 rounded-full blur-3xl"></div>
+                <div class="stela-glow-a absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full blur-3xl"></div>
+                <div class="stela-glow-b absolute -left-24 -bottom-24 w-[420px] h-[420px] rounded-full blur-3xl"></div>
 
                 <div class="relative z-10 max-w-md w-full flex flex-col items-center text-center space-y-8">
                     <div class="space-y-3">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-blue-200 backdrop-blur-sm">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Suite Comercial All-in-One
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur-sm">
+                            <span id="login-suite-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span id="login-suite-label">Suite Comercial All-in-One</span>
                         </span>
                         <h3 class="text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight text-white">
                             Lanza tus campañas y gestiona tus leads en un solo lugar
@@ -292,7 +304,7 @@
                     </div>
 
                     <div class="relative w-full max-w-[360px] h-[310px] flex items-center justify-center">
-                        <div class="animate-float-slow absolute top-2 left-4 bg-emerald-500/90 backdrop-blur-md border border-emerald-300/40 p-3 rounded-2xl shadow-xl shadow-emerald-900/40 flex items-center gap-2">
+                        <div class="animate-float-slow absolute top-2 left-4 bg-emerald-500/90 backdrop-blur-md border border-emerald-300/40 p-3 rounded-2xl shadow-xl shadow-black/30 flex items-center gap-2">
                             <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white">
                                 <i data-lucide="message-square" class="w-4 h-4"></i>
                             </div>
@@ -303,7 +315,7 @@
                         </div>
 
                         <div class="animate-float-delayed absolute top-4 right-2 bg-white/95 text-slate-800 p-2.5 rounded-2xl shadow-2xl border border-white/60 flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center font-black text-xs shadow">
+                            <div class="w-8 h-8 rounded-full stela-avatar-primary flex items-center justify-center font-black text-xs shadow">
                                 <i data-lucide="trending-up" class="w-4 h-4"></i>
                             </div>
                             <div class="text-left pr-1">
@@ -312,7 +324,7 @@
                             </div>
                         </div>
 
-                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 280 260" class="w-60 h-60 drop-shadow-[0_24px_35px_rgba(0,0,0,0.45)]" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
                             <defs>
                                 <linearGradient id="funnelTop" x1="40" y1="52" x2="240" y2="112" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#60a5fa"/>
@@ -381,14 +393,14 @@
     <!-- MODAL DE SOPORTE TÉCNICO -->
     <div id="modal-support-dom" onclick="if(event.target === this) SupportModal.close()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
         <div class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden text-left transform transition-all">
-            <div class="p-5 bg-gradient-to-r from-[#0b1538] to-[#132963] text-white flex items-center justify-between">
+            <div class="p-5 stela-login-visual text-white flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
                         <i data-lucide="headphones" class="w-5 h-5 text-emerald-300"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-extrabold tracking-tight">Soporte Técnico</h3>
-                        <p class="text-[11px] text-blue-200">Atención directa para clientes</p>
+                        <p class="text-[11px] text-white/75">Atención directa para clientes</p>
                     </div>
                 </div>
                 <button type="button" onclick="SupportModal.close()" class="text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
@@ -444,21 +456,22 @@
     <aside class="w-64 bg-[#0f172a] text-slate-400 flex flex-col z-20 shadow-2xl border-r border-slate-800 shrink-0">
         <div class="p-4 border-b border-slate-800 bg-[#0b1322] flex flex-col gap-2">
             <div class="flex items-center gap-2.5">
-                <img src="img/imageInmueble3.png" alt="Logo Icono" class="w-8 h-8 object-contain" onerror="this.src='img/imageInmueble2.png'">
-                <div>
+                <div id="sidebar-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
+                <div class="min-w-0">
                     <h1 class="text-white font-extrabold text-sm tracking-wide">STELAFUNNELS</h1>
-                    <p class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">CRM SALES</p>
+                    <p id="sidebar-brand-sector" class="text-[10px] font-bold tracking-wider uppercase truncate">CRM SALES</p>
                 </div>
             </div>
             <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 space-y-1.5">
-                <div class="truncate">
+                <div class="flex items-center justify-between gap-2">
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
-                    <p id="sidebar-tenant-name" class="text-xs text-white font-semibold truncate">Cuenta Activa</p>
+                    <div id="sidebar-sector-pill"></div>
                 </div>
+                <p id="sidebar-tenant-name" class="text-xs text-white font-semibold truncate">Cuenta Activa</p>
                 <div class="pt-1.5 border-t border-slate-700/60 flex items-center justify-between gap-2">
                     <div class="truncate">
                         <span class="text-[9px] text-slate-500 font-bold uppercase block">ID del CRM</span>
-                        <span id="sidebar-tenant-id" class="font-mono text-[10px] text-blue-300 font-semibold truncate block">ten_...</span>
+                        <span id="sidebar-tenant-id" class="font-mono text-[10px] text-slate-300 font-semibold truncate block">ten_...</span>
                     </div>
                     <button type="button" onclick="App.copyText(window.currentUser?.tenantId, 'ID del CRM copiado')" title="Copiar ID del CRM" class="shrink-0 p-1.5 rounded-md bg-slate-900/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
                         <i data-lucide="copy" class="w-3 h-3"></i>
@@ -509,7 +522,7 @@
 
         <!-- PERFIL DE USUARIO DINÁMICO -->
         <div class="p-4 border-t border-slate-800 bg-[#0b1322] flex items-center gap-3">
-            <div id="user-avatar-container" class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xs shadow-md overflow-hidden shrink-0">
+            <div id="user-avatar-container" class="w-9 h-9 stela-avatar-primary rounded-xl flex items-center justify-center font-bold text-xs shadow-md overflow-hidden shrink-0">
                 US
             </div>
             <div class="flex-1 overflow-hidden">
@@ -525,12 +538,12 @@
     <main class="flex-1 flex flex-col overflow-hidden">
         <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 z-10 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
-                <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md border border-slate-200 shrink-0">Suite Comercial Activa</span>
+                <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border stela-badge-soft shrink-0">Suite Comercial Activa</span>
                 <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block truncate">Tablero de Control</h2>
-                <span id="current-module-id-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">mod_launchpad</span>
+                <span id="current-module-id-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border stela-badge-soft">mod_launchpad</span>
             </div>
             <div class="flex items-center gap-3">
-                <button onclick="App.openCreateModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
+                <button onclick="App.openCreateModal()" class="stela-btn-primary text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Oportunidad
                 </button>
             </div>
@@ -554,7 +567,7 @@
                                 <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo.</p>
                             </div>
                         </div>
-                        <button onclick="window.location.href='/auth/google'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
+                        <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
                             Conectar
                         </button>
                     </div>
@@ -574,7 +587,7 @@
                             </div>
                         </div>
                         <div id="meta-connection-action" class="flex items-center gap-2 shrink-0">
-                            <button onclick="window.location.href='/auth/facebook'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                            <button onclick="window.location.href='/auth/facebook'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
                                 Conectar
                             </button>
                         </div>
@@ -601,7 +614,7 @@
                             <h3 class="text-2xl font-black text-slate-900 mt-1" id="dash-total-leads">0</h3>
                             <p class="text-[10px] text-slate-400 mt-0.5" id="dash-leads-week">0 en los últimos 7 días</p>
                         </div>
-                        <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+                        <div class="p-3 rounded-xl border stela-badge-soft"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
@@ -647,7 +660,7 @@
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Últimos Leads Entrantes</h4>
-                        <button onclick="App.navigate('contacts')" class="text-xs font-bold text-blue-600 hover:underline">Ver todos los contactos →</button>
+                        <button onclick="App.navigate('contacts')" class="text-xs font-bold stela-text-soft hover:underline">Ver todos los contactos →</button>
                     </div>
                     <div id="dash-recent-leads" class="divide-y divide-slate-100"></div>
                 </div>
@@ -657,14 +670,14 @@
             <section id="view-conversations" class="hidden h-[calc(100vh-140px)] bg-white border border-slate-200 rounded-xl shadow-sm flex overflow-hidden">
                 <div class="w-80 border-r border-slate-200 flex flex-col bg-slate-50 shrink-0">
                     <div class="p-3 border-b border-slate-200 bg-white flex items-center gap-2">
-                        <input type="text" id="chat-search-input" oninput="ChatEngine.render()" placeholder="Filtrar por nombre..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-all">
+                        <input type="text" id="chat-search-input" oninput="ChatEngine.render()" placeholder="Filtrar por nombre..." class="w-full text-xs bg-slate-100 border border-slate-200 p-2 rounded-lg outline-none focus:border-slate-500 focus:bg-white transition-all">
                     </div>
                     <div class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100" id="chat-list-dom"></div>
                 </div>
                 <div class="flex-1 flex flex-col bg-slate-100">
                     <div class="p-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-sm">
                         <div class="flex items-center gap-3">
-                            <div id="chat-header-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-sm"></div>
+                            <div id="chat-header-avatar" class="w-9 h-9 rounded-xl stela-avatar-primary font-bold text-xs flex items-center justify-center shadow-sm"></div>
                             <div>
                                 <h4 class="text-xs font-bold text-slate-800" id="chat-header-name">Selecciona un Lead</h4>
                                 <p class="text-[10px] text-emerald-500 font-bold flex items-center gap-1 mt-0.5">
@@ -676,8 +689,8 @@
                     <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar flex flex-col" id="chat-messages-box"></div>
                     <div class="p-3 bg-white border-t border-slate-200 shrink-0 shadow-xl">
                         <form id="chat-input-form" class="flex gap-2" onsubmit="ChatEngine.sendMessage(event)">
-                            <input type="text" id="chat-text-input" placeholder="Escribe tu respuesta..." class="flex-1 text-xs border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:border-blue-500 transition-all">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <input type="text" id="chat-text-input" placeholder="Escribe tu respuesta..." class="flex-1 text-xs border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:border-slate-500 transition-all">
+                            <button type="submit" class="stela-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
                                 <span>Enviar</span> <i data-lucide="send" class="w-3.5 h-3.5"></i>
                             </button>
                         </form>
@@ -691,9 +704,9 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
                         <div class="relative flex-1 max-w-xs">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, ID, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, ID, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
                         </div>
-                        <select id="pipeline-status-filter" onchange="App.renderPipelineBoard()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                        <select id="pipeline-status-filter" onchange="App.renderPipelineBoard()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-slate-500">
                             <option value="Abierto">Solo Abiertos</option>
                             <option value="Todos">Todos los estados</option>
                             <option value="Ganado">Ganados</option>
@@ -717,12 +730,12 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
                         <div class="relative flex-1 max-w-sm">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, ID, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-blue-500">
+                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, ID, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
                         </div>
-                        <select id="contacts-stage-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                        <select id="contacts-stage-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-slate-500">
                             <option value="all">Todas las fases</option>
                         </select>
-                        <select id="contacts-status-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500">
+                        <select id="contacts-status-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-slate-500">
                             <option value="all">Todos los estados</option>
                             <option value="Abierto">Abierto</option>
                             <option value="Ganado">Ganado</option>
@@ -779,7 +792,7 @@
                         <p class="text-[10px] text-slate-500 mt-1">Captura desde video o campaña</p>
                     </div>
                     <div class="w-64 bg-white border-2 border-slate-200 p-4 rounded-xl text-center shadow-md relative mt-6 node-line-last">
-                        <span class="text-[9px] font-black bg-blue-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">ACCIÓN CRM</span>
+                        <span class="text-[9px] font-black stela-btn-primary px-2 py-0.5 rounded-full uppercase tracking-wider">ACCIÓN CRM</span>
                         <h4 class="text-xs font-black text-slate-800 mt-2">Registrar Lead en Pipeline</h4>
                         <p class="text-[10px] text-slate-500 mt-1">Fase: Lead Entrante</p>
                     </div>
@@ -793,7 +806,7 @@
                             <h3 class="text-sm font-bold text-slate-900">Embudos y Landing Pages</h3>
                             <p class="text-xs text-slate-500">Gestiona tus páginas de captura vinculadas al CRM.</p>
                         </div>
-                        <button onclick="PageBuilder.createNewFunnel()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
+                        <button onclick="PageBuilder.createNewFunnel()" class="stela-btn-primary text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Nuevo Embudo
                         </button>
                     </div>
@@ -822,7 +835,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <button title="Vista previa" onclick="App.openPublicFunnel()" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"><i data-lucide="eye" class="w-4 h-4"></i></button>
-                            <button onclick="PageBuilder.saveChanges(true)" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-4 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
+                            <button onclick="PageBuilder.saveChanges(true)" class="stela-btn-primary font-extrabold text-xs px-4 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
                                 <i data-lucide="send" class="w-3.5 h-3.5"></i> Publicar
                             </button>
                         </div>
@@ -844,7 +857,7 @@
     <!-- MODAL FICHA COMPLETA DEL CONTACTO / LEAD -->
     <div id="modal-lead-detail" onclick="if(event.target === this) App.closeDetailModal()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden text-left">
-            <div class="p-5 bg-gradient-to-r from-[#0f172a] to-[#1e293b] text-white flex items-start justify-between gap-4 shrink-0">
+            <div class="p-5 stela-login-visual text-white flex items-start justify-between gap-4 shrink-0">
                 <div class="min-w-0 space-y-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h3 id="detail-lead-name" class="text-base font-extrabold truncate">Cliente</h3>
@@ -852,22 +865,21 @@
                     </div>
                     <p id="detail-lead-meta" class="text-[11px] text-slate-300">Origen · Fecha</p>
                     <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                        <span id="detail-lead-id-badge" class="font-mono text-[10px] font-bold bg-white/10 border border-white/20 text-blue-200 px-2 py-0.5 rounded-md">ID: lead_...</span>
-                        <button type="button" onclick="App.copyText(Store.activeDetailLeadId, 'ID de registro copiado')" class="text-[10px] font-bold text-slate-300 hover:text-white inline-flex items-center gap-1 bg-white/5 hover:bg-white/15 px-2 py-0.5 rounded-md transition-colors">
+                        <span id="detail-lead-id-badge" class="font-mono text-[10px] font-bold bg-white/10 border border-white/20 text-white px-2 py-0.5 rounded-md">ID: lead_...</span>
+                        <button type="button" onclick="App.copyText(Store.activeDetailLeadId, 'ID de registro copiado')" class="text-[10px] font-bold text-slate-200 hover:text-white inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-md transition-colors">
                             <i data-lucide="copy" class="w-3 h-3"></i> Copiar ID
                         </button>
-                        <button type="button" onclick="App.copyText(window.location.href, 'Enlace directo copiado')" class="text-[10px] font-bold text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/20 px-2 py-0.5 rounded-md transition-colors">
+                        <button type="button" onclick="App.copyText(window.location.href, 'Enlace directo copiado')" class="text-[10px] font-bold text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 px-2 py-0.5 rounded-md transition-colors">
                             <i data-lucide="link" class="w-3 h-3"></i> Copiar enlace
                         </button>
                     </div>
                 </div>
-                <button type="button" onclick="App.closeDetailModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
+                <button type="button" onclick="App.closeDetailModal()" class="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <div class="p-5 overflow-y-auto custom-scrollbar space-y-5 flex-1">
-                <!-- ACCIONES RÁPIDAS DE CONTACTO Y ESTADO -->
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div id="detail-contact-actions" class="flex flex-wrap items-center gap-2"></div>
                     <div class="flex items-center gap-1.5">
@@ -877,15 +889,14 @@
                     </div>
                 </div>
 
-                <!-- RESUMEN COMERCIAL -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                         <p class="text-[10px] font-bold text-slate-400 uppercase">Valor Comercial</p>
-                        <p id="detail-lead-value" class="text-base font-black text-blue-600 mt-0.5">0 €</p>
+                        <p id="detail-lead-value" class="text-base font-black stela-text-soft mt-0.5">0 €</p>
                     </div>
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                         <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Fase del Pipeline</p>
-                        <select id="detail-lead-stage-select" onchange="App.quickChangeStage(this.value)" class="w-full text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 outline-none focus:border-blue-500"></select>
+                        <select id="detail-lead-stage-select" onchange="App.quickChangeStage(this.value)" class="w-full text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 outline-none focus:border-slate-600"></select>
                     </div>
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                         <p class="text-[10px] font-bold text-slate-400 uppercase">Etiquetas</p>
@@ -893,15 +904,13 @@
                     </div>
                 </div>
 
-                <!-- CAMPOS DINÁMICOS DE LA LANDING (custom_data) -->
                 <div class="space-y-2">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600"></i> Respuestas del Formulario / Campos Dinámicos
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 stela-text-soft"></i> Respuestas del Formulario / Campos Dinámicos
                     </h4>
                     <div id="detail-custom-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </div>
 
-                <!-- ATRIBUCIÓN Y ORIGEN (attribution) -->
                 <div id="detail-attribution-block" class="space-y-2 hidden">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i> Atribución de Campaña / Landing
@@ -909,7 +918,6 @@
                     <div id="detail-attribution-grid" class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
                 </div>
 
-                <!-- NOTAS INTERNAS COMERCIALES -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -917,7 +925,7 @@
                         </h4>
                         <span id="detail-note-saved" class="hidden text-[10px] font-bold text-emerald-600">✓ Nota guardada</span>
                     </div>
-                    <textarea id="detail-lead-notes" rows="3" placeholder="Escribe seguimiento, acuerdos, presupuesto o próximos pasos..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-blue-500"></textarea>
+                    <textarea id="detail-lead-notes" rows="3" placeholder="Escribe seguimiento, acuerdos, presupuesto o próximos pasos..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-500"></textarea>
                     <div class="flex justify-end">
                         <button type="button" onclick="App.saveDetailNotes()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all">
                             Guardar nota
@@ -931,7 +939,7 @@
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar contacto
                 </button>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="App.editFromDetail()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-4 py-2 rounded-xl text-xs font-bold transition-all">
+                    <button type="button" onclick="App.editFromDetail()" class="border stela-badge-soft px-4 py-2 rounded-xl text-xs font-bold transition-all">
                         Editar datos
                     </button>
                     <button type="button" onclick="App.closeDetailModal()" class="bg-slate-200/70 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition-all">
@@ -953,26 +961,26 @@
                 <input type="hidden" id="form-lead-id">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nombre Completo del Cliente *</label>
-                    <input type="text" id="form-lead-name" required class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                    <input type="text" id="form-lead-name" required class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Email</label>
-                        <input type="email" id="form-lead-email" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        <input type="email" id="form-lead-email" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Teléfono Móvil</label>
-                        <input type="text" id="form-lead-phone" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        <input type="text" id="form-lead-phone" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Comercial Trato</label>
-                        <input type="number" step="0.01" id="form-lead-value" value="0" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        <input type="number" step="0.01" id="form-lead-value" value="0" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Origen de Tráfico</label>
-                        <input type="text" id="form-lead-source" list="lead-source-options" placeholder="Ej. Meta Ads, Landing Page..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                        <input type="text" id="form-lead-source" list="lead-source-options" placeholder="Ej. Meta Ads, Landing Page..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                         <datalist id="lead-source-options">
                             <option value="Meta Ads">
                             <option value="Landing Page">
@@ -986,11 +994,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline</label>
-                        <select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500"></select>
+                        <select id="form-lead-stage" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-slate-600"></select>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Estado</label>
-                        <select id="form-lead-status" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-blue-500">
+                        <select id="form-lead-status" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 bg-white outline-none focus:border-slate-600">
                             <option value="Abierto">Abierto</option>
                             <option value="Ganado">Ganado</option>
                             <option value="Perdido">Perdido</option>
@@ -999,16 +1007,16 @@
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Etiquetas (separadas por coma)</label>
-                    <input type="text" id="form-lead-tags" placeholder="Ej. VIP, Inmueble, Urgente" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                    <input type="text" id="form-lead-tags" placeholder="Ej. VIP, Inmueble, Urgente" class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nota interna</label>
-                    <textarea id="form-lead-notes" rows="2" placeholder="Detalles adicionales del cliente..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                    <textarea id="form-lead-notes" rows="2" placeholder="Detalles adicionales del cliente..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-600"></textarea>
                 </div>
                 <div id="form-lead-error" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"></div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
                     <button type="button" onclick="App.closeModal()" class="border border-slate-200 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 transition-colors">Cancelar</button>
-                    <button type="submit" id="btn-save-lead" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md">Guardar Datos</button>
+                    <button type="submit" id="btn-save-lead" class="stela-btn-primary px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md">Guardar Datos</button>
                 </div>
             </form>
         </div>
@@ -1058,6 +1066,7 @@
             activeDetailLeadId: null,
             draggingLeadId: null,
             currentView: 'launchpad',
+            activeTheme: null,
 
             init() {
                 this.funnels = [
@@ -1131,15 +1140,15 @@
                 if (this.currentStep === 1) {
                     container.innerHTML = `
                         <div class="text-center space-y-1">
-                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider bg-blue-50 px-2.5 py-1 rounded-full">Paso 1 de 2</span>
+                            <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border stela-badge-soft">Paso 1 de 2</span>
                             <h3 class="font-extrabold text-xs text-slate-500 uppercase">Solicitud de Información</h3>
                             <h4 class="font-black text-lg text-slate-900">¿Qué te interesa conocer? *</h4>
                         </div>
                         <div class="space-y-2.5 pt-2">
-                            <input type="text" id="pub-interest" placeholder="Ej. Cotización, consulta, servicio..." class="w-full border border-slate-300 p-3.5 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
-                            <input type="number" id="pub-value" placeholder="Presupuesto estimado (opcional)" class="w-full border border-slate-300 p-3.5 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
+                            <input type="text" id="pub-interest" placeholder="Ej. Cotización, consulta, servicio..." class="w-full border border-slate-300 p-3.5 rounded-xl text-xs font-semibold outline-none focus:border-slate-800">
+                            <input type="number" id="pub-value" placeholder="Presupuesto estimado (opcional)" class="w-full border border-slate-300 p-3.5 rounded-xl text-xs font-semibold outline-none focus:border-slate-800">
                         </div>
-                        <button onclick="PublicFunnelEngine.nextStep()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-4 rounded-2xl shadow-xl transition-all">Siguiente →</button>
+                        <button onclick="PublicFunnelEngine.nextStep()" class="w-full stela-btn-primary font-extrabold text-xs py-4 rounded-2xl shadow-xl transition-all">Siguiente →</button>
                     `;
                 } else if (this.currentStep === 2) {
                     container.innerHTML = `
@@ -1155,7 +1164,7 @@
                         </div>
                         <div class="flex gap-3 pt-2">
                             <button onclick="PublicFunnelEngine.prevStep()" class="w-1/2 border border-slate-300 py-3.5 rounded-2xl font-bold text-xs">← Atrás</button>
-                            <button onclick="PublicFunnelEngine.finish()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-xs shadow-xl">Enviar Datos</button>
+                            <button onclick="PublicFunnelEngine.finish()" class="w-1/2 stela-btn-primary py-3.5 rounded-2xl font-bold text-xs shadow-xl">Enviar Datos</button>
                         </div>
                     `;
                 } else if (this.currentStep === 3) {
@@ -1234,6 +1243,16 @@
             pendingTenantId: '',
             toastTimer: null,
 
+            applyBrandTheme(industryKey) {
+                if (typeof StelaTheme === 'undefined') return null;
+                Store.activeTheme = StelaTheme.apply(industryKey || 'general');
+                return Store.activeTheme;
+            },
+
+            onSignupSectorChange(industryKey) {
+                this.applyBrandTheme(industryKey);
+            },
+
             showToast(msg) {
                 const toast = document.getElementById('crm-toast');
                 const txt = document.getElementById('crm-toast-text');
@@ -1257,8 +1276,10 @@
 
             buildCrmPath(viewId, recordId = null) {
                 const tenantId = window.currentUser?.tenantId || 'crm';
+                const theme = StelaTheme.getTheme(window.currentUser?.industry || 'general');
+                const sectorSlug = theme.slug || 'General';
                 const modId = MODULE_IDS[viewId] || MODULE_IDS.launchpad;
-                const base = `/crm/${encodeURIComponent(tenantId)}/${encodeURIComponent(modId)}`;
+                const base = `/${encodeURIComponent(sectorSlug)}/${encodeURIComponent(tenantId)}/${encodeURIComponent(modId)}`;
                 return recordId ? `${base}/${encodeURIComponent(recordId)}` : base;
             },
 
@@ -1275,11 +1296,17 @@
 
             parseRouteFromUrl() {
                 const parts = window.location.pathname.split('/').filter(Boolean);
-                if (parts[0] === 'crm' && parts.length >= 3) {
-                    const modId = decodeURIComponent(parts[2]);
-                    const recordId = parts[3] ? decodeURIComponent(parts[3]) : null;
-                    const viewId = MODULE_ID_TO_VIEW[modId] || 'launchpad';
-                    return { viewId, recordId };
+                // Formato actual: /<Sector>/<tenantId>/<modId>/<recordId>
+                // Formato anterior compatible: /crm/<tenantId>/<modId>/<recordId>
+                if (parts.length >= 3) {
+                    const first = decodeURIComponent(parts[0]);
+                    const isSectorRoute = Boolean(StelaTheme.resolveSectorFromPathname('/' + first));
+                    if (isSectorRoute || first === 'crm') {
+                        const modId = decodeURIComponent(parts[2]);
+                        const recordId = parts[3] ? decodeURIComponent(parts[3]) : null;
+                        const viewId = MODULE_ID_TO_VIEW[modId] || 'launchpad';
+                        return { viewId, recordId };
+                    }
                 }
                 return { viewId: 'launchpad', recordId: null };
             },
@@ -1306,7 +1333,9 @@
 
             openExternalModule(path, modId) {
                 const tenantId = window.currentUser?.tenantId || '';
+                const theme = StelaTheme.getTheme(window.currentUser?.industry || 'general');
                 const params = new URLSearchParams();
+                if (theme.slug) params.set('sector', theme.slug);
                 if (tenantId) params.set('crmId', tenantId);
                 if (modId) params.set('mod', modId);
                 const query = params.toString();
@@ -1322,12 +1351,21 @@
                 if (socialBlock) {
                     socialBlock.classList.toggle('hidden', mode === 'pending' || mode === 'activate');
                 }
+                if (mode === 'login') {
+                    const urlSector = StelaTheme.resolveSectorFromPathname(window.location.pathname) || 'general';
+                    this.applyBrandTheme(urlSector);
+                } else if (mode === 'signup') {
+                    const sel = document.getElementById('reg-industry');
+                    if (sel) this.applyBrandTheme(sel.value);
+                }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            showPendingScreen(email, tenantId = '') {
+            showPendingScreen(email, tenantId = '', industryKey = '') {
                 this.pendingEmail = email || '';
                 this.pendingTenantId = tenantId || '';
+                if (industryKey) this.applyBrandTheme(industryKey);
+
                 const label = document.getElementById('pending-email-label');
                 if (label) label.textContent = email || 'tu correo';
 
@@ -1345,7 +1383,8 @@
                 this.switchAuthMode('pending');
             },
 
-            openActivateWithEmail(email) {
+            openActivateWithEmail(email, industryKey = '') {
+                if (industryKey) this.applyBrandTheme(industryKey);
                 const targetEmail = email || this.pendingEmail || document.getElementById('auth-email')?.value?.trim() || '';
                 const input = document.getElementById('act-email');
                 if (input && targetEmail) input.value = targetEmail;
@@ -1388,7 +1427,7 @@
                         await this.restoreRouteFromUrl(true);
                     } else if (data.needsActivation) {
                         this.pendingTenantId = data.tenantId || '';
-                        this.openActivateWithEmail(data.email || email);
+                        this.openActivateWithEmail(data.email || email, data.industry || '');
                         const actAlert = document.getElementById('act-alert-box');
                         if (actAlert) {
                             actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
@@ -1396,7 +1435,7 @@
                             actAlert.classList.remove('hidden');
                         }
                     } else if (data.pending) {
-                        this.showPendingScreen(data.email || email, data.tenantId || '');
+                        this.showPendingScreen(data.email || email, data.tenantId || '', data.industry || '');
                     } else {
                         this.showAuthError(data.error || 'Credenciales inválidas.');
                     }
@@ -1408,6 +1447,7 @@
             async handleRegisterSubmit(e) {
                 e.preventDefault();
                 const name = document.getElementById('reg-name').value.trim();
+                const industry = document.getElementById('reg-industry').value || 'general';
                 const email = document.getElementById('reg-email').value.trim();
                 const password = document.getElementById('reg-password').value;
                 const alertBox = document.getElementById('reg-alert-box');
@@ -1416,12 +1456,12 @@
                     const res = await fetch('/api/auth/register', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ name, email, password, industry: 'general' })
+                        body: JSON.stringify({ name, email, password, industry })
                     });
                     const data = await res.json();
                     if (data.success && data.pending) {
                         if (alertBox) alertBox.classList.add('hidden');
-                        this.showPendingScreen(data.email || email, data.tenantId || '');
+                        this.showPendingScreen(data.email || email, data.tenantId || '', data.industry || industry);
                     } else if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
@@ -1495,6 +1535,16 @@
                 Store.init();
                 this.populateStageSelectors();
 
+                // Aplica el tema según el sector de la URL (o Estándar si está en "/")
+                const initialSector =
+                    StelaTheme.resolveSectorFromPathname(window.location.pathname) ||
+                    StelaTheme.resolveFromQuery(window.location.search) ||
+                    'general';
+                this.applyBrandTheme(initialSector);
+
+                const regSelect = document.getElementById('reg-industry');
+                if (regSelect) regSelect.value = initialSector;
+
                 window.addEventListener('popstate', () => {
                     if (window.currentUser && window.currentUser.tenantId) {
                         this.restoreRouteFromUrl(true);
@@ -1513,13 +1563,14 @@
                 const oauthSuccess = urlParams.get('success');
                 const oauthEmail = urlParams.get('email') || '';
                 const oauthTenantId = urlParams.get('tenantId') || '';
+                const oauthIndustry = urlParams.get('industry') || '';
                 const banner = document.getElementById('oauth-status-banner');
 
                 if (oauthError === 'account_pending') {
-                    this.showPendingScreen(oauthEmail, oauthTenantId);
+                    this.showPendingScreen(oauthEmail, oauthTenantId, oauthIndustry || initialSector);
                 } else if (oauthError === 'account_needs_activation') {
                     this.pendingTenantId = oauthTenantId;
-                    this.openActivateWithEmail(oauthEmail);
+                    this.openActivateWithEmail(oauthEmail, oauthIndustry || initialSector);
                     const actAlert = document.getElementById('act-alert-box');
                     if (actAlert) {
                         actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
@@ -1572,18 +1623,24 @@
 
             setUserProfileUI(user) {
                 window.currentUser = user;
+                const theme = this.applyBrandTheme(user.industry || 'general');
+
                 const nameEl = document.getElementById('user-name-display');
                 const emailEl = document.getElementById('user-email-display');
                 const avatarEl = document.getElementById('user-avatar-container');
                 const tenantEl = document.getElementById('sidebar-tenant-name');
                 const tenantIdEl = document.getElementById('sidebar-tenant-id');
                 const bizEl = document.getElementById('public-funnel-business');
+                const badgeEl = document.getElementById('page-title-badge');
 
                 if (tenantEl && user.name) tenantEl.innerText = user.name;
                 if (tenantIdEl && user.tenantId) tenantIdEl.innerText = user.tenantId;
                 if (bizEl && user.name) bizEl.innerText = user.name;
                 if (nameEl) nameEl.innerText = user.name || 'Usuario';
                 if (emailEl) emailEl.innerText = user.email || 'cliente@empresa.com';
+                if (badgeEl && theme) {
+                    badgeEl.innerText = theme.isStandard ? 'Suite Comercial Activa' : `Suite ${theme.label}`;
+                }
                 if (avatarEl) {
                     if (user.picture) {
                         avatarEl.innerHTML = `<img src="${user.picture}" alt="Avatar" class="w-full h-full object-cover">`;
@@ -1638,7 +1695,7 @@
                 
                 const targetNav = document.getElementById(`nav-${viewId}`);
                 if (targetNav) {
-                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all text-white bg-blue-600/10 border-l-4 border-blue-600";
+                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all stela-nav-active";
                     const titleEl = document.getElementById('current-view-title');
                     if (titleEl) titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
                 }
@@ -1710,6 +1767,7 @@
                 document.getElementById('dash-won-lost-summary').innerText = `${wonLeads.length} ganados · ${lostLeads.length} perdidos`;
                 document.getElementById('dash-open-opps').innerText = openLeads.length;
 
+                const primaryColor = Store.activeTheme?.primary || '#2563eb';
                 const funnelContainer = document.getElementById('dash-funnel-container');
                 if (funnelContainer) {
                     funnelContainer.innerHTML = Object.keys(STAGES).map(k => {
@@ -1741,7 +1799,7 @@
                                 data: Object.keys(STAGES).map(k =>
                                     leads.filter(l => l.stage === k && l.status !== 'Perdido').reduce((s, l) => s + l.value, 0)
                                 ),
-                                backgroundColor: ['#3b82f6', '#6366f1', '#f59e0b', '#14b8a6', '#10b981'],
+                                backgroundColor: primaryColor,
                                 borderRadius: 8
                             }]
                         },
@@ -1769,7 +1827,7 @@
                                     <p class="text-[11px] text-slate-500 truncate mt-0.5"><span class="font-mono text-[10px] text-slate-400">${escHtml(l.id)}</span> · ${escHtml(l.source || 'Landing Page')} · ${escHtml(l.phone || l.email || 'Sin contacto')} · ${formatShortDate(l.created_at)}</p>
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <p class="text-xs font-extrabold text-blue-600">${formatMoney(l.value, l.currency)}</p>
+                                    <p class="text-xs font-extrabold stela-text-soft">${formatMoney(l.value, l.currency)}</p>
                                     <p class="text-[10px] text-slate-400">${STAGES[l.stage]?.name || l.stage}</p>
                                 </div>
                             </div>
@@ -1807,7 +1865,7 @@
                             <div draggable="true"
                                  ondragstart="App.onCardDragStart(event, '${l.id}')"
                                  onclick="App.openDetailModal('${l.id}')"
-                                 class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-grab active:cursor-grabbing space-y-2">
+                                 class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing space-y-2">
                                 <div class="flex justify-between items-start gap-2">
                                     <div class="min-w-0">
                                         <h4 class="font-bold text-xs text-slate-900 leading-snug line-clamp-2">${escHtml(l.name)}</h4>
@@ -1816,18 +1874,18 @@
                                     ${l.status !== 'Abierto' ? statusBadgeHtml(l.status) : ''}
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <p class="text-xs font-extrabold text-blue-600">${formatMoney(l.value, l.currency)}</p>
+                                    <p class="text-xs font-extrabold stela-text-soft">${formatMoney(l.value, l.currency)}</p>
                                     <span class="text-[10px] text-slate-400">${formatShortDate(l.created_at)}</span>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-1 text-[10px]">
                                     <span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-semibold truncate max-w-[160px]">${escHtml(l.source || 'Landing Page')}</span>
-                                    ${customCount > 0 ? `<span class="bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-semibold">${customCount} campos</span>` : ''}
+                                    ${customCount > 0 ? `<span class="px-1.5 py-0.5 rounded font-semibold border stela-badge-soft">${customCount} campos</span>` : ''}
                                 </div>
                                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
                                     <span class="truncate max-w-[140px]">${escHtml(l.phone || l.email || 'Sin datos')}</span>
                                     <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                                        ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="WhatsApp" class="p-1 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><i data-lucide="message-circle" class="w-3 h-3"></i></a>` : ''}
-                                        <button type="button" onclick="App.openEditModal('${l.id}')" title="Editar" class="p-1 rounded bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                                        ${waNum ? `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" title="WhatsApp" class="p-1 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><i data-lucide="message-circle" class="w-3 h-3"></i></a>` : ''}
+                                        <button type="button" onclick="App.openEditModal('${l.id}')" title="Editar" class="p-1 rounded bg-slate-100 text-slate-600 hover:bg-slate-200"><i data-lucide="pencil" class="w-3 h-3"></i></button>
                                     </div>
                                 </div>
                             </div>`;
@@ -1939,18 +1997,18 @@
                     return `
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <td class="p-4">
-                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="font-bold text-slate-900 hover:text-blue-600 text-left">
+                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="font-bold text-slate-900 hover:underline text-left">
                                     ${escHtml(l.name)}
                                 </button>
                                 <div class="flex items-center gap-1.5 mt-0.5">
-                                    <span class="font-mono text-[10px] text-blue-600/80 bg-blue-50 px-1.5 py-0.2 rounded">${escHtml(l.id)}</span>
+                                    <span class="font-mono text-[10px] px-1.5 py-0.2 rounded border stela-badge-soft">${escHtml(l.id)}</span>
                                     <span class="text-[10px] text-slate-400">· ${formatShortDate(l.created_at)}</span>
                                 </div>
                             </td>
                             <td class="p-4">
                                 <div class="flex items-center gap-1.5 font-medium text-slate-700">
                                     <span>${escHtml(l.phone || '-')}</span>
-                                    ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" title="Abrir WhatsApp" class="text-emerald-600 hover:text-emerald-700"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
+                                    ${waNum ? `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" title="Abrir WhatsApp" class="text-emerald-600 hover:text-emerald-700"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>` : ''}
                                 </div>
                                 <div class="text-[11px] text-slate-400">${l.email ? `<a href="mailto:${escHtml(l.email)}" class="hover:underline">${escHtml(l.email)}</a>` : '-'}</div>
                             </td>
@@ -1968,8 +2026,8 @@
                                 </div>
                             </td>
                             <td class="p-4 text-right whitespace-nowrap space-x-2">
-                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="text-slate-700 hover:text-blue-600 font-bold hover:underline">Ver ficha</button>
-                                <button type="button" onclick="App.openEditModal('${l.id}')" class="text-blue-600 font-bold hover:underline">Editar</button>
+                                <button type="button" onclick="App.openDetailModal('${l.id}')" class="text-slate-700 hover:underline font-bold">Ver ficha</button>
+                                <button type="button" onclick="App.openEditModal('${l.id}')" class="stela-text-soft font-bold hover:underline">Editar</button>
                                 <button type="button" onclick="App.deleteLeadById('${l.id}')" class="text-rose-500 hover:text-rose-700 font-bold hover:underline">Eliminar</button>
                             </td>
                         </tr>`;
@@ -2045,13 +2103,13 @@
                 const waNum = cleanPhoneForWa(lead.phone);
                 let actionsHtml = '';
                 if (lead.phone) {
-                    actionsHtml += `<a href="tel:${escHtml(lead.phone)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"><i data-lucide="phone" class="w-3.5 h-3.5 text-blue-600"></i> ${escHtml(lead.phone)}</a>`;
+                    actionsHtml += `<a href="tel:${escHtml(lead.phone)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"><i data-lucide="phone" class="w-3.5 h-3.5 stela-text-soft"></i> ${escHtml(lead.phone)}</a>`;
                 }
                 if (waNum) {
-                    actionsHtml += `<a href="https://wa.me/${waNum}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>`;
+                    actionsHtml += `<a href="[https://wa.me/$](https://wa.me/$){waNum}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>`;
                 }
                 if (lead.email) {
-                    actionsHtml += `<a href="mailto:${escHtml(lead.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold"><i data-lucide="mail" class="w-3.5 h-3.5"></i> ${escHtml(lead.email)}</a>`;
+                    actionsHtml += `<a href="mailto:${escHtml(lead.email)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border stela-badge-soft text-xs font-bold"><i data-lucide="mail" class="w-3.5 h-3.5"></i> ${escHtml(lead.email)}</a>`;
                 }
                 actionsBox.innerHTML = actionsHtml || '<span class="text-xs text-slate-400">Sin teléfono ni correo registrados.</span>';
 
@@ -2346,11 +2404,11 @@
                 if (tbody) {
                     tbody.innerHTML = Store.funnels.map(f => `
                         <tr class="hover:bg-slate-50 border-b border-slate-100">
-                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:text-blue-600" onclick="PageBuilder.openBuilder()">${escHtml(f.name)}</td>
+                            <td class="p-4 font-bold text-slate-900 cursor-pointer hover:underline" onclick="PageBuilder.openBuilder()">${escHtml(f.name)}</td>
                             <td class="p-4 text-slate-500">${escHtml(f.updated)}</td>
                             <td class="p-4 font-semibold text-slate-700">${f.steps} Pasos</td>
                             <td class="p-4 text-right">
-                                <button onclick="PageBuilder.openBuilder()" class="text-blue-600 font-bold hover:underline">Abrir Embudo</button>
+                                <button onclick="PageBuilder.openBuilder()" class="stela-text-soft font-bold hover:underline">Abrir Embudo</button>
                             </td>
                         </tr>`).join('');
                 }
@@ -2398,7 +2456,7 @@
                     const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].text : (l.source || 'Lead entrante');
                     const isAct = l.id === Store.activeChatId;
                     list.innerHTML += `
-                        <div onclick="ChatEngine.setActive('${l.id}')" class="p-3 cursor-pointer border-b transition-all ${isAct ? 'bg-blue-50/80 border-l-4 border-blue-600' : 'bg-white hover:bg-slate-100'}">
+                        <div onclick="ChatEngine.setActive('${l.id}')" class="p-3 cursor-pointer border-b transition-all ${isAct ? 'border-l-4 stela-border-accent stela-badge-soft' : 'bg-white hover:bg-slate-100'}">
                             <div class="flex justify-between items-center"><h4 class="text-xs font-bold text-slate-800 truncate">${escHtml(l.name)}</h4><span class="text-[9px] text-slate-400 uppercase font-black">Lead</span></div>
                             <p class="text-[11px] text-slate-500 truncate mt-1">${escHtml(lastMsg)}</p>
                         </div>`;
@@ -2431,7 +2489,7 @@
                     const isLead = m.sender === 'lead';
                     box.innerHTML += `
                         <div class="flex max-w-[80%] ${isLead ? 'mr-auto' : 'ml-auto justify-end'}">
-                            <div class="p-3 text-xs rounded-2xl shadow-sm ${isLead ? 'bg-white text-slate-800 rounded-tl-none border' : 'bg-blue-600 text-white rounded-tr-none'}">${escHtml(m.text)}</div>
+                            <div class="p-3 text-xs rounded-2xl shadow-sm ${isLead ? 'bg-white text-slate-800 rounded-tl-none border' : 'stela-btn-primary rounded-tr-none'}">${escHtml(m.text)}</div>
                         </div>`;
                 });
                 box.scrollTop = box.scrollHeight;
@@ -2468,7 +2526,7 @@
                             <div class="w-9 h-9 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-sm">
                                 <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
                             </div>
-                            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
+                            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" class="stela-btn-primary text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
                                 Lanzar Anuncios
                             </button>
                         </div>
@@ -2478,7 +2536,7 @@
                     }
                 } else {
                     actionContainer.innerHTML = `
-                        <button onclick="window.location.href='/auth/facebook'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                        <button onclick="window.location.href='/auth/facebook'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
                             Conectar
                         </button>
                     `;
