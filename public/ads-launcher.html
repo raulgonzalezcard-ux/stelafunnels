@@ -94,7 +94,7 @@
         </div>
 
         <!-- ========================================================= -->
-        <!-- VISTA 1: TABLERO DE CONTROL Y CAMPAÑAS (ESTILO CAPTURA)   -->
+        <!-- VISTA 1: TABLERO DE CONTROL Y CAMPAÑAS                    -->
         <!-- ========================================================= -->
         <section id="view-dashboard" class="space-y-6">
             <!-- OVERVIEW + SELECTOR DE FECHAS -->
@@ -419,9 +419,9 @@
                                 </div>
                             </div>
                             <p id="preview-primary-text" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">Tu texto principal aparecerá aquí encima del vídeo...</p>
-                            <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-video flex items-center justify-center">
-                                <img id="preview-thumb-img" class="hidden w-full h-full object-cover" alt="Portada">
-                                <video id="preview-video-el" class="hidden w-full h-full object-cover" muted playsinline controls></video>
+                            <div class="relative rounded-xl overflow-hidden bg-slate-900 min-h-[220px] max-h-[420px] flex items-center justify-center">
+                                <img id="preview-thumb-img" class="hidden w-full max-h-[420px] object-contain" alt="Portada">
+                                <video id="preview-video-el" class="hidden w-full max-h-[420px] object-contain" muted playsinline controls></video>
                                 <div id="preview-media-placeholder" class="text-center text-slate-400 p-4">
                                     <i data-lucide="video" class="w-8 h-8 mx-auto mb-1 opacity-60"></i>
                                     <p class="text-[11px] font-semibold">Sube un vídeo para previsualizar</p>
