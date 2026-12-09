@@ -138,6 +138,23 @@ function classifyCampaignBucket(camp) {
     return 'paused';
 }
 
+async function resolvePageInstagramId(pageId, accessToken, requestedId) {
+    const cleanRequested = String(requestedId || '').trim();
+    if (cleanRequested && cleanRequested !== 'null' && cleanRequested !== 'undefined') {
+        return cleanRequested;
+    }
+    try {
+        const resp = await fetch(
+            `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(pageId)}` +
+            `?fields=instagram_business_account{id}&access_token=${encodeURIComponent(accessToken)}`
+        );
+        const data = await resp.json();
+        return data?.instagram_business_account?.id || null;
+    } catch {
+        return null;
+    }
+}
+
 // ==========================================
 // 1. OBTENER CUENTAS PUBLICITARIAS, PÁGINAS Y LANDINGS DEL CLIENTE
 // ==========================================
@@ -425,18 +442,41 @@ router.post(
                 videoCreativeSpec.image_url = thumbnailUrl;
             }
 
-            const objectStorySpec = {
+            const resolvedInstagramId = await resolvePageInstagramId(pageId, accessToken, instagramActorId);
+            const baseStorySpec = {
                 page_id: pageId,
                 video_data: videoCreativeSpec
             };
-            if (instagramActorId) {
-                objectStorySpec.instagram_actor_id = instagramActorId;
-            }
 
-            const creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
-                name: `${campaignName.trim()} - Creativo`,
-                object_story_spec: objectStorySpec
-            });
+            let creativeRes;
+            if (resolvedInstagramId) {
+                try {
+                    creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+                        name: `${campaignName.trim()} - Creativo`,
+                        object_story_spec: {
+                            ...baseStorySpec,
+                            instagram_actor_id: resolvedInstagramId
+                        }
+                    });
+                } catch (igErr) {
+                    const msg = String(igErr?.message || '');
+                    const isIgActorError =
+                        msg.includes('instagram_actor_id') ||
+                        msg.toLowerCase().includes('instagram');
+                    if (!isIgActorError) throw igErr;
+
+                    console.warn('Reintentando creativo sin instagram_actor_id:', msg);
+                    creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+                        name: `${campaignName.trim()} - Creativo`,
+                        object_story_spec: baseStorySpec
+                    });
+                }
+            } else {
+                creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+                    name: `${campaignName.trim()} - Creativo`,
+                    object_story_spec: baseStorySpec
+                });
+            }
             const metaCreativeId = creativeRes.id;
 
             // PASO E: Crear el Anuncio final
