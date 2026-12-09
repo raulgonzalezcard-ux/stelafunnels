@@ -133,6 +133,25 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            ALTER TABLE tenants
+            ADD COLUMN IF NOT EXISTS plan_type TEXT DEFAULT 'annual',
+            ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
+            ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
+            ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS legal_name TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS tax_id TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS contact_email TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS website TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS address TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS city TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS postal_code TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS dsa_beneficiary TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS dsa_payer TEXT DEFAULT '';
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

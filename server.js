@@ -269,6 +269,7 @@ app.post('/api/auth/login', async (req, res) => {
             id: user.id,
             tenantId: user.tenant_id,
             name: user.name,
+            companyName: user.tenant_name || user.name,
             email: user.email,
             industry: user.industry || 'general',
             currency: user.currency || 'EUR',
@@ -297,7 +298,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
         }
 
         const result = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
              FROM users u
              JOIN tenants t ON t.id = u.tenant_id
              WHERE u.email = $1`,
@@ -365,6 +366,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
             id: user.id,
             tenantId: user.tenant_id,
             name: user.name,
+            companyName: user.tenant_name || user.name,
             email: user.email,
             industry: user.industry || 'general',
             currency: user.currency || 'EUR',
@@ -396,30 +398,41 @@ app.get('/api/user-session', async (req, res) => {
     try {
         if (req.session.user.id) {
             const fresh = await pool.query(
-                `SELECT u.name, u.email, u.role, u.status, t.industry, t.currency, t.subscription_status
+                `SELECT u.name, u.email, u.role, u.status, t.name AS tenant_name, t.industry, t.currency, t.subscription_status
                  FROM users u
                  LEFT JOIN tenants t ON t.id = u.tenant_id
                  WHERE u.id = $1`,
                 [req.session.user.id]
             );
-            if (fresh.rows.length > 0) {
-                const row = fresh.rows[0];
-                if (row.status === 'suspended' || row.subscription_status === 'suspended') {
-                    return res.json({ loggedIn: false, suspended: true });
-                }
-                if (row.role !== 'superadmin' && (row.status === 'pending' || row.subscription_status === 'pending')) {
-                    return res.json({ loggedIn: false, pending: true });
-                }
-                req.session.user = {
-                    ...req.session.user,
-                    name: row.name || req.session.user.name,
-                    email: row.email || req.session.user.email,
-                    role: row.role || req.session.user.role,
-                    status: row.status || req.session.user.status,
-                    industry: row.industry || req.session.user.industry || 'general',
-                    currency: row.currency || req.session.user.currency || 'EUR'
-                };
+
+            if (fresh.rows.length === 0) {
+                return req.session.destroy(() => {
+                    res.clearCookie('connect.sid');
+                    res.json({ loggedIn: false, deleted: true });
+                });
             }
+
+            const row = fresh.rows[0];
+            if (row.status === 'suspended' || row.subscription_status === 'suspended') {
+                return req.session.destroy(() => {
+                    res.clearCookie('connect.sid');
+                    res.json({ loggedIn: false, suspended: true });
+                });
+            }
+            if (row.role !== 'superadmin' && (row.status === 'pending' || row.subscription_status === 'pending')) {
+                return res.json({ loggedIn: false, pending: true });
+            }
+
+            req.session.user = {
+                ...req.session.user,
+                name: row.name || req.session.user.name,
+                companyName: row.tenant_name || row.name || req.session.user.name,
+                email: row.email || req.session.user.email,
+                role: row.role || req.session.user.role,
+                status: row.status || req.session.user.status,
+                industry: row.industry || req.session.user.industry || 'general',
+                currency: row.currency || req.session.user.currency || 'EUR'
+            };
         }
     } catch (err) {
         console.error('Error sincronizando sesión:', err);
@@ -439,6 +452,129 @@ app.post('/api/logout', (req, res) => {
         res.clearCookie('connect.sid');
         res.json({ success: true });
     });
+});
+
+app.get('/api/company/profile', requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT id, name, industry, country, currency, timezone,
+                    legal_name, tax_id, phone, contact_email, website,
+                    address, city, postal_code, logo_url, dsa_beneficiary, dsa_payer,
+                    subscription_status, current_period_end
+             FROM tenants
+             WHERE id = $1`,
+            [req.session.user.tenantId]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
+        }
+        res.json({ success: true, company: result.rows[0] });
+    } catch (err) {
+        console.error('Error consultando perfil de empresa:', err);
+        res.status(500).json({ success: false, error: 'Error al cargar los datos de la empresa.' });
+    }
+});
+
+app.put('/api/company/profile', requireAuth, async (req, res) => {
+    const client = await pool.connect();
+    try {
+        const tenantId = req.session.user.tenantId;
+        const {
+            name, legal_name, tax_id, phone, contact_email, website,
+            address, city, postal_code, country, currency, timezone,
+            logo_url, dsa_beneficiary, dsa_payer
+        } = req.body;
+
+        const cleanName = String(name || '').trim();
+        if (!cleanName) {
+            return res.status(400).json({ success: false, error: 'El nombre comercial de la empresa es obligatorio.' });
+        }
+
+        await client.query('BEGIN');
+
+        const updated = await client.query(
+            `UPDATE tenants
+             SET name = $1,
+                 legal_name = $2,
+                 tax_id = $3,
+                 phone = $4,
+                 contact_email = $5,
+                 website = $6,
+                 address = $7,
+                 city = $8,
+                 postal_code = $9,
+                 country = COALESCE(NULLIF($10, ''), country),
+                 currency = COALESCE(NULLIF($11, ''), currency),
+                 timezone = COALESCE(NULLIF($12, ''), timezone),
+                 logo_url = $13,
+                 dsa_beneficiary = $14,
+                 dsa_payer = $15
+             WHERE id = $16
+             RETURNING id, name, industry, country, currency, timezone,
+                       legal_name, tax_id, phone, contact_email, website,
+                       address, city, postal_code, logo_url, dsa_beneficiary, dsa_payer`,
+            [
+                cleanName,
+                String(legal_name || '').trim(),
+                String(tax_id || '').trim(),
+                String(phone || '').trim(),
+                String(contact_email || '').trim(),
+                String(website || '').trim(),
+                String(address || '').trim(),
+                String(city || '').trim(),
+                String(postal_code || '').trim(),
+                String(country || '').trim(),
+                String(currency || '').trim(),
+                String(timezone || '').trim(),
+                String(logo_url || '').trim(),
+                String(dsa_beneficiary || '').trim(),
+                String(dsa_payer || '').trim(),
+                tenantId
+            ]
+        );
+
+        if (updated.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
+        }
+
+        // Sincronizar valores personalizados para automatizaciones y landings
+        const syncValues = [
+            ['nombre_de_negocio', 'Nombre de Negocio', cleanName],
+            ['razon_social', 'Razón Social', String(legal_name || '').trim()],
+            ['cif_empresa', 'CIF / NIF', String(tax_id || '').trim()],
+            ['telefono_empresa', 'Teléfono Empresa', String(phone || '').trim()],
+            ['correo_empresa', 'Correo Empresa', String(contact_email || req.session.user.email || '').trim()],
+            ['web_empresa', 'Sitio Web', String(website || '').trim()],
+            ['direccion_empresa', 'Dirección Fiscal', [address, postal_code, city].filter(Boolean).join(', ')]
+        ];
+
+        for (const [key, label, value] of syncValues) {
+            await client.query(
+                `INSERT INTO custom_values (tenant_id, key, label, value, folder, updated_at)
+                 VALUES ($1, $2, $3, $4, 'Empresa', NOW())
+                 ON CONFLICT (tenant_id, key) DO UPDATE SET
+                    label = EXCLUDED.label,
+                    value = EXCLUDED.value,
+                    updated_at = NOW()`,
+                [tenantId, key, label, value]
+            );
+        }
+
+        await client.query('COMMIT');
+
+        req.session.user.companyName = updated.rows[0].name;
+        req.session.user.currency = updated.rows[0].currency || req.session.user.currency;
+        req.session.save(() => {
+            res.json({ success: true, message: 'Datos de empresa guardados correctamente.', company: updated.rows[0] });
+        });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Error actualizando perfil de empresa:', err);
+        res.status(500).json({ success: false, error: 'Error interno al guardar los datos de la empresa.' });
+    } finally {
+        client.release();
+    }
 });
 
 app.get('/api/funnels', requireAuth, async (req, res) => {
@@ -604,7 +740,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const pictureUrl = fbProfile.picture?.data?.url || null;
 
         const existing = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
              FROM users u JOIN tenants t ON t.id = u.tenant_id
              WHERE u.email = $1`,
             [normalizedEmail]
@@ -642,6 +778,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
                 id: u.id,
                 tenantId: u.tenant_id,
                 name: u.name,
+                companyName: u.tenant_name || u.name,
                 email: u.email,
                 picture: pictureUrl,
                 industry: u.industry || 'general',
@@ -723,7 +860,7 @@ app.get('/auth/google/callback', async (req, res) => {
     const { code, error, state } = req.query;
     const verifiedState = verifyOAuthState(state) || {};
     const expectedTenantId = normalizeTenantId(verifiedState.expectedTenantId);
-    const returnPath = sanitizeReturnPath(verifiedState.returnPath || '/');
+    const returnPath = sanitizeReturnPath(verifiedState.returnTo || verifiedState.returnPath || '/');
 
     if (error || !code) return res.redirect(`${returnPath}?error=google_auth_failed`);
 
@@ -754,7 +891,7 @@ app.get('/auth/google/callback', async (req, res) => {
 
         const normalizedEmail = userData.email.toLowerCase();
         const existing = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
              FROM users u JOIN tenants t ON t.id = u.tenant_id
              WHERE u.email = $1`,
             [normalizedEmail]
@@ -782,6 +919,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 id: u.id,
                 tenantId: u.tenant_id,
                 name: u.name,
+                companyName: u.tenant_name || u.name,
                 email: u.email,
                 picture: userData.picture || null,
                 industry: u.industry || 'general',

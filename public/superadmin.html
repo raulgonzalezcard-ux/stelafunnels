@@ -144,7 +144,7 @@
                 <div id="create-feedback" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold"></div>
             </section>
 
-            <!-- AVISO DE CÓDIGO GENERADO / APROBACIÓN -->
+            <!-- AVISO DE ACCIONES / CÓDIGO GENERADO -->
             <div id="approval-feedback" class="hidden p-4 rounded-2xl border text-xs"></div>
 
             <!-- LISTADO DE CLIENTES PENDIENTES, ACTIVOS Y SUSPENDIDOS -->
@@ -152,7 +152,7 @@
                 <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-extrabold text-white">Clientes Registrados, Solicitudes y Control de Renovación Anual</h2>
-                        <p class="text-[11px] text-slate-400">Asigna o cambia el sector en vivo y aprueba solicitudes para enviar el enlace personalizado y código de activación.</p>
+                        <p class="text-[11px] text-slate-400">Asigna sector, aprueba solicitudes, suspende por vencimiento de contrato o elimina definitivamente clientes.</p>
                     </div>
                     <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                         Actualizar Lista
@@ -160,13 +160,13 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[1120px]">
+                    <table class="w-full text-left border-collapse text-xs min-w-[1180px]">
                         <thead>
                             <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
                                 <th class="p-4">Empresa / ID CRM</th>
                                 <th class="p-4">Sector / Tema</th>
                                 <th class="p-4">Correo / Enlace Propio</th>
-                                <th class="p-4">Cobro / Plan</th>
+                                <th class="p-4">Cobro / Uso</th>
                                 <th class="p-4">Vencimiento Anual</th>
                                 <th class="p-4">Estado / Código</th>
                                 <th class="p-4 text-right">Control</th>
@@ -177,6 +177,101 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL SUSPENDER CLIENTE -->
+    <div id="suspend-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Suspensión de Contrato
+                    </span>
+                    <h3 id="suspend-modal-title" class="text-base font-extrabold text-white mt-2">Suspender empresa</h3>
+                </div>
+                <button onclick="SuperAdminApp.closeSuspendModal()" class="text-slate-400 hover:text-white text-lg font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                <p>Al suspender esta empresa:</p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                    <li>Se bloqueará su inicio de sesión y se cerrarán sus sesiones abiertas al instante.</li>
+                    <li>Sus datos, leads y landings se conservan por si renueva el contrato.</li>
+                    <li>Sus publicaciones orgánicas en Facebook/Instagram permanecen en su página.</li>
+                </ul>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                <input type="checkbox" id="suspend-pause-meta" checked class="mt-0.5 accent-amber-500">
+                <span class="text-slate-200">
+                    <strong>Pausar campañas activas en Meta</strong>
+                    <span id="suspend-active-campaigns-note" class="block text-[11px] text-slate-400 mt-0.5">Evita que siga gastando presupuesto publicitario en Meta mientras está suspendida.</span>
+                </span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="SuperAdminApp.closeSuspendModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
+                    Cancelar
+                </button>
+                <button id="suspend-confirm-btn" onclick="SuperAdminApp.confirmSuspend()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white">
+                    Confirmar Suspensión
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ELIMINAR CLIENTE DEFINITIVAMENTE -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-slate-900 border border-rose-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                        Acción Irreversible
+                    </span>
+                    <h3 id="delete-modal-title" class="text-base font-extrabold text-white mt-2">Eliminar empresa definitivamente</h3>
+                </div>
+                <button onclick="SuperAdminApp.closeDeleteModal()" class="text-slate-400 hover:text-white text-lg font-bold leading-none">&times;</button>
+            </div>
+
+            <div id="delete-modal-summary" class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 space-y-1"></div>
+
+            <div class="text-xs text-slate-300 space-y-1.5">
+                <p><strong>¿Qué ocurrirá?</strong></p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                    <li>Se eliminarán permanentemente de PostgreSQL la empresa, sus usuarios, leads, embudos, landings, mensajes, automatizaciones y tokens de Meta.</li>
+                    <li>Las <strong>publicaciones orgánicas</strong> ya hechas en su página de Facebook/Instagram <strong>no se borran</strong> (pertenecen al cliente).</li>
+                    <li>Si tenía campañas activas apuntando a landings de Stelafunnels, conviene pausarlas antes de borrarlas.</li>
+                </ul>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                <input type="checkbox" id="delete-pause-meta" checked class="mt-0.5 accent-rose-500">
+                <span class="text-slate-200">
+                    <strong>Pausar campañas activas en Meta antes de eliminar</strong>
+                    <span class="block text-[11px] text-slate-400 mt-0.5">Recomendado para evitar anuncios enviando tráfico a enlaces 404.</span>
+                </span>
+            </label>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">
+                    Escribe <span class="font-mono text-rose-400">ELIMINAR</span> para habilitar el borrado definitivo:
+                </label>
+                <input type="text" id="delete-confirm-input" oninput="SuperAdminApp.onDeleteInput()" placeholder="ELIMINAR"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white outline-none focus:border-rose-500">
+            </div>
+
+            <div id="delete-modal-error" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="SuperAdminApp.closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
+                    Cancelar
+                </button>
+                <button id="delete-confirm-btn" disabled onclick="SuperAdminApp.confirmDelete()"
+                    class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all">
+                    Eliminar Definitivamente
+                </button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -208,6 +303,10 @@
         }
 
         const SuperAdminApp = {
+            tenantsMap: {},
+            pendingSuspendId: null,
+            pendingDeleteId: null,
+
             async init() {
                 try {
                     const res = await fetch('/api/user-session');
@@ -281,6 +380,18 @@
 
             copyCode(code) {
                 this.copyText(code, 'Código de activación copiado');
+            },
+
+            showNotice(type, html) {
+                const box = document.getElementById('approval-feedback');
+                const styles = {
+                    success: 'p-4 rounded-2xl border text-xs bg-emerald-500/15 border-emerald-500/30 text-emerald-200',
+                    warning: 'p-4 rounded-2xl border text-xs bg-amber-500/15 border-amber-500/40 text-amber-200',
+                    danger: 'p-4 rounded-2xl border text-xs bg-rose-500/15 border-rose-500/30 text-rose-200'
+                };
+                box.className = styles[type] || styles.success;
+                box.innerHTML = html;
+                box.classList.remove('hidden');
             },
 
             formatRenewalBadge(tenant) {
@@ -378,10 +489,12 @@
                         return;
                     }
 
+                    this.tenantsMap = {};
+                    data.tenants.forEach(t => { this.tenantsMap[t.id] = t; });
+
                     tbody.innerHTML = data.tenants.map(t => {
                         const isPending = t.subscription_status === 'pending';
                         const active = t.subscription_status === 'active';
-                        const nextStatus = active ? 'suspended' : 'active';
                         const currentKey = SECTORS[t.industry] ? t.industry : 'general';
                         const sectorInfo = getSectorInfo(currentKey);
                         const clientUrl = buildClientUrl(currentKey, t.id);
@@ -414,12 +527,25 @@
                                     class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
                                     +1 Año
                                 </button>
-                                <button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', '${nextStatus}')"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${active ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30'}">
-                                    ${active ? 'Suspender' : 'Activar'}
-                                </button>
+                                ${active
+                                    ? `<button onclick="SuperAdminApp.openSuspendModal('${esc(t.id)}')"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all">
+                                        Suspender
+                                       </button>`
+                                    : `<button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
+                                        Reactivar
+                                       </button>`
+                                }
                             `;
                         }
+
+                        actionButtons += `
+                            <button onclick="SuperAdminApp.openDeleteModal('${esc(t.id)}')"
+                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600/20 text-rose-300 hover:bg-rose-600/35 border border-rose-500/40 transition-all">
+                                Eliminar
+                            </button>
+                        `;
 
                         return `
                             <tr class="hover:bg-slate-800/40">
@@ -445,11 +571,13 @@
                                 </td>
                                 <td class="p-4 space-y-1">
                                     <div>${paymentOrigin}</div>
-                                    <div class="text-[10px] text-slate-400 uppercase">${esc(t.plan_type || 'annual')} · ${esc(t.currency || 'EUR')}</div>
+                                    <div class="text-[10px] text-slate-400">
+                                        ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · <span class="${(t.active_campaigns_count || 0) > 0 ? 'text-emerald-400 font-bold' : ''}">${t.active_campaigns_count || 0} ads act.</span>
+                                    </div>
                                 </td>
                                 <td class="p-4">${this.formatRenewalBadge(t)}</td>
                                 <td class="p-4">${this.formatStatusBadge(t)}</td>
-                                <td class="p-4 text-right space-x-1.5 whitespace-nowrap">
+                                <td class="p-4 text-right space-x-1 whitespace-nowrap">
                                     ${actionButtons}
                                 </td>
                             </tr>
@@ -460,8 +588,129 @@
                 }
             },
 
+            openSuspendModal(tenantId) {
+                const t = this.tenantsMap[tenantId];
+                if (!t) return;
+                this.pendingSuspendId = tenantId;
+                document.getElementById('suspend-modal-title').textContent = `Suspender "${t.name}"`;
+                const activeAds = t.active_campaigns_count || 0;
+                document.getElementById('suspend-active-campaigns-note').textContent = activeAds > 0
+                    ? `Esta empresa tiene ${activeAds} campaña(s) activa(s) registrada(s) en Meta.`
+                    : 'No constan campañas activas ahora mismo, pero se comprobará antes de suspender.';
+                document.getElementById('suspend-pause-meta').checked = true;
+                document.getElementById('suspend-modal').classList.remove('hidden');
+            },
+
+            closeSuspendModal() {
+                this.pendingSuspendId = null;
+                document.getElementById('suspend-modal').classList.add('hidden');
+            },
+
+            async confirmSuspend() {
+                if (!this.pendingSuspendId) return;
+                const tenantId = this.pendingSuspendId;
+                const pauseMetaCampaigns = document.getElementById('suspend-pause-meta').checked;
+                const btn = document.getElementById('suspend-confirm-btn');
+                btn.disabled = true;
+                btn.textContent = 'Suspendiendo...';
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'suspended', pauseMetaCampaigns })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        const t = this.tenantsMap[tenantId];
+                        let extra = '';
+                        if (data.metaPauseSummary && data.metaPauseSummary.attempted > 0) {
+                            extra = ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                        }
+                        this.showNotice('warning', `<strong>Empresa suspendida:</strong> ${esc(t?.name || tenantId)}. Sesiones cerradas inmediatamente${extra}`);
+                        this.closeSuspendModal();
+                        await this.loadTenants();
+                    } else {
+                        alert(data.error || 'No se pudo suspender el cliente.');
+                    }
+                } catch (err) {
+                    alert('Error de conexión al suspender el cliente.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirmar Suspensión';
+                }
+            },
+
+            openDeleteModal(tenantId) {
+                const t = this.tenantsMap[tenantId];
+                if (!t) return;
+                this.pendingDeleteId = tenantId;
+                document.getElementById('delete-modal-title').textContent = `Eliminar "${t.name}"`;
+                document.getElementById('delete-modal-summary').innerHTML = `
+                    <p><strong>Empresa:</strong> ${esc(t.name)} (<span class="font-mono">${esc(t.id)}</span>)</p>
+                    <p><strong>Correo:</strong> ${esc(t.admin_email || '-')} · <strong>Datos a borrar:</strong> ${t.leads_count || 0} leads, ${t.sites_count || 0} sitios, ${t.active_campaigns_count || 0} campañas activas.</p>
+                `;
+                document.getElementById('delete-pause-meta').checked = true;
+                document.getElementById('delete-confirm-input').value = '';
+                document.getElementById('delete-confirm-btn').disabled = true;
+                document.getElementById('delete-modal-error').classList.add('hidden');
+                document.getElementById('delete-modal').classList.remove('hidden');
+            },
+
+            closeDeleteModal() {
+                this.pendingDeleteId = null;
+                document.getElementById('delete-modal').classList.add('hidden');
+            },
+
+            onDeleteInput() {
+                const val = document.getElementById('delete-confirm-input').value.trim().toUpperCase();
+                document.getElementById('delete-confirm-btn').disabled = (val !== 'ELIMINAR');
+            },
+
+            async confirmDelete() {
+                if (!this.pendingDeleteId) return;
+                const tenantId = this.pendingDeleteId;
+                const pauseMetaCampaigns = document.getElementById('delete-pause-meta').checked;
+                const confirmText = document.getElementById('delete-confirm-input').value.trim();
+                const errBox = document.getElementById('delete-modal-error');
+                const btn = document.getElementById('delete-confirm-btn');
+
+                errBox.classList.add('hidden');
+                btn.disabled = true;
+                btn.textContent = 'Eliminando...';
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ pauseMetaCampaigns, confirmText })
+                    });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        errBox.textContent = data.error || 'No se pudo eliminar la empresa.';
+                        errBox.classList.remove('hidden');
+                        btn.disabled = false;
+                        btn.textContent = 'Eliminar Definitivamente';
+                        return;
+                    }
+
+                    let metaMsg = '';
+                    if (data.metaPauseSummary && data.metaPauseSummary.attempted > 0) {
+                        metaMsg = ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                    }
+                    this.showNotice('danger', `<strong>${esc(data.message)}</strong>${metaMsg}`);
+                    this.closeDeleteModal();
+                    await this.loadTenants();
+                } catch (err) {
+                    errBox.textContent = 'Error de conexión al eliminar la empresa.';
+                    errBox.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.textContent = 'Eliminar Definitivamente';
+                }
+            },
+
             async approveTenant(tenantId) {
-                const box = document.getElementById('approval-feedback');
                 try {
                     const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/approve`, {
                         method: 'POST',
@@ -477,33 +726,34 @@
                     const accessUrl = data.accessUrl || buildClientUrl(data.industry, data.tenantId);
 
                     if (data.emailSent) {
-                        box.className = 'p-4 rounded-2xl border text-xs bg-emerald-500/15 border-emerald-500/30 text-emerald-200 flex flex-wrap items-center justify-between gap-3';
-                        box.innerHTML = `
-                            <div class="space-y-1">
-                                <p class="font-extrabold text-emerald-300">¡Código y enlace enviados por correo a ${esc(data.email)}!</p>
-                                <p class="text-slate-300">Empresa: <strong>${esc(data.companyName)}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
-                                <p class="text-[11px] text-slate-300">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono text-emerald-300 underline">${esc(accessUrl)}</a></p>
+                        this.showNotice('success', `
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1">
+                                    <p class="font-extrabold text-emerald-300">¡Código y enlace enviados por correo a ${esc(data.email)}!</p>
+                                    <p class="text-slate-300">Empresa: <strong>${esc(data.companyName)}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
+                                    <p class="text-[11px] text-slate-300">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono text-emerald-300 underline">${esc(accessUrl)}</a></p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar código</button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
-                                <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar código</button>
-                            </div>
-                        `;
+                        `);
                     } else {
-                        box.className = 'p-4 rounded-2xl border text-xs bg-amber-500/15 border-amber-500/40 text-amber-200 flex flex-wrap items-center justify-between gap-3';
-                        box.innerHTML = `
-                            <div class="space-y-1">
-                                <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
-                                <p class="text-[11px] text-amber-100">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono underline">${esc(accessUrl)}</a></p>
-                                <p class="text-amber-100/80">${esc(data.emailError || 'El correo no se pudo enviar automáticamente. Cópialo y entrégalo al cliente.')}</p>
+                        this.showNotice('warning', `
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1">
+                                    <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
+                                    <p class="text-[11px] text-amber-100">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono underline">${esc(accessUrl)}</a></p>
+                                    <p class="text-amber-100/80">${esc(data.emailError || 'El correo no se pudo enviar automáticamente. Cópialo y entrégalo al cliente.')}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar código</button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
-                                <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar código</button>
-                            </div>
-                        `;
+                        `);
                     }
-                    box.classList.remove('hidden');
                     this.loadTenants();
                 } catch (err) {
                     alert('Error de conexión al aprobar la cuenta.');

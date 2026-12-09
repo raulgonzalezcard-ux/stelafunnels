@@ -2,7 +2,9 @@ const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
-const { pool } = require('../db');
+const { pool, decryptToken } = require('../db');
+
+const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
 let ResendClient = null;
 try {
@@ -41,6 +43,69 @@ const requireSuperadmin = (req, res, next) => {
     }
     return next();
 };
+
+async function destroyTenantSessions(tenantId) {
+    try {
+        await pool.query(
+            `DELETE FROM user_sessions WHERE sess::jsonb -> 'user' ->> 'tenantId' = $1`,
+            [tenantId]
+        );
+    } catch (err) {
+        console.warn('No se pudieron limpiar sesiones de user_sessions:', err.message);
+    }
+}
+
+async function pauseActiveMetaCampaignsForTenant(tenantId) {
+    const summary = { attempted: 0, paused: 0, warnings: [] };
+    try {
+        const campsRes = await pool.query(
+            `SELECT id, meta_campaign_id, name
+             FROM crm_ad_campaigns
+             WHERE tenant_id = $1 AND UPPER(COALESCE(status, '')) = 'ACTIVE' AND meta_campaign_id IS NOT NULL`,
+            [tenantId]
+        );
+        if (campsRes.rows.length === 0) return summary;
+
+        const tokenRes = await pool.query(
+            `SELECT access_token FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta'`,
+            [tenantId]
+        );
+        const token = tokenRes.rows[0] ? decryptToken(tokenRes.rows[0].access_token) : null;
+        if (!token) {
+            summary.warnings.push('No hay token de Meta activo para pausar campañas remotas.');
+            return summary;
+        }
+
+        for (const camp of campsRes.rows) {
+            summary.attempted++;
+            try {
+                const body = new URLSearchParams({
+                    status: 'PAUSED',
+                    access_token: token
+                });
+                const resp = await fetch(
+                    `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(camp.meta_campaign_id)}`,
+                    { method: 'POST', body }
+                );
+                const data = await resp.json();
+                if (resp.ok && !data.error) {
+                    summary.paused++;
+                    await pool.query(
+                        `UPDATE crm_ad_campaigns SET status = 'PAUSED', updated_at = NOW() WHERE id = $1`,
+                        [camp.id]
+                    );
+                } else {
+                    summary.warnings.push(`Campaña "${camp.name}": ${data.error?.message || 'Error en Meta'}`);
+                }
+            } catch (e) {
+                summary.warnings.push(`Campaña "${camp.name}": ${e.message}`);
+            }
+        }
+    } catch (err) {
+        summary.warnings.push(`Error consultando campañas Meta: ${err.message}`);
+    }
+    return summary;
+}
 
 async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, tenantId, industry }) {
     const apiKey = process.env.RESEND_API_KEY;
@@ -113,7 +178,10 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
                     t.subscription_status, t.plan_type, t.stripe_customer_id,
                     t.stripe_subscription_id, t.current_period_end, t.created_at,
                     u.id AS admin_user_id, u.email AS admin_email, u.status AS user_status,
-                    u.activation_code, u.activation_code_sent_at
+                    u.activation_code, u.activation_code_sent_at,
+                    (SELECT COUNT(*)::int FROM leads l WHERE l.tenant_id = t.id) AS leads_count,
+                    (SELECT COUNT(*)::int FROM crm_sites s WHERE s.tenant_id = t.id) AS sites_count,
+                    (SELECT COUNT(*)::int FROM crm_ad_campaigns c WHERE c.tenant_id = t.id AND UPPER(COALESCE(c.status, '')) = 'ACTIVE') AS active_campaigns_count
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
              WHERE t.id <> 'ten_superadmin_root'
@@ -157,9 +225,9 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
 
         await client.query(
             `INSERT INTO tenants (
-                id, name, slug, industry, country, currency,
+                id, name, slug, industry, country, currency, contact_email,
                 subscription_status, plan_type, current_period_end
-             ) VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, NOW() + INTERVAL '1 year')`,
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, NOW() + INTERVAL '1 year')`,
             [
                 tenantId,
                 cleanName,
@@ -167,6 +235,7 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
                 finalIndustry,
                 country || 'ES',
                 currency || 'EUR',
+                normalizedEmail,
                 planType || 'annual'
             ]
         );
@@ -317,10 +386,19 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
     const client = await pool.connect();
     try {
         const { tenantId } = req.params;
-        const { status } = req.body;
+        const { status, pauseMetaCampaigns } = req.body;
+
+        if (tenantId === 'ten_superadmin_root') {
+            return res.status(400).json({ success: false, error: 'No se puede modificar el estado del SuperAdmin.' });
+        }
 
         if (!['active', 'suspended'].includes(status)) {
             return res.status(400).json({ success: false, error: 'Estado inválido (usa active o suspended).' });
+        }
+
+        let metaPauseSummary = null;
+        if (status === 'suspended' && pauseMetaCampaigns) {
+            metaPauseSummary = await pauseActiveMetaCampaignsForTenant(tenantId);
         }
 
         await client.query('BEGIN');
@@ -351,9 +429,14 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
         );
 
         await client.query('COMMIT');
-        res.json({ success: true, tenantId, status });
+
+        if (status === 'suspended') {
+            await destroyTenantSessions(tenantId);
+        }
+
+        res.json({ success: true, tenantId, status, metaPauseSummary });
     } catch (err) {
-        await client.query('ROLLBACK');
+        await client.query('ROLLBACK').catch(() => {});
         console.error('Error actualizando estado del cliente:', err);
         res.status(500).json({ success: false, error: 'Error al cambiar el estado del cliente.' });
     } finally {
@@ -397,6 +480,54 @@ router.post('/tenants/:tenantId/renew', requireSuperadmin, async (req, res) => {
         await client.query('ROLLBACK');
         console.error('Error renovando suscripción anual:', err);
         res.status(500).json({ success: false, error: 'Error al renovar el contrato anual.' });
+    } finally {
+        client.release();
+    }
+});
+
+router.delete('/tenants/:tenantId', requireSuperadmin, async (req, res) => {
+    const client = await pool.connect();
+    try {
+        const { tenantId } = req.params;
+        const { pauseMetaCampaigns = true, confirmText = '' } = req.body || {};
+
+        if (tenantId === 'ten_superadmin_root') {
+            return res.status(400).json({ success: false, error: 'No se puede eliminar la cuenta maestra SuperAdmin.' });
+        }
+
+        if (String(confirmText).trim().toUpperCase() !== 'ELIMINAR') {
+            return res.status(400).json({ success: false, error: 'Debes escribir ELIMINAR para confirmar el borrado definitivo.' });
+        }
+
+        const existing = await pool.query('SELECT id, name FROM tenants WHERE id = $1', [tenantId]);
+        if (existing.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
+        }
+
+        const companyName = existing.rows[0].name;
+
+        let metaPauseSummary = null;
+        if (pauseMetaCampaigns) {
+            metaPauseSummary = await pauseActiveMetaCampaignsForTenant(tenantId);
+        }
+
+        await client.query('BEGIN');
+        await client.query('DELETE FROM tenants WHERE id = $1', [tenantId]);
+        await client.query('COMMIT');
+
+        await destroyTenantSessions(tenantId);
+
+        res.json({
+            success: true,
+            tenantId,
+            companyName,
+            metaPauseSummary,
+            message: `Empresa "${companyName}" eliminada permanentemente del sistema.`
+        });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Error eliminando cliente:', err);
+        res.status(500).json({ success: false, error: 'Error interno al eliminar la empresa.' });
     } finally {
         client.release();
     }
