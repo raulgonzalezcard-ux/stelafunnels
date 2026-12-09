@@ -528,6 +528,7 @@ app.get('/auth/facebook', (req, res) => {
             'leads_retrieval',
             'pages_manage_metadata',
             'pages_manage_posts',
+            'pages_messaging',
             'ads_management',
             'ads_read',
             'business_management'
@@ -839,6 +840,7 @@ const sitesRoutes = require('./routes/sites');
 const adsRoutes = require('./routes/ads');
 const salesforceRoutes = require('./routes/salesforce');
 const automationsRoutes = require('./routes/automations');
+const conversationsRoutes = require('./routes/conversations');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -850,6 +852,7 @@ app.use('/api/sites', sitesRoutes);
 app.use('/api/ads', adsRoutes);
 app.use('/api/salesforce', salesforceRoutes);
 app.use('/api/automations', automationsRoutes);
+app.use('/api/conversations', conversationsRoutes);
 
 app.use(express.static(path.join(__dirname, 'public')));
 

@@ -170,6 +170,10 @@ async function initDatabase() {
                 custom_data JSONB DEFAULT '{}'::jsonb,
                 attribution JSONB DEFAULT '{}'::jsonb,
                 meta_leadgen_id TEXT UNIQUE,
+                messenger_psid TEXT,
+                messenger_page_id TEXT,
+                last_message_at TIMESTAMPTZ,
+                unread_count INTEGER DEFAULT 0,
                 created_at TIMESTAMPTZ DEFAULT NOW()
             );
         `);
@@ -180,7 +184,11 @@ async function initDatabase() {
             ADD COLUMN IF NOT EXISTS currency TEXT DEFAULT 'EUR',
             ADD COLUMN IF NOT EXISTS tags JSONB DEFAULT '[]'::jsonb,
             ADD COLUMN IF NOT EXISTS custom_data JSONB DEFAULT '{}'::jsonb,
-            ADD COLUMN IF NOT EXISTS attribution JSONB DEFAULT '{}'::jsonb;
+            ADD COLUMN IF NOT EXISTS attribution JSONB DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS messenger_psid TEXT,
+            ADD COLUMN IF NOT EXISTS messenger_page_id TEXT,
+            ADD COLUMN IF NOT EXISTS last_message_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS unread_count INTEGER DEFAULT 0;
         `);
 
         await client.query(`
@@ -288,6 +296,17 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            CREATE TABLE IF NOT EXISTS site_assets (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                filename TEXT,
+                mime_type TEXT,
+                file_data BYTEA NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS crm_ad_campaigns (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -352,9 +371,28 @@ async function initDatabase() {
             );
         `);
 
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_messages (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                lead_id TEXT NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+                direction TEXT NOT NULL DEFAULT 'outbound',
+                channel TEXT NOT NULL DEFAULT 'note',
+                sender_name TEXT DEFAULT '',
+                subject TEXT DEFAULT '',
+                body TEXT NOT NULL,
+                external_id TEXT,
+                status TEXT DEFAULT 'sent',
+                error_message TEXT,
+                metadata JSONB DEFAULT '{}'::jsonb,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
         await client.query(`CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON users(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_messenger_psid ON leads(tenant_id, messenger_page_id, messenger_psid);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_funnels_tenant_id ON funnels(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_meta_pages_tenant_id ON meta_pages(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_objects_tenant_id ON crm_objects(tenant_id);`);
@@ -366,7 +404,9 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_ad_campaigns_tenant_id ON crm_ad_campaigns(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_workflows_tenant_id ON crm_workflows(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_workflow_logs_tenant_id ON crm_workflow_logs(tenant_id, created_at DESC);`);
-        
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_messages_tenant_lead ON crm_messages(tenant_id, lead_id, created_at ASC);`);
+        await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_messages_external_unique ON crm_messages(tenant_id, external_id) WHERE external_id IS NOT NULL;`);
+
         await ensureSuperadmin(client);
 
         await client.query('COMMIT');

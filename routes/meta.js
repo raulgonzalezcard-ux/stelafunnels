@@ -106,12 +106,25 @@ router.post('/select-page', requireAuth, async (req, res) => {
             finalPageName = found.name || finalPageName;
         }
 
-        const subscribeUrl = `https://graph.facebook.com/${META_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(finalPageToken)}`;
-        const subscribeResp = await fetch(subscribeUrl, { method: 'POST' });
-        const subData = await subscribeResp.json();
+        const fullFields = 'leadgen,messages,messaging_postbacks';
+        let subscribeResp = await fetch(
+            `https://graph.facebook.com/${META_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=${encodeURIComponent(fullFields)}&access_token=${encodeURIComponent(finalPageToken)}`,
+            { method: 'POST' }
+        );
+        let subData = await subscribeResp.json();
+        let messengerSubscribed = !subData.error;
+        let messengerWarning = null;
 
         if (subData.error) {
-            return res.status(400).json({ success: false, error: subData.error.message });
+            messengerWarning = subData.error.message;
+            subscribeResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(finalPageToken)}`,
+                { method: 'POST' }
+            );
+            subData = await subscribeResp.json();
+            if (subData.error) {
+                return res.status(400).json({ success: false, error: subData.error.message });
+            }
         }
 
         await pool.query(
@@ -127,7 +140,15 @@ router.post('/select-page', requireAuth, async (req, res) => {
         );
 
         req.session.selectedPageId = pageId;
-        res.json({ success: true, message: 'Página vinculada y suscrita en producción.', subData });
+        res.json({
+            success: true,
+            messengerSubscribed,
+            messengerWarning,
+            message: messengerSubscribed
+                ? 'Página vinculada y suscrita a Lead Ads y Facebook Messenger.'
+                : 'Página vinculada a Lead Ads. Para recibir mensajes de Messenger añade el permiso pages_messaging en Meta.',
+            subData
+        });
     } catch (error) {
         console.error('Error en select-page:', error);
         res.status(500).json({ success: false, error: 'Error al vincular la página con Meta.' });

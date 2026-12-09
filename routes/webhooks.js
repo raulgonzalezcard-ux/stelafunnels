@@ -5,6 +5,10 @@ const { pool, decryptToken } = require('../db');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
+function makeId(prefix) {
+    return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
+}
+
 function verifyMetaSignature(req) {
     const appSecret = process.env.FACEBOOK_APP_SECRET;
     const signature = req.get('X-Hub-Signature-256');
@@ -15,6 +19,177 @@ function verifyMetaSignature(req) {
     const expBuf = Buffer.from(expected);
     if (sigBuf.length !== expBuf.length) return false;
     return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
+async function fetchMessengerProfile(psid, pageToken) {
+    if (!psid || !pageToken) return null;
+    try {
+        const url = `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(psid)}?fields=first_name,last_name,name,profile_pic&access_token=${encodeURIComponent(pageToken)}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (data && !data.error) {
+            const fullName = data.name || `${data.first_name || ''} ${data.last_name || ''}`.trim();
+            return {
+                name: fullName || null,
+                profilePic: data.profile_pic || null
+            };
+        }
+    } catch (err) {
+        console.warn(`No se pudo consultar perfil Messenger ${psid}:`, err.message);
+    }
+    return null;
+}
+
+async function handleMessengerEvent(entryPageId, event) {
+    const msg = event.message;
+    const postback = event.postback;
+    if (!msg && !postback) return;
+
+    const isEcho = Boolean(msg && msg.is_echo);
+    const pageId = isEcho ? (event.sender?.id || entryPageId) : (event.recipient?.id || entryPageId);
+    const psid = isEcho ? event.recipient?.id : event.sender?.id;
+
+    if (!pageId || !psid) return;
+
+    const pageRes = await pool.query(
+        `SELECT mp.tenant_id, mp.page_name, mp.page_access_token, t.currency
+         FROM meta_pages mp
+         JOIN tenants t ON t.id = mp.tenant_id
+         WHERE mp.page_id = $1
+         LIMIT 1`,
+        [pageId]
+    );
+
+    if (pageRes.rows.length === 0) {
+        console.warn(`Mensaje de Messenger recibido para page_id ${pageId} sin tenant vinculado.`);
+        return;
+    }
+
+    const { tenant_id: tenantId, page_name: pageName, page_access_token: encToken, currency } = pageRes.rows[0];
+    const pageToken = decryptToken(encToken);
+
+    const externalId = msg?.mid || null;
+    if (externalId) {
+        const dup = await pool.query(
+            `SELECT id FROM crm_messages WHERE tenant_id = $1 AND external_id = $2 LIMIT 1`,
+            [tenantId, externalId]
+        );
+        if (dup.rows.length > 0) return;
+    }
+
+    let bodyText = '';
+    const attachments = [];
+
+    if (msg) {
+        if (msg.text) bodyText = String(msg.text).trim();
+        if (Array.isArray(msg.attachments)) {
+            for (const att of msg.attachments) {
+                attachments.push({
+                    type: att.type || 'file',
+                    url: att.payload?.url || ''
+                });
+            }
+            if (!bodyText && attachments.length > 0) {
+                const labels = {
+                    image: '[Imagen adjunta]',
+                    video: '[Vídeo adjunto]',
+                    audio: '[Audio adjunto]',
+                    file: '[Archivo adjunto]',
+                    location: '[Ubicación compartida]'
+                };
+                bodyText = attachments.map((a) => labels[a.type] || '[Archivo adjunto]').join(' ');
+            }
+        }
+    } else if (postback) {
+        bodyText = String(postback.title || postback.payload || '[Botón pulsado]').trim();
+    }
+
+    if (!bodyText) return;
+
+    let leadRes = await pool.query(
+        `SELECT * FROM leads
+         WHERE tenant_id = $1 AND messenger_page_id = $2 AND messenger_psid = $3
+         LIMIT 1`,
+        [tenantId, pageId, psid]
+    );
+
+    let lead = leadRes.rows[0] || null;
+
+    if (!lead) {
+        const profile = await fetchMessengerProfile(psid, pageToken);
+        const leadName = profile?.name || `Cliente Messenger ${String(psid).slice(-4)}`;
+        const leadId = makeId('lead');
+
+        const customData = {};
+        if (profile?.profilePic) customData._messenger_avatar = profile.profilePic;
+
+        const attribution = {
+            source: 'Messenger',
+            ad_source: 'facebook_messenger',
+            page_id: pageId,
+            page_name: pageName || 'Página de Facebook',
+            messenger_psid: psid
+        };
+
+        const inserted = await pool.query(
+            `INSERT INTO leads (
+                id, tenant_id, name, value, currency, stage, source, status,
+                tags, custom_data, attribution, messenger_psid, messenger_page_id,
+                last_message_at, unread_count
+             ) VALUES (
+                $1, $2, $3, 0, $4, 'lead_entrante', $5, 'Abierto',
+                $6::jsonb, $7::jsonb, $8::jsonb, $9, $10,
+                NOW(), $11
+             )
+             RETURNING *`,
+            [
+                leadId,
+                tenantId,
+                leadName,
+                currency || 'EUR',
+                `Messenger (${pageName || 'Facebook'})`,
+                JSON.stringify(['Messenger']),
+                JSON.stringify(customData),
+                JSON.stringify(attribution),
+                psid,
+                pageId,
+                isEcho ? 0 : 1
+            ]
+        );
+        lead = inserted.rows[0];
+    } else {
+        await pool.query(
+            `UPDATE leads
+             SET last_message_at = NOW(),
+                 unread_count = unread_count + $1
+             WHERE id = $2`,
+            [isEcho ? 0 : 1, lead.id]
+        );
+    }
+
+    const msgTimestamp = event.timestamp ? new Date(Number(event.timestamp)) : new Date();
+
+    await pool.query(
+        `INSERT INTO crm_messages (
+            id, tenant_id, lead_id, direction, channel, sender_name,
+            body, external_id, status, metadata, created_at
+         ) VALUES ($1, $2, $3, $4, 'messenger', $5, $6, $7, $8, $9::jsonb, $10)
+         ON CONFLICT DO NOTHING`,
+        [
+            makeId('msg'),
+            tenantId,
+            lead.id,
+            isEcho ? 'outbound' : 'inbound',
+            isEcho ? (pageName || 'Página de Facebook') : lead.name,
+            bodyText,
+            externalId,
+            isEcho ? 'sent' : 'received',
+            JSON.stringify({ pageId, psid, attachments, isEcho }),
+            Number.isNaN(msgTimestamp.getTime()) ? new Date() : msgTimestamp
+        ]
+    );
+
+    console.log(`Mensaje Messenger (${isEcho ? 'echo' : 'entrante'}) guardado para lead ${lead.id} en tenant ${tenantId}`);
 }
 
 router.get('/', (req, res) => {
@@ -46,6 +221,18 @@ router.post('/', async (req, res) => {
     if (!Array.isArray(body.entry)) return;
 
     for (const entry of body.entry) {
+        // 1. EVENTOS DE FACEBOOK MESSENGER (entry.messaging)
+        if (Array.isArray(entry.messaging)) {
+            for (const event of entry.messaging) {
+                try {
+                    await handleMessengerEvent(entry.id, event);
+                } catch (err) {
+                    console.error('Error procesando evento de Messenger:', err);
+                }
+            }
+        }
+
+        // 2. EVENTOS DE FACEBOOK LEAD ADS (entry.changes -> leadgen)
         if (!Array.isArray(entry.changes)) continue;
 
         for (const change of entry.changes) {
