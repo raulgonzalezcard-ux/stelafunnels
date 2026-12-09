@@ -319,6 +319,39 @@ async function initDatabase() {
             );
         `);
 
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_workflows (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                rule_key TEXT NOT NULL,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                trigger_type TEXT DEFAULT 'form_submitted',
+                action_type TEXT DEFAULT 'send_email_lead',
+                is_active BOOLEAN DEFAULT TRUE,
+                config JSONB DEFAULT '{}'::jsonb,
+                runs_count INTEGER DEFAULT 0,
+                last_run_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(tenant_id, rule_key)
+            );
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_workflow_logs (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                workflow_id TEXT REFERENCES crm_workflows(id) ON DELETE CASCADE,
+                lead_id TEXT,
+                recipient TEXT,
+                subject TEXT,
+                status TEXT DEFAULT 'sent',
+                error_message TEXT,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
         await client.query(`CREATE INDEX IF NOT EXISTS idx_users_tenant_id ON users(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads(created_at DESC);`);
@@ -331,7 +364,9 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_slug ON crm_sites(slug);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_site_assets_tenant_id ON site_assets(tenant_id);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_ad_campaigns_tenant_id ON crm_ad_campaigns(tenant_id);`);
-
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_workflows_tenant_id ON crm_workflows(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_workflow_logs_tenant_id ON crm_workflow_logs(tenant_id, created_at DESC);`);
+        
         await ensureSuperadmin(client);
 
         await client.query('COMMIT');

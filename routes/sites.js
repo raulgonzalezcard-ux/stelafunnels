@@ -4,6 +4,7 @@ const multer = require('multer');
 const router = express.Router();
 const { pool } = require('../db');
 const { syncLeadToSalesforceIfAuto } = require('../services/salesforce');
+const { runLeadCreatedWorkflows } = require('../services/automations');
 
 const upload = multer({
     storage: multer.memoryStorage(),
@@ -135,7 +136,7 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
     try {
         const slug = toSlug(req.params.slug);
         const siteRes = await pool.query(
-            `SELECT s.*, t.currency AS tenant_currency, t.subscription_status
+            `SELECT s.*, t.name AS tenant_name, t.currency AS tenant_currency, t.subscription_status
              FROM crm_sites s
              JOIN tenants t ON t.id = s.tenant_id
              WHERE s.slug = $1`,
@@ -245,11 +246,18 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
 
         await pool.query(`UPDATE crm_sites SET leads_count = leads_count + 1 WHERE id = $1`, [site.id]);
 
-        // Envío automático en segundo plano a Salesforce Web-to-Lead si el cliente lo tiene activo
+        // Envío automático en segundo plano a Salesforce y ejecución de Workflows (Resend)
         const createdLead = insertedLeadRes.rows[0];
         if (createdLead) {
             syncLeadToSalesforceIfAuto(site.tenant_id, createdLead).catch((sfErr) => {
                 console.error('Error enviando lead de landing a Salesforce:', sfErr);
+            });
+            runLeadCreatedWorkflows(site.tenant_id, createdLead, {
+                siteName: site.name,
+                offerPurpose: site.offer_purpose || '',
+                tenantName: site.tenant_name || ''
+            }).catch((wfErr) => {
+                console.error('Error ejecutando automatizaciones de nuevo lead:', wfErr);
             });
         }
 
