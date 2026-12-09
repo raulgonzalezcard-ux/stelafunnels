@@ -12,6 +12,43 @@ try {
 }
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
+let conversationsSchemaReady = false;
+
+async function ensureConversationsSchema() {
+    if (conversationsSchemaReady) return;
+
+    await pool.query(`
+        ALTER TABLE leads
+        ADD COLUMN IF NOT EXISTS messenger_psid TEXT,
+        ADD COLUMN IF NOT EXISTS messenger_page_id TEXT,
+        ADD COLUMN IF NOT EXISTS last_message_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS unread_count INTEGER DEFAULT 0;
+    `);
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS crm_messages (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+            lead_id TEXT NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+            direction TEXT NOT NULL DEFAULT 'outbound',
+            channel TEXT NOT NULL DEFAULT 'note',
+            sender_name TEXT DEFAULT '',
+            subject TEXT DEFAULT '',
+            body TEXT NOT NULL,
+            external_id TEXT,
+            status TEXT DEFAULT 'sent',
+            error_message TEXT,
+            metadata JSONB DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );
+    `);
+
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_messenger_psid ON leads(tenant_id, messenger_page_id, messenger_psid);`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_crm_messages_tenant_lead ON crm_messages(tenant_id, lead_id, created_at ASC);`);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_messages_external_unique ON crm_messages(tenant_id, external_id) WHERE external_id IS NOT NULL;`);
+
+    conversationsSchemaReady = true;
+}
 
 const requireClientAuth = (req, res, next) => {
     if (!req.session || !req.session.user || !req.session.user.tenantId) {
@@ -79,11 +116,12 @@ async function resolvePageToken(tenantId, pageId) {
 // ==========================================
 router.get('/', requireClientAuth, async (req, res) => {
     try {
+        await ensureConversationsSchema();
         const tenantId = req.session.user.tenantId;
 
         const convRes = await pool.query(
             `SELECT l.id, l.name, l.email, l.phone, l.stage, l.status, l.source,
-                    l.messenger_psid, l.messenger_page_id, l.unread_count,
+                    l.messenger_psid, l.messenger_page_id, COALESCE(l.unread_count, 0) AS unread_count,
                     l.last_message_at, l.created_at,
                     lm.body AS last_message_body,
                     lm.channel AS last_message_channel,
@@ -103,12 +141,12 @@ router.get('/', requireClientAuth, async (req, res) => {
         );
 
         const pagesRes = await pool.query(
-            `SELECT page_id, page_name, is_subscribed FROM meta_pages WHERE tenant_id = $1 ORDER BY updated_at DESC`,
+            `SELECT page_id, page_name, is_subscribed FROM meta_pages WHERE tenant_id = $1`,
             [tenantId]
         );
 
         const metaIntRes = await pool.query(
-            `SELECT id FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta' LIMIT 1`,
+            `SELECT 1 FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta' LIMIT 1`,
             [tenantId]
         );
 
@@ -121,7 +159,10 @@ router.get('/', requireClientAuth, async (req, res) => {
         });
     } catch (err) {
         console.error('Error listando conversaciones:', err);
-        res.status(500).json({ success: false, error: 'Error al consultar conversaciones.' });
+        res.status(500).json({
+            success: false,
+            error: `Error al consultar conversaciones: ${err.message || 'Error SQL'}`
+        });
     }
 });
 
@@ -130,12 +171,13 @@ router.get('/', requireClientAuth, async (req, res) => {
 // ==========================================
 router.get('/:leadId/messages', requireClientAuth, async (req, res) => {
     try {
+        await ensureConversationsSchema();
         const tenantId = req.session.user.tenantId;
         const { leadId } = req.params;
 
         const leadRes = await pool.query(
             `SELECT id, name, email, phone, stage, status, source,
-                    messenger_psid, messenger_page_id, unread_count, custom_data
+                    messenger_psid, messenger_page_id, COALESCE(unread_count, 0) AS unread_count, custom_data
              FROM leads
              WHERE id = $1 AND tenant_id = $2`,
             [leadId, tenantId]
@@ -180,7 +222,10 @@ router.get('/:leadId/messages', requireClientAuth, async (req, res) => {
         });
     } catch (err) {
         console.error('Error consultando mensajes del lead:', err);
-        res.status(500).json({ success: false, error: 'Error al cargar el historial del chat.' });
+        res.status(500).json({
+            success: false,
+            error: `Error al cargar el historial del chat: ${err.message || 'Error SQL'}`
+        });
     }
 });
 
@@ -189,6 +234,7 @@ router.get('/:leadId/messages', requireClientAuth, async (req, res) => {
 // ==========================================
 router.post('/:leadId/messages', requireClientAuth, async (req, res) => {
     try {
+        await ensureConversationsSchema();
         const tenantId = req.session.user.tenantId;
         const senderName = req.session.user.name || 'Agente CRM';
         const senderEmail = req.session.user.email || '';
@@ -364,7 +410,10 @@ router.post('/:leadId/messages', requireClientAuth, async (req, res) => {
         });
     } catch (err) {
         console.error('Error enviando mensaje:', err);
-        res.status(500).json({ success: false, error: 'Error interno al enviar el mensaje.' });
+        res.status(500).json({
+            success: false,
+            error: `Error interno al enviar el mensaje: ${err.message || 'Error SQL'}`
+        });
     }
 });
 
