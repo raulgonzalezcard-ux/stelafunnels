@@ -259,6 +259,7 @@
                         </div>
                     </div>
 
+                    <!-- ACCESO SOCIAL: SOLO GOOGLE A ANCHO COMPLETO CON ICONO OFICIAL DINÁMICO -->
                     <div id="auth-social-block" class="space-y-4">
                         <div class="relative flex py-2 items-center">
                             <div class="flex-grow border-t border-slate-200"></div>
@@ -266,14 +267,17 @@
                             <div class="flex-grow border-t border-slate-200"></div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <button onclick="App.startOAuth('google')" type="button" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs py-3 px-3 rounded-xl border border-slate-200 shadow-sm transition-all">
-                                <i data-lucide="chrome" class="w-4 h-4 text-red-500"></i> Google
-                            </button>
-                            <button onclick="App.startOAuth('facebook')" type="button" class="flex items-center justify-center gap-2 bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs py-3 px-3 rounded-xl border border-blue-200 shadow-sm transition-all">
-                                <i data-lucide="facebook" class="w-4 h-4 text-blue-600"></i> Facebook
-                            </button>
-                        </div>
+                        <button onclick="App.startOAuth('google')" type="button" class="group relative w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs py-3.5 px-4 rounded-xl border border-slate-200 hover:border-slate-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 overflow-hidden">
+                            <span class="inline-flex items-center justify-center w-5 h-5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                                <svg viewBox="0 0 24 24" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                                    <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                                    <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                                    <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                                </svg>
+                            </span>
+                            <span class="tracking-tight">Continuar con Google</span>
+                        </button>
                     </div>
                 </div>
 
@@ -3388,17 +3392,15 @@
 
                 if (data.connected) {
                     actionContainer.innerHTML = `
-                        <div class="flex items-center gap-2">
-                            <div class="w-9 h-9 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-sm">
-                                <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
-                            </div>
-                            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" class="stela-btn-primary text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm">
-                                Lanzar Anuncios
-                            </button>
+                        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm" title="Meta conectado">
+                            <span class="w-5 h-5 bg-emerald-600 rounded-full flex items-center justify-center text-white shrink-0">
+                                <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                            </span>
+                            <span class="text-xs font-extrabold">Conectado</span>
                         </div>
                     `;
                     if (descEl) {
-                        descEl.innerText = "Meta conectado. Usa 'Lanzar Anuncios' para crear campañas conectadas a tu landing page.";
+                        descEl.innerText = "Cuenta y página de Meta conectadas correctamente con tu CRM.";
                     }
                 } else {
                     actionContainer.innerHTML = `
@@ -3406,6 +3408,9 @@
                             Conectar
                         </button>
                     `;
+                    if (descEl) {
+                        descEl.innerText = "Conecta tu página de Meta para lanzar anuncios hacia tu landing page y recibir leads en tu CRM.";
+                    }
                 }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             } catch (e) {}

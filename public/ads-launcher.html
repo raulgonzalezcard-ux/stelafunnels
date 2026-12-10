@@ -197,8 +197,8 @@
                     </div>
                 </div>
 
-                <!-- TABLA DE CAMPAÑAS -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-visible">
+                <!-- TABLA DE CAMPAÑAS (SIN DESPLEGABLE INTERNO PARA EVITAR SCROLLBAR) -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto custom-scrollbar">
                         <table class="w-full text-left border-collapse min-w-[960px]">
                             <thead>
@@ -502,8 +502,122 @@
         </section>
     </main>
 
+    <!-- MENÚ FLOTANTE DE ACCIONES (FUERA DE LA TABLA: CERO SCROLLBAR) -->
+    <div id="floating-action-menu" class="hidden fixed z-[90] w-56 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 text-left"></div>
+
+    <!-- MODAL EDITAR CAMPAÑA Y CAMBIAR VÍDEO -->
+    <div id="modal-edit-campaign" onclick="if(event.target === this) AdsApp.closeEditModal()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[95] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Editar Campaña y Cambiar Vídeo</h3>
+                    <p id="edit-modal-subtitle" class="text-[11px] text-slate-500 mt-0.5">Actualiza los datos o reemplaza el vídeo directamente en Meta Ads.</p>
+                </div>
+                <button type="button" onclick="AdsApp.closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="edit-campaign-form" onsubmit="AdsApp.saveEditModal(event)" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre de la Campaña *</label>
+                        <input type="text" id="edit-camp-name" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Presupuesto Diario *</label>
+                        <div class="relative">
+                            <input type="number" id="edit-camp-budget" required min="1" step="0.01" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl p-2.5 pr-12 outline-none focus:bg-white focus:border-blue-500">
+                            <span id="edit-camp-currency" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">EUR</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Página de Facebook</label>
+                        <select id="edit-camp-page" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Landing Page de Destino</label>
+                        <select id="edit-camp-site" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Texto Principal del Anuncio</label>
+                    <textarea id="edit-camp-primary-text" rows="3" placeholder="Texto que aparece encima del vídeo..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-blue-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Título (debajo del vídeo)</label>
+                        <input type="text" id="edit-camp-headline" placeholder="Título del anuncio" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Botón de Llamada a la Acción (CTA)</label>
+                        <select id="edit-camp-cta" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500">
+                            <option value="LEARN_MORE">Más información</option>
+                            <option value="GET_QUOTE">Obtener presupuesto</option>
+                            <option value="SIGN_UP">Registrarte</option>
+                            <option value="CONTACT_US">Contáctanos</option>
+                            <option value="APPLY_NOW">Postularse</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Descripción corta (Opcional)</label>
+                    <input type="text" id="edit-camp-description" placeholder="Ej. Respuesta en menos de 24 horas" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500">
+                </div>
+
+                <!-- BLOQUE REEMPLAZAR VÍDEO Y PORTADA -->
+                <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                            <i data-lucide="film" class="w-4 h-4 text-blue-600"></i> Reemplazar Vídeo o Portada (Opcional)
+                        </h4>
+                        <span id="edit-current-video-badge" class="font-mono text-[10px] text-blue-700 bg-white border border-blue-200 px-2 py-0.5 rounded-md"></span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nuevo Vídeo (.mp4 / .mov)</label>
+                            <input type="file" id="edit-camp-video" accept="video/mp4,video/quicktime,video/*" onchange="AdsApp.onEditMediaSelected()" class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+                            <p class="text-[10px] text-slate-500 mt-1">Déjalo vacío para mantener el vídeo actual.</p>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nueva Portada / Miniatura (Opcional)</label>
+                            <input type="file" id="edit-camp-thumb" accept="image/*" onchange="AdsApp.onEditMediaSelected()" class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-200 file:text-slate-700">
+                        </div>
+                    </div>
+
+                    <div id="edit-media-preview-wrap" class="hidden rounded-xl overflow-hidden bg-slate-900 max-h-48 flex items-center justify-center">
+                        <img id="edit-preview-thumb" class="hidden max-h-48 object-contain" alt="Nueva portada">
+                        <video id="edit-preview-video" class="hidden max-h-48 object-contain" muted playsinline controls></video>
+                    </div>
+
+                    <p class="text-[11px] text-blue-900/80 leading-relaxed">
+                        Si subes un nuevo vídeo o modificas los textos, StelaFunnels creará un nuevo creativo y lo vinculará a tu anuncio actual en Meta (Meta realizará su revisión automática habitual).
+                    </p>
+                </div>
+
+                <div id="edit-camp-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="AdsApp.closeEditModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-save-edit-camp" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-2 transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i> Guardar cambios en Meta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL EDITAR PRESUPUESTO DIARIO INLINE -->
-    <div id="modal-budget" onclick="if(event.target === this) AdsApp.closeBudgetModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-budget" onclick="if(event.target === this) AdsApp.closeBudgetModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[95] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-sm font-extrabold text-slate-900">Editar Presupuesto Diario</h3>
@@ -524,7 +638,7 @@
     </div>
 
     <!-- MODAL PREVIEW LINK -->
-    <div id="modal-preview" onclick="if(event.target === this) AdsApp.closePreviewModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-preview" onclick="if(event.target === this) AdsApp.closePreviewModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[95] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-sm font-extrabold text-slate-900">Enlace de Vista Previa (Meta)</h3>
@@ -546,7 +660,7 @@
     </div>
 
     <!-- TOAST -->
-    <div id="ads-toast" class="fixed bottom-5 right-5 z-[100] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+    <div id="ads-toast" class="fixed bottom-5 right-5 z-[110] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span id="ads-toast-text">Listo</span>
     </div>
@@ -575,6 +689,7 @@
             openMenuId: null,
             selectedLocation: null,
             budgetEditId: null,
+            editCampaignId: null,
             organicType: 'video',
             activeDatePreset: 'max',
             locationTimer: null,
@@ -632,14 +747,27 @@
                 }
             },
 
+            closeActionMenu() {
+                this.openMenuId = null;
+                const menu = document.getElementById('floating-action-menu');
+                if (menu) menu.classList.add('hidden');
+            },
+
             async init() {
                 document.addEventListener('click', (e) => {
-                    if (!e.target.closest('[data-action-menu]')) {
-                        this.openMenuId = null;
-                        document.querySelectorAll('.action-dropdown').forEach(d => d.classList.add('hidden'));
+                    if (!e.target.closest('[data-action-btn]') && !e.target.closest('#floating-action-menu')) {
+                        this.closeActionMenu();
                     }
                     if (!e.target.closest('#launch-location-search') && !e.target.closest('#location-results-dropdown')) {
                         document.getElementById('location-results-dropdown')?.classList.add('hidden');
+                    }
+                });
+
+                window.addEventListener('scroll', () => this.closeActionMenu(), true);
+                window.addEventListener('resize', () => this.closeActionMenu());
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeActionMenu();
                     }
                 });
 
@@ -677,7 +805,7 @@
 
                     document.getElementById('header-tenant-name').textContent = tenant.name || 'Mi Empresa';
                     document.getElementById('header-last-update').textContent = this.formatRelativeTime(data.lastUpdate);
-                    document.getElementById('launch-advertiser').value = tenant.name || '';
+                    document.getElementById('launch-advertiser').value = tenant.dsa_beneficiary || tenant.legal_name || tenant.name || '';
                     document.getElementById('launch-country').value = (tenant.country || 'ES').toUpperCase();
                     document.getElementById('launch-currency-label').textContent = (tenant.currency || 'EUR').toUpperCase();
 
@@ -714,12 +842,14 @@
                         ? data.pages.map(p => `<option value="${escHtml(p.id)}" data-name="${escHtml(p.name || '')}" data-ig="${escHtml(p.instagram_business_account?.id || '')}">${escHtml(p.name || p.id)}</option>`).join('')
                         : '<option value="">Sin páginas conectadas</option>';
                     document.getElementById('launch-page').innerHTML = pageOptions;
+                    document.getElementById('edit-camp-page').innerHTML = pageOptions;
 
                     // Poblar selectores de landings publicadas
                     const siteOptions = (data.sites || []).length
                         ? data.sites.map(s => `<option value="${escHtml(s.id)}" data-slug="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join('')
                         : '<option value="">Publica primero una landing en Sitios</option>';
                     document.getElementById('launch-site').innerHTML = siteOptions;
+                    document.getElementById('edit-camp-site').innerHTML = '<option value="">Mantener destino actual</option>' + ((data.sites || []).map(s => `<option value="${escHtml(s.id)}" data-slug="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join(''));
                     document.getElementById('organic-site').innerHTML = '<option value="">Sin enlace de landing</option>' + ((data.sites || []).map(s => `<option value="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join(''));
 
                     this.updateAdPreview();
@@ -747,6 +877,7 @@
             },
 
             switchTab(tab) {
+                this.closeActionMenu();
                 ['dashboard', 'launcher', 'organic'].forEach(t => {
                     document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tab);
                     const btn = document.getElementById(`tab-btn-${t}`);
@@ -898,6 +1029,7 @@
 
             setStatusFilter(status) {
                 this.statusFilter = status;
+                this.closeActionMenu();
                 ['active', 'paused', 'queued', 'all'].forEach(s => {
                     const btn = document.getElementById(`filter-status-${s}`);
                     if (!btn) return;
@@ -918,10 +1050,61 @@
 
             toggleActionMenu(id, event) {
                 event.stopPropagation();
-                this.openMenuId = this.openMenuId === id ? null : id;
-                document.querySelectorAll('.action-dropdown').forEach(d => {
-                    d.classList.toggle('hidden', d.dataset.menuId !== this.openMenuId);
-                });
+                if (this.openMenuId === id) {
+                    this.closeActionMenu();
+                    return;
+                }
+
+                const camp = this.campaigns.find(c => c.id === id);
+                const menu = document.getElementById('floating-action-menu');
+                if (!camp || !menu) return;
+
+                this.openMenuId = id;
+                const isActive = String(camp.status).toUpperCase() === 'ACTIVE';
+
+                menu.innerHTML = `
+                    <button type="button" onclick="AdsApp.toggleCampaignStatus('${camp.id}', '${isActive ? 'PAUSED' : 'ACTIVE'}')" class="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="${isActive ? 'pause-circle' : 'play-circle'}" class="w-4 h-4 ${isActive ? 'text-amber-500' : 'text-emerald-600'}"></i>
+                        ${isActive ? 'Pausar campaña' : 'Activar campaña'}
+                    </button>
+                    <button type="button" onclick="AdsApp.openEditModal('${camp.id}')" class="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="film" class="w-4 h-4 text-indigo-600"></i>
+                        Editar campaña / vídeo
+                    </button>
+                    <button type="button" onclick="AdsApp.openBudgetModal('${camp.id}')" class="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i>
+                        Editar presupuesto
+                    </button>
+                    ${camp.landing_url ? `<a href="${escHtml(camp.landing_url)}" target="_blank" onclick="AdsApp.closeActionMenu()" class="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"><i data-lucide="external-link" class="w-4 h-4 text-slate-500"></i> Abrir Landing Page</a>` : ''}
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" onclick="AdsApp.deleteCampaign('${camp.id}')" class="w-full px-3.5 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        Eliminar de la lista
+                    </button>
+                `;
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                // Medir y posicionar como flotante fijo en viewport (nunca activa scrollbar en la tabla)
+                menu.style.visibility = 'hidden';
+                menu.classList.remove('hidden');
+
+                const rect = event.currentTarget.getBoundingClientRect();
+                const menuW = menu.offsetWidth || 224;
+                const menuH = menu.offsetHeight || 200;
+
+                let left = rect.right - menuW;
+                if (left < 12) left = 12;
+                if (left + menuW > window.innerWidth - 12) left = window.innerWidth - menuW - 12;
+
+                let top = rect.bottom + 6;
+                if (top + menuH > window.innerHeight - 12) {
+                    top = Math.max(12, rect.top - menuH - 6);
+                }
+
+                menu.style.left = `${left}px`;
+                menu.style.top = `${top}px`;
+                menu.style.visibility = 'visible';
             },
 
             renderCampaignsTable() {
@@ -953,7 +1136,6 @@
                     const created = this.formatCreatedDate(c.created_at);
                     const cur = c.currency || this.setup?.tenant?.currency || 'EUR';
                     const isExpanded = this.expandedIds.has(c.id);
-                    const isActive = String(c.status).toUpperCase() === 'ACTIVE';
 
                     const statusHtml = bucket === 'active'
                         ? '<span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Active</span>'
@@ -1018,24 +1200,10 @@
                             <td class="py-4 px-4 text-right font-semibold text-slate-700 whitespace-nowrap">${Number(m.impressions || 0).toLocaleString('es-ES')}</td>
                             <td class="py-4 px-4 text-right font-extrabold text-slate-900 whitespace-nowrap">${Number(m.results || 0).toLocaleString('es-ES')}</td>
                             <td class="py-4 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${this.formatCurrency(m.cpa || 0, cur)}</td>
-                            <td class="py-4 px-4 text-center relative" data-action-menu>
-                                <button type="button" onclick="AdsApp.toggleActionMenu('${c.id}', event)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors">
+                            <td class="py-4 px-4 text-center">
+                                <button type="button" data-action-btn onclick="AdsApp.toggleActionMenu('${c.id}', event)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors">
                                     <i data-lucide="more-vertical" class="w-4 h-4"></i>
                                 </button>
-                                <div data-menu-id="${c.id}" class="action-dropdown hidden absolute right-6 top-11 w-48 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1.5 text-left">
-                                    <button type="button" onclick="AdsApp.toggleCampaignStatus('${c.id}', '${isActive ? 'PAUSED' : 'ACTIVE'}')" class="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
-                                        <i data-lucide="${isActive ? 'pause-circle' : 'play-circle'}" class="w-3.5 h-3.5 ${isActive ? 'text-amber-500' : 'text-emerald-600'}"></i>
-                                        ${isActive ? 'Pausar campaña' : 'Activar campaña'}
-                                    </button>
-                                    <button type="button" onclick="AdsApp.openBudgetModal('${c.id}')" class="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
-                                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-600"></i> Editar presupuesto
-                                    </button>
-                                    ${c.landing_url ? `<a href="${escHtml(c.landing_url)}" target="_blank" class="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"><i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500"></i> Abrir Landing Page</a>` : ''}
-                                    <div class="my-1 border-t border-slate-100"></div>
-                                    <button type="button" onclick="AdsApp.deleteCampaign('${c.id}')" class="w-full px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar de la lista
-                                    </button>
-                                </div>
                             </td>
                         </tr>
                         ${detailRow}`;
@@ -1044,9 +1212,142 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
+            // ==========================================
+            // MODAL EDITAR CAMPAÑA / CAMBIAR VÍDEO
+            // ==========================================
+            openEditModal(id) {
+                const camp = this.campaigns.find(c => c.id === id);
+                if (!camp) return;
+                this.closeActionMenu();
+                this.editCampaignId = id;
+
+                document.getElementById('edit-modal-subtitle').textContent = `Campaña Meta ID: ${camp.meta_campaign_id || '-'}`;
+                document.getElementById('edit-camp-name').value = camp.name || '';
+                document.getElementById('edit-camp-budget').value = Number(camp.daily_budget || 5).toFixed(2);
+                document.getElementById('edit-camp-currency').textContent = (camp.currency || this.setup?.tenant?.currency || 'EUR').toUpperCase();
+                document.getElementById('edit-camp-primary-text').value = camp.primary_text || '';
+                document.getElementById('edit-camp-headline').value = camp.headline || '';
+                document.getElementById('edit-camp-description').value = camp.description || '';
+                document.getElementById('edit-camp-cta').value = camp.cta_type || 'LEARN_MORE';
+
+                const pageSel = document.getElementById('edit-camp-page');
+                if (pageSel && camp.page_id) pageSel.value = camp.page_id;
+
+                const siteSel = document.getElementById('edit-camp-site');
+                if (siteSel) siteSel.value = camp.site_id || '';
+
+                const vidBadge = document.getElementById('edit-current-video-badge');
+                if (vidBadge) {
+                    vidBadge.textContent = camp.meta_video_id ? `Vídeo actual: ${camp.meta_video_id}` : 'Sin vídeo registrado';
+                }
+
+                document.getElementById('edit-camp-video').value = '';
+                document.getElementById('edit-camp-thumb').value = '';
+                document.getElementById('edit-media-preview-wrap').classList.add('hidden');
+                document.getElementById('edit-preview-thumb').classList.add('hidden');
+                document.getElementById('edit-preview-video').classList.add('hidden');
+                document.getElementById('edit-camp-feedback').classList.add('hidden');
+
+                document.getElementById('modal-edit-campaign').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            closeEditModal() {
+                this.editCampaignId = null;
+                document.getElementById('modal-edit-campaign')?.classList.add('hidden');
+            },
+
+            onEditMediaSelected() {
+                const videoInput = document.getElementById('edit-camp-video');
+                const thumbInput = document.getElementById('edit-camp-thumb');
+                const wrap = document.getElementById('edit-media-preview-wrap');
+                const thumbEl = document.getElementById('edit-preview-thumb');
+                const videoEl = document.getElementById('edit-preview-video');
+
+                if (thumbInput.files && thumbInput.files[0]) {
+                    thumbEl.src = URL.createObjectURL(thumbInput.files[0]);
+                    thumbEl.classList.remove('hidden');
+                    videoEl.classList.add('hidden');
+                    wrap.classList.remove('hidden');
+                } else if (videoInput.files && videoInput.files[0]) {
+                    videoEl.src = URL.createObjectURL(videoInput.files[0]);
+                    videoEl.classList.remove('hidden');
+                    thumbEl.classList.add('hidden');
+                    wrap.classList.remove('hidden');
+                } else {
+                    wrap.classList.add('hidden');
+                }
+            },
+
+            async saveEditModal(e) {
+                e.preventDefault();
+                if (!this.editCampaignId) return;
+
+                const feedback = document.getElementById('edit-camp-feedback');
+                feedback.classList.add('hidden');
+
+                const pageSel = document.getElementById('edit-camp-page');
+                const siteSel = document.getElementById('edit-camp-site');
+                const videoFile = document.getElementById('edit-camp-video').files[0];
+                const thumbFile = document.getElementById('edit-camp-thumb').files[0];
+
+                const fd = new FormData();
+                fd.append('campaignName', document.getElementById('edit-camp-name').value.trim());
+                fd.append('dailyBudget', document.getElementById('edit-camp-budget').value);
+                if (pageSel?.value) {
+                    fd.append('pageId', pageSel.value);
+                    fd.append('pageName', pageSel.selectedOptions[0]?.dataset?.name || '');
+                    if (pageSel.selectedOptions[0]?.dataset?.ig) {
+                        fd.append('instagramActorId', pageSel.selectedOptions[0].dataset.ig);
+                    }
+                }
+                if (siteSel?.value) {
+                    fd.append('siteId', siteSel.value);
+                }
+                fd.append('primaryText', document.getElementById('edit-camp-primary-text').value.trim());
+                fd.append('headline', document.getElementById('edit-camp-headline').value.trim());
+                fd.append('description', document.getElementById('edit-camp-description').value.trim());
+                fd.append('ctaType', document.getElementById('edit-camp-cta').value);
+                if (videoFile) fd.append('video', videoFile);
+                if (thumbFile) fd.append('thumbnail', thumbFile);
+
+                const btn = document.getElementById('btn-save-edit-camp');
+                btn.disabled = true;
+                btn.innerHTML = videoFile
+                    ? '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Subiendo nuevo vídeo a Meta...'
+                    : '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Guardando en Meta...';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                try {
+                    const res = await fetch(`/api/ads/campaigns/${encodeURIComponent(this.editCampaignId)}`, {
+                        method: 'PUT',
+                        body: fd
+                    });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        feedback.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                        feedback.textContent = data.error || 'No se pudo actualizar la campaña en Meta.';
+                        feedback.classList.remove('hidden');
+                        return;
+                    }
+
+                    this.closeEditModal();
+                    this.showToast(data.message || 'Campaña actualizada en Meta Ads');
+                    await this.loadCampaigns(false);
+                } catch {
+                    feedback.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    feedback.textContent = 'Error de conexión al actualizar la campaña en Meta.';
+                    feedback.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Guardar cambios en Meta';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            },
+
             async toggleCampaignStatus(id, targetStatus) {
-                this.openMenuId = null;
-                document.querySelectorAll('.action-dropdown').forEach(d => d.classList.add('hidden'));
+                this.closeActionMenu();
                 try {
                     const res = await fetch(`/api/ads/campaigns/${encodeURIComponent(id)}/status`, {
                         method: 'PATCH',
@@ -1069,8 +1370,7 @@
                 const camp = this.campaigns.find(c => c.id === id);
                 if (!camp) return;
                 this.budgetEditId = id;
-                this.openMenuId = null;
-                document.querySelectorAll('.action-dropdown').forEach(d => d.classList.add('hidden'));
+                this.closeActionMenu();
                 document.getElementById('budget-modal-camp-name').textContent = camp.name;
                 document.getElementById('budget-modal-input').value = Number(camp.daily_budget || 5).toFixed(2);
                 document.getElementById('modal-budget').classList.remove('hidden');
@@ -1158,6 +1458,7 @@
             },
 
             async deleteCampaign(id) {
+                this.closeActionMenu();
                 if (!confirm('¿Eliminar esta campaña de tu tablero de Stelafunnels? (No se borra en Meta salvo que la archives manualmente).')) return;
                 try {
                     const res = await fetch(`/api/ads/campaigns/${encodeURIComponent(id)}`, { method: 'DELETE' });

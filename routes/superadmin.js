@@ -107,6 +107,42 @@ async function pauseActiveMetaCampaignsForTenant(tenantId) {
     return summary;
 }
 
+async function unsubscribeMetaPagesInGraph(tenantId) {
+    const summary = { pagesFound: 0, unsubscribed: 0, warnings: [] };
+    try {
+        const pagesRes = await pool.query(
+            `SELECT page_id, page_name, page_access_token
+             FROM meta_pages
+             WHERE tenant_id = $1`,
+            [tenantId]
+        );
+        summary.pagesFound = pagesRes.rows.length;
+
+        for (const page of pagesRes.rows) {
+            const pageToken = decryptToken(page.page_access_token);
+            if (!pageToken) continue;
+            try {
+                const resp = await fetch(
+                    `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(page.page_id)}/subscribed_apps` +
+                    `?access_token=${encodeURIComponent(pageToken)}`,
+                    { method: 'DELETE' }
+                );
+                const data = await resp.json();
+                if (resp.ok && !data.error) {
+                    summary.unsubscribed++;
+                } else {
+                    summary.warnings.push(`Página "${page.page_name || page.page_id}": ${data.error?.message || 'No se pudo desuscribir'}`);
+                }
+            } catch (e) {
+                summary.warnings.push(`Página "${page.page_name || page.page_id}": ${e.message}`);
+            }
+        }
+    } catch (err) {
+        summary.warnings.push(`Error consultando páginas Meta: ${err.message}`);
+    }
+    return summary;
+}
+
 async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, tenantId, industry }) {
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey || !ResendClient) {
@@ -181,7 +217,9 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
                     u.activation_code, u.activation_code_sent_at,
                     (SELECT COUNT(*)::int FROM leads l WHERE l.tenant_id = t.id) AS leads_count,
                     (SELECT COUNT(*)::int FROM crm_sites s WHERE s.tenant_id = t.id) AS sites_count,
-                    (SELECT COUNT(*)::int FROM crm_ad_campaigns c WHERE c.tenant_id = t.id AND UPPER(COALESCE(c.status, '')) = 'ACTIVE') AS active_campaigns_count
+                    (SELECT COUNT(*)::int FROM crm_ad_campaigns c WHERE c.tenant_id = t.id AND UPPER(COALESCE(c.status, '')) = 'ACTIVE') AS active_campaigns_count,
+                    (SELECT COUNT(*)::int FROM meta_pages mp WHERE mp.tenant_id = t.id) AS meta_pages_count,
+                    EXISTS(SELECT 1 FROM tenant_integrations ti WHERE ti.tenant_id = t.id AND ti.provider = 'meta') AS meta_connected
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
              WHERE t.id <> 'ten_superadmin_root'
@@ -386,7 +424,7 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
     const client = await pool.connect();
     try {
         const { tenantId } = req.params;
-        const { status, pauseMetaCampaigns } = req.body;
+        const { status, pauseMetaCampaigns, disconnectMeta } = req.body;
 
         if (tenantId === 'ten_superadmin_root') {
             return res.status(400).json({ success: false, error: 'No se puede modificar el estado del SuperAdmin.' });
@@ -397,8 +435,15 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
         }
 
         let metaPauseSummary = null;
-        if (status === 'suspended' && pauseMetaCampaigns) {
-            metaPauseSummary = await pauseActiveMetaCampaignsForTenant(tenantId);
+        let metaDisconnectSummary = null;
+
+        if (status === 'suspended') {
+            if (pauseMetaCampaigns) {
+                metaPauseSummary = await pauseActiveMetaCampaignsForTenant(tenantId);
+            }
+            if (disconnectMeta) {
+                metaDisconnectSummary = await unsubscribeMetaPagesInGraph(tenantId);
+            }
         }
 
         await client.query('BEGIN');
@@ -428,13 +473,19 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
             [status, tenantId]
         );
 
+        if (status === 'suspended' && disconnectMeta) {
+            await client.query(`DELETE FROM meta_pages WHERE tenant_id = $1`, [tenantId]);
+            await client.query(`DELETE FROM tenant_integrations WHERE tenant_id = $1 AND provider = 'meta'`, [tenantId]);
+            if (metaDisconnectSummary) metaDisconnectSummary.disconnected = true;
+        }
+
         await client.query('COMMIT');
 
         if (status === 'suspended') {
             await destroyTenantSessions(tenantId);
         }
 
-        res.json({ success: true, tenantId, status, metaPauseSummary });
+        res.json({ success: true, tenantId, status, metaPauseSummary, metaDisconnectSummary });
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error actualizando estado del cliente:', err);
@@ -511,6 +562,10 @@ router.delete('/tenants/:tenantId', requireSuperadmin, async (req, res) => {
             metaPauseSummary = await pauseActiveMetaCampaignsForTenant(tenantId);
         }
 
+        // Siempre desuscribir páginas de Meta en Graph API antes del borrado en cascada
+        const metaDisconnectSummary = await unsubscribeMetaPagesInGraph(tenantId);
+        metaDisconnectSummary.disconnected = true;
+
         await client.query('BEGIN');
         await client.query('DELETE FROM tenants WHERE id = $1', [tenantId]);
         await client.query('COMMIT');
@@ -522,6 +577,7 @@ router.delete('/tenants/:tenantId', requireSuperadmin, async (req, res) => {
             tenantId,
             companyName,
             metaPauseSummary,
+            metaDisconnectSummary,
             message: `Empresa "${companyName}" eliminada permanentemente del sistema.`
         });
     } catch (err) {

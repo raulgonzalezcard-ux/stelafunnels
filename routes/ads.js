@@ -115,6 +115,7 @@ async function metaPostForm(endpoint, accessToken, payload) {
 }
 
 async function pollVideoThumbnail(videoId, accessToken) {
+    if (!videoId) return null;
     for (let i = 0; i < 6; i++) {
         await new Promise((r) => setTimeout(r, 2000));
         try {
@@ -143,6 +144,7 @@ async function resolvePageInstagramId(pageId, accessToken, requestedId) {
     if (cleanRequested && cleanRequested !== 'null' && cleanRequested !== 'undefined') {
         return cleanRequested;
     }
+    if (!pageId) return null;
     try {
         const resp = await fetch(
             `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(pageId)}` +
@@ -153,6 +155,50 @@ async function resolvePageInstagramId(pageId, accessToken, requestedId) {
     } catch {
         return null;
     }
+}
+
+async function createVideoCreativeWithFallback({
+    cleanAdAccount,
+    accessToken,
+    creativeName,
+    pageId,
+    instagramActorId,
+    videoCreativeSpec
+}) {
+    const resolvedInstagramId = await resolvePageInstagramId(pageId, accessToken, instagramActorId);
+    const baseStorySpec = {
+        page_id: pageId,
+        video_data: videoCreativeSpec
+    };
+
+    if (resolvedInstagramId) {
+        try {
+            return await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+                name: creativeName,
+                object_story_spec: {
+                    ...baseStorySpec,
+                    instagram_actor_id: resolvedInstagramId
+                }
+            });
+        } catch (igErr) {
+            const msg = String(igErr?.message || '');
+            const isIgActorError =
+                msg.includes('instagram_actor_id') ||
+                msg.toLowerCase().includes('instagram');
+            if (!isIgActorError) throw igErr;
+
+            console.warn('Reintentando creativo sin instagram_actor_id:', msg);
+            return await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+                name: creativeName,
+                object_story_spec: baseStorySpec
+            });
+        }
+    }
+
+    return await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
+        name: creativeName,
+        object_story_spec: baseStorySpec
+    });
 }
 
 // ==========================================
@@ -171,11 +217,20 @@ router.get('/setup', requireClientAuth, async (req, res) => {
                  ORDER BY updated_at DESC`,
                 [tenantId]
             ),
-            pool.query(`SELECT name, country, currency, industry FROM tenants WHERE id = $1`, [tenantId]),
+            pool.query(`SELECT * FROM tenants WHERE id = $1`, [tenantId]),
             pool.query(`SELECT MAX(updated_at) AS last_update FROM crm_ad_campaigns WHERE tenant_id = $1`, [tenantId])
         ]);
 
-        const tenant = tenantRes.rows[0] || { name: 'Mi Empresa', country: 'ES', currency: 'EUR', industry: 'general' };
+        const tRow = tenantRes.rows[0] || {};
+        const tenant = {
+            name: tRow.name || 'Mi Empresa',
+            country: tRow.country || 'ES',
+            currency: tRow.currency || 'EUR',
+            industry: tRow.industry || 'general',
+            legal_name: tRow.legal_name || '',
+            dsa_beneficiary: tRow.dsa_beneficiary || '',
+            dsa_payer: tRow.dsa_payer || ''
+        };
         const lastUpdate = lastSyncRes.rows[0]?.last_update || null;
 
         if (!accessToken) {
@@ -442,41 +497,14 @@ router.post(
                 videoCreativeSpec.image_url = thumbnailUrl;
             }
 
-            const resolvedInstagramId = await resolvePageInstagramId(pageId, accessToken, instagramActorId);
-            const baseStorySpec = {
-                page_id: pageId,
-                video_data: videoCreativeSpec
-            };
-
-            let creativeRes;
-            if (resolvedInstagramId) {
-                try {
-                    creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
-                        name: `${campaignName.trim()} - Creativo`,
-                        object_story_spec: {
-                            ...baseStorySpec,
-                            instagram_actor_id: resolvedInstagramId
-                        }
-                    });
-                } catch (igErr) {
-                    const msg = String(igErr?.message || '');
-                    const isIgActorError =
-                        msg.includes('instagram_actor_id') ||
-                        msg.toLowerCase().includes('instagram');
-                    if (!isIgActorError) throw igErr;
-
-                    console.warn('Reintentando creativo sin instagram_actor_id:', msg);
-                    creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
-                        name: `${campaignName.trim()} - Creativo`,
-                        object_story_spec: baseStorySpec
-                    });
-                }
-            } else {
-                creativeRes = await metaPostForm(`${cleanAdAccount}/adcreatives`, accessToken, {
-                    name: `${campaignName.trim()} - Creativo`,
-                    object_story_spec: baseStorySpec
-                });
-            }
+            const creativeRes = await createVideoCreativeWithFallback({
+                cleanAdAccount,
+                accessToken,
+                creativeName: `${campaignName.trim()} - Creativo`,
+                pageId,
+                instagramActorId,
+                videoCreativeSpec
+            });
             const metaCreativeId = creativeRes.id;
 
             // PASO E: Crear el Anuncio final
@@ -555,6 +583,302 @@ router.post(
             res.status(400).json({
                 success: false,
                 error: err.message || 'No se pudo publicar la campaña en Meta Ads.'
+            });
+        }
+    }
+);
+
+// ==========================================
+// 3B. EDITAR CAMPAÑA EXISTENTE Y/O REEMPLAZAR VÍDEO EN META ADS
+// ==========================================
+router.put(
+    '/campaigns/:id',
+    requireClientAuth,
+    upload.fields([
+        { name: 'video', maxCount: 1 },
+        { name: 'thumbnail', maxCount: 1 }
+    ]),
+    async (req, res) => {
+        try {
+            const tenantId = req.session.user.tenantId;
+            const { id } = req.params;
+
+            const campRes = await pool.query(
+                `SELECT * FROM crm_ad_campaigns WHERE id = $1 AND tenant_id = $2`,
+                [id, tenantId]
+            );
+            if (campRes.rows.length === 0) {
+                return res.status(404).json({ success: false, error: 'Campaña no encontrada.' });
+            }
+
+            const camp = campRes.rows[0];
+            const accessToken = await getTenantMetaToken(tenantId);
+            if (!accessToken) {
+                return res.status(400).json({ success: false, error: 'Falta conexión activa con Meta.' });
+            }
+
+            const videoFile = req.files?.video?.[0] || null;
+            const thumbFile = req.files?.thumbnail?.[0] || null;
+
+            const finalName = String(req.body.campaignName || camp.name || '').trim();
+            if (!finalName) {
+                return res.status(400).json({ success: false, error: 'El nombre de la campaña es obligatorio.' });
+            }
+
+            const parsedBudget = parseFloat(req.body.dailyBudget);
+            const finalBudget = Number.isFinite(parsedBudget) && parsedBudget >= 1
+                ? Number(parsedBudget.toFixed(2))
+                : Number(camp.daily_budget || 5);
+
+            const finalPageId = String(req.body.pageId || camp.page_id || '').trim();
+            const finalPageName = String(req.body.pageName || camp.page_name || '').trim();
+            const instagramActorId = req.body.instagramActorId || '';
+
+            const finalPrimaryText = req.body.primaryText !== undefined
+                ? String(req.body.primaryText).trim()
+                : String(camp.primary_text || '').trim();
+            const finalHeadline = req.body.headline !== undefined
+                ? String(req.body.headline).trim()
+                : String(camp.headline || '').trim();
+            const finalDescription = req.body.description !== undefined
+                ? String(req.body.description).trim()
+                : String(camp.description || '').trim();
+            const finalCtaType = String(req.body.ctaType || camp.cta_type || 'LEARN_MORE').trim();
+
+            let finalSiteId = req.body.siteId !== undefined ? (req.body.siteId || null) : camp.site_id;
+            let finalLandingUrl = String(camp.landing_url || '').trim();
+
+            if (finalSiteId && (finalSiteId !== camp.site_id || !finalLandingUrl)) {
+                const siteRes = await pool.query(
+                    `SELECT slug FROM crm_sites WHERE id = $1 AND tenant_id = $2`,
+                    [finalSiteId, tenantId]
+                );
+                if (siteRes.rows.length > 0) {
+                    finalLandingUrl = `${getBaseUrl(req)}/p/${siteRes.rows[0].slug}?utm_source=facebook&utm_medium=paid_video&utm_campaign=${encodeURIComponent(finalName)}`;
+                }
+            }
+
+            const cleanAdAccount = String(camp.ad_account_id || '').startsWith('act_')
+                ? camp.ad_account_id
+                : `act_${camp.ad_account_id}`;
+
+            // 1. Actualizar nombre de campaña en Meta si cambió
+            if (camp.meta_campaign_id && finalName !== camp.name) {
+                await metaPostForm(camp.meta_campaign_id, accessToken, { name: finalName });
+            }
+
+            // 2. Actualizar presupuesto diario en Meta si cambió
+            if (Math.abs(finalBudget - Number(camp.daily_budget || 0)) >= 0.01) {
+                const budgetCents = Math.round(finalBudget * 100);
+                let budgetUpdated = false;
+                let budgetErr = null;
+
+                if (camp.meta_adset_id) {
+                    try {
+                        await metaPostForm(camp.meta_adset_id, accessToken, { daily_budget: budgetCents });
+                        budgetUpdated = true;
+                    } catch (e) {
+                        budgetErr = e;
+                    }
+                }
+                if (!budgetUpdated && camp.meta_campaign_id) {
+                    try {
+                        await metaPostForm(camp.meta_campaign_id, accessToken, { daily_budget: budgetCents });
+                        budgetUpdated = true;
+                    } catch (e) {
+                        budgetErr = e;
+                    }
+                }
+                if (!budgetUpdated && budgetErr) {
+                    throw budgetErr;
+                }
+            }
+
+            // 3. Comprobar si requiere regenerar el creativo (nuevo vídeo, portada, textos, CTA o landing)
+            const creativeFieldsChanged =
+                finalPrimaryText !== String(camp.primary_text || '').trim() ||
+                finalHeadline !== String(camp.headline || '').trim() ||
+                finalDescription !== String(camp.description || '').trim() ||
+                finalCtaType !== String(camp.cta_type || 'LEARN_MORE').trim() ||
+                finalLandingUrl !== String(camp.landing_url || '').trim();
+
+            const needsCreativeUpdate = Boolean(videoFile || thumbFile || creativeFieldsChanged);
+
+            let newMetaVideoId = camp.meta_video_id || null;
+            let newMetaCreativeId = camp.meta_creative_id || null;
+            let resolvedAdId = camp.meta_ad_id || null;
+            const updatedMetrics = {
+                ...(camp.metrics && typeof camp.metrics === 'object' ? camp.metrics : {})
+            };
+
+            if (needsCreativeUpdate) {
+                if (!finalPageId) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'Selecciona la Página de Facebook para poder actualizar el anuncio en Meta.'
+                    });
+                }
+                if (!finalLandingUrl) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'Selecciona una Landing Page publicada para el enlace del anuncio.'
+                    });
+                }
+                if (!finalPrimaryText || !finalHeadline) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'El texto principal y el título son obligatorios para actualizar el creativo.'
+                    });
+                }
+
+                // Localizar el ID del anuncio en Meta si no estaba guardado
+                if (!resolvedAdId && camp.meta_campaign_id) {
+                    const adsResp = await fetch(
+                        `https://graph.facebook.com/${META_API_VERSION}/${camp.meta_campaign_id}/ads` +
+                        `?fields=id&limit=1&access_token=${encodeURIComponent(accessToken)}`
+                    );
+                    const adsData = await adsResp.json();
+                    resolvedAdId = adsData?.data?.[0]?.id || null;
+                }
+                if (!resolvedAdId) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'No se encontró un anuncio vinculado en Meta para actualizar su creativo.'
+                    });
+                }
+
+                // Subir nuevo vídeo si el usuario adjuntó uno
+                if (videoFile) {
+                    const videoForm = new FormData();
+                    videoForm.append('access_token', accessToken);
+                    videoForm.append('title', finalHeadline);
+                    const videoBlob = new Blob([videoFile.buffer], { type: videoFile.mimetype || 'video/mp4' });
+                    videoForm.append('source', videoBlob, videoFile.originalname || 'updated-video.mp4');
+
+                    const videoResp = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${cleanAdAccount}/advideos`, {
+                        method: 'POST',
+                        body: videoForm
+                    });
+                    const videoData = await videoResp.json();
+                    if (videoData.error || !videoData.id) {
+                        throw new Error(extractMetaError(videoData, 'No se pudo subir el nuevo vídeo a Meta Ads.'));
+                    }
+                    newMetaVideoId = videoData.id;
+                }
+
+                if (!newMetaVideoId) {
+                    return res.status(400).json({
+                        success: false,
+                        error: 'Esta campaña no tiene un vídeo registrado en StelaFunnels. Sube un archivo de vídeo (.mp4/.mov) para actualizar el creativo.'
+                    });
+                }
+
+                // Resolver portada (thumbnail)
+                let thumbnailUrl = null;
+                if (thumbFile && thumbFile.mimetype.startsWith('image/')) {
+                    const assetId = makeId('ast');
+                    await pool.query(
+                        `INSERT INTO site_assets (id, tenant_id, filename, mime_type, file_data)
+                         VALUES ($1, $2, $3, $4, $5)`,
+                        [assetId, tenantId, thumbFile.originalname || 'portada.jpg', thumbFile.mimetype, thumbFile.buffer]
+                    );
+                    thumbnailUrl = `${getBaseUrl(req)}/api/sites/assets/${assetId}`;
+                } else {
+                    thumbnailUrl = await pollVideoThumbnail(newMetaVideoId, accessToken);
+                }
+
+                const videoCreativeSpec = {
+                    video_id: newMetaVideoId,
+                    message: finalPrimaryText,
+                    title: finalHeadline,
+                    link_description: finalDescription,
+                    call_to_action: {
+                        type: finalCtaType || 'LEARN_MORE',
+                        value: {
+                            link: finalLandingUrl
+                        }
+                    }
+                };
+                if (thumbnailUrl) {
+                    videoCreativeSpec.image_url = thumbnailUrl;
+                }
+
+                const creativeRes = await createVideoCreativeWithFallback({
+                    cleanAdAccount,
+                    accessToken,
+                    creativeName: `${finalName} - Creativo (Editado)`,
+                    pageId: finalPageId,
+                    instagramActorId,
+                    videoCreativeSpec
+                });
+                newMetaCreativeId = creativeRes.id;
+
+                // Actualizar el anuncio en Meta para que apunte al nuevo creativo
+                await metaPostForm(resolvedAdId, accessToken, {
+                    name: `${finalName} - Anuncio`,
+                    creative: { creative_id: newMetaCreativeId }
+                });
+
+                // Invalidar el enlace de vista previa anterior para forzar el nuevo
+                delete updatedMetrics.preview_url;
+                updatedMetrics.creative_updated_at = new Date().toISOString();
+            }
+
+            const updatedRes = await pool.query(
+                `UPDATE crm_ad_campaigns
+                 SET name = $1,
+                     daily_budget = $2,
+                     site_id = $3,
+                     landing_url = $4,
+                     page_id = $5,
+                     page_name = $6,
+                     cta_type = $7,
+                     primary_text = $8,
+                     headline = $9,
+                     description = $10,
+                     meta_video_id = $11,
+                     meta_creative_id = $12,
+                     meta_ad_id = $13,
+                     metrics = $14::jsonb,
+                     updated_at = NOW()
+                 WHERE id = $15 AND tenant_id = $16
+                 RETURNING *`,
+                [
+                    finalName,
+                    finalBudget,
+                    finalSiteId,
+                    finalLandingUrl,
+                    finalPageId,
+                    finalPageName,
+                    finalCtaType,
+                    finalPrimaryText,
+                    finalHeadline,
+                    finalDescription,
+                    newMetaVideoId,
+                    newMetaCreativeId,
+                    resolvedAdId,
+                    JSON.stringify(updatedMetrics),
+                    id,
+                    tenantId
+                ]
+            );
+
+            res.json({
+                success: true,
+                campaign: updatedRes.rows[0],
+                creativeUpdated: needsCreativeUpdate,
+                videoReplaced: Boolean(videoFile),
+                message: videoFile
+                    ? 'Campaña actualizada y nuevo vídeo publicado en el anuncio de Meta Ads.'
+                    : (needsCreativeUpdate
+                        ? 'Campaña y creativo actualizados correctamente en Meta Ads.'
+                        : 'Datos de la campaña actualizados en Meta Ads.')
+            });
+        } catch (err) {
+            console.error('Error editando campaña Meta Ads:', err);
+            res.status(400).json({
+                success: false,
+                error: err.message || 'No se pudo actualizar la campaña en Meta Ads.'
             });
         }
     }

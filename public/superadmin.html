@@ -196,18 +196,28 @@
                 <p>Al suspender esta empresa:</p>
                 <ul class="list-disc pl-5 space-y-1 text-slate-400">
                     <li>Se bloqueará su inicio de sesión y se cerrarán sus sesiones abiertas al instante.</li>
-                    <li>Sus datos, leads y landings se conservan por si renueva el contrato.</li>
+                    <li>Sus datos, leads y landings se conservan (desactivadas públicamente) por si renueva el contrato.</li>
                     <li>Sus publicaciones orgánicas en Facebook/Instagram permanecen en su página.</li>
                 </ul>
             </div>
 
-            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
-                <input type="checkbox" id="suspend-pause-meta" checked class="mt-0.5 accent-amber-500">
-                <span class="text-slate-200">
-                    <strong>Pausar campañas activas en Meta</strong>
-                    <span id="suspend-active-campaigns-note" class="block text-[11px] text-slate-400 mt-0.5">Evita que siga gastando presupuesto publicitario en Meta mientras está suspendida.</span>
-                </span>
-            </label>
+            <div class="space-y-2.5">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                    <input type="checkbox" id="suspend-pause-meta" checked class="mt-0.5 accent-amber-500">
+                    <span class="text-slate-200">
+                        <strong>Pausar campañas activas en Meta</strong>
+                        <span id="suspend-active-campaigns-note" class="block text-[11px] text-slate-400 mt-0.5">Evita que siga gastando presupuesto publicitario en Meta mientras está suspendida.</span>
+                    </span>
+                </label>
+
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                    <input type="checkbox" id="suspend-disconnect-meta" checked class="mt-0.5 accent-amber-500">
+                    <span class="text-slate-200">
+                        <strong>Desconectar página de Meta del CRM</strong>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Desuscribe los webhooks de su página en Meta y borra el token en StelaFunnels. Si renueva, solo tendrá que pulsar Conectar de nuevo.</span>
+                    </span>
+                </label>
+            </div>
 
             <div class="flex items-center justify-end gap-2 pt-2">
                 <button onclick="SuperAdminApp.closeSuspendModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
@@ -238,9 +248,9 @@
             <div class="text-xs text-slate-300 space-y-1.5">
                 <p><strong>¿Qué ocurrirá?</strong></p>
                 <ul class="list-disc pl-5 space-y-1 text-slate-400">
-                    <li>Se eliminarán permanentemente de PostgreSQL la empresa, sus usuarios, leads, embudos, landings, mensajes, automatizaciones y tokens de Meta.</li>
+                    <li>Se <strong>desuscribirán y desconectarán automáticamente sus páginas de Meta</strong> y se revocarán los tokens guardados en el CRM.</li>
+                    <li>Se eliminarán permanentemente de PostgreSQL la empresa, sus usuarios, leads, embudos, landings, mensajes y automatizaciones.</li>
                     <li>Las <strong>publicaciones orgánicas</strong> ya hechas en su página de Facebook/Instagram <strong>no se borran</strong> (pertenecen al cliente).</li>
-                    <li>Si tenía campañas activas apuntando a landings de Stelafunnels, conviene pausarlas antes de borrarlas.</li>
                 </ul>
             </div>
 
@@ -509,6 +519,10 @@
                                 ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Solicitud Web</span>'
                                 : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Alta Manual</span>');
 
+                        const metaBadge = t.meta_connected
+                            ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold">Meta ✓</span>'
+                            : '';
+
                         let actionButtons = '';
                         if (isPending) {
                             actionButtons = `
@@ -570,7 +584,7 @@
                                     </div>
                                 </td>
                                 <td class="p-4 space-y-1">
-                                    <div>${paymentOrigin}</div>
+                                    <div class="flex items-center gap-1.5">${paymentOrigin} ${metaBadge}</div>
                                     <div class="text-[10px] text-slate-400">
                                         ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · <span class="${(t.active_campaigns_count || 0) > 0 ? 'text-emerald-400 font-bold' : ''}">${t.active_campaigns_count || 0} ads act.</span>
                                     </div>
@@ -598,6 +612,7 @@
                     ? `Esta empresa tiene ${activeAds} campaña(s) activa(s) registrada(s) en Meta.`
                     : 'No constan campañas activas ahora mismo, pero se comprobará antes de suspender.';
                 document.getElementById('suspend-pause-meta').checked = true;
+                document.getElementById('suspend-disconnect-meta').checked = true;
                 document.getElementById('suspend-modal').classList.remove('hidden');
             },
 
@@ -610,6 +625,7 @@
                 if (!this.pendingSuspendId) return;
                 const tenantId = this.pendingSuspendId;
                 const pauseMetaCampaigns = document.getElementById('suspend-pause-meta').checked;
+                const disconnectMeta = document.getElementById('suspend-disconnect-meta').checked;
                 const btn = document.getElementById('suspend-confirm-btn');
                 btn.disabled = true;
                 btn.textContent = 'Suspendiendo...';
@@ -618,14 +634,17 @@
                     const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/status`, {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ status: 'suspended', pauseMetaCampaigns })
+                        body: JSON.stringify({ status: 'suspended', pauseMetaCampaigns, disconnectMeta })
                     });
                     const data = await res.json();
                     if (data.success) {
                         const t = this.tenantsMap[tenantId];
                         let extra = '';
                         if (data.metaPauseSummary && data.metaPauseSummary.attempted > 0) {
-                            extra = ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                            extra += ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                        }
+                        if (data.metaDisconnectSummary?.disconnected) {
+                            extra += ` · Página y tokens de Meta desconectados del CRM.`;
                         }
                         this.showNotice('warning', `<strong>Empresa suspendida:</strong> ${esc(t?.name || tenantId)}. Sesiones cerradas inmediatamente${extra}`);
                         this.closeSuspendModal();
@@ -648,7 +667,7 @@
                 document.getElementById('delete-modal-title').textContent = `Eliminar "${t.name}"`;
                 document.getElementById('delete-modal-summary').innerHTML = `
                     <p><strong>Empresa:</strong> ${esc(t.name)} (<span class="font-mono">${esc(t.id)}</span>)</p>
-                    <p><strong>Correo:</strong> ${esc(t.admin_email || '-')} · <strong>Datos a borrar:</strong> ${t.leads_count || 0} leads, ${t.sites_count || 0} sitios, ${t.active_campaigns_count || 0} campañas activas.</p>
+                    <p><strong>Correo:</strong> ${esc(t.admin_email || '-')} · <strong>Datos a borrar:</strong> ${t.leads_count || 0} leads, ${t.sites_count || 0} sitios, ${t.active_campaigns_count || 0} campañas activas${t.meta_connected ? ' · Meta conectado' : ''}.</p>
                 `;
                 document.getElementById('delete-pause-meta').checked = true;
                 document.getElementById('delete-confirm-input').value = '';
@@ -697,7 +716,10 @@
 
                     let metaMsg = '';
                     if (data.metaPauseSummary && data.metaPauseSummary.attempted > 0) {
-                        metaMsg = ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                        metaMsg += ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
+                    }
+                    if (data.metaDisconnectSummary?.disconnected) {
+                        metaMsg += ' · Páginas y webhooks de Meta desconectados.';
                     }
                     this.showNotice('danger', `<strong>${esc(data.message)}</strong>${metaMsg}`);
                     this.closeDeleteModal();
