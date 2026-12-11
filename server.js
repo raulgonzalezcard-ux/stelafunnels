@@ -48,7 +48,6 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-// Sesión persistente de 1 año con renovación automática (rolling) en PostgreSQL
 app.use(session({
     store: new pgSession({
         pool,
@@ -506,7 +505,7 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
-// Subida dedicada y blindada del logotipo de la empresa en PostgreSQL (site_assets)
+// Subida dedicada del logotipo de la empresa en PostgreSQL (site_assets)
 app.post('/api/company/logo', requireAuth, (req, res) => {
     logoUpload.single('logo')(req, res, async (uploadErr) => {
         if (uploadErr) {
@@ -629,23 +628,20 @@ app.get('/api/company/profile', requireAuth, async (req, res) => {
 });
 
 app.put('/api/company/profile', requireAuth, async (req, res) => {
-    const client = await pool.connect();
     try {
         const tenantId = req.session.user.tenantId;
         const {
             name, legal_name, tax_id, phone, contact_email, website,
             address, city, postal_code, country, currency, timezone,
             logo_url, dsa_beneficiary, dsa_payer
-        } = req.body;
+        } = req.body || {};
 
         const cleanName = String(name || '').trim();
         if (!cleanName) {
             return res.status(400).json({ success: false, error: 'El nombre comercial de la empresa es obligatorio.' });
         }
 
-        await client.query('BEGIN');
-
-        const updated = await client.query(
+        const updated = await pool.query(
             `UPDATE tenants
              SET name = $1,
                  legal_name = $2,
@@ -687,10 +683,10 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
         );
 
         if (updated.rows.length === 0) {
-            await client.query('ROLLBACK');
             return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
         }
 
+        // Sincronización segura y no bloqueante de custom_values (sin depender de ON CONFLICT)
         const syncValues = [
             ['nombre_de_negocio', 'Nombre de Negocio', cleanName],
             ['razon_social', 'Razón Social', String(legal_name || '').trim()],
@@ -701,19 +697,25 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             ['direccion_empresa', 'Dirección Fiscal', [address, postal_code, city].filter(Boolean).join(', ')]
         ];
 
-        for (const [key, label, value] of syncValues) {
-            await client.query(
-                `INSERT INTO custom_values (tenant_id, key, label, value, folder, updated_at)
-                 VALUES ($1, $2, $3, $4, 'Empresa', NOW())
-                 ON CONFLICT (tenant_id, key) DO UPDATE SET
-                    label = EXCLUDED.label,
-                    value = EXCLUDED.value,
-                    updated_at = NOW()`,
-                [tenantId, key, label, value]
-            );
+        try {
+            for (const [key, label, value] of syncValues) {
+                const upd = await pool.query(
+                    `UPDATE custom_values
+                     SET label = $3, value = $4
+                     WHERE tenant_id = $1 AND key = $2`,
+                    [tenantId, key, label, value]
+                );
+                if (upd.rowCount === 0) {
+                    await pool.query(
+                        `INSERT INTO custom_values (tenant_id, key, label, value)
+                         VALUES ($1, $2, $3, $4)`,
+                        [tenantId, key, label, value]
+                    );
+                }
+            }
+        } catch (syncErr) {
+            console.warn('Aviso sincronizando custom_values (no crítico):', syncErr.message);
         }
-
-        await client.query('COMMIT');
 
         req.session.user.companyName = updated.rows[0].name;
         req.session.user.logoUrl = updated.rows[0].logo_url || '';
@@ -722,11 +724,12 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             res.json({ success: true, message: 'Datos de empresa guardados correctamente.', company: updated.rows[0] });
         });
     } catch (err) {
-        await client.query('ROLLBACK').catch(() => {});
         console.error('Error actualizando perfil de empresa:', err);
-        res.status(500).json({ success: false, error: 'Error interno al guardar los datos de la empresa.' });
-    } finally {
-        client.release();
+        res.status(500).json({
+            success: false,
+            error: 'Error interno al guardar los datos de la empresa.',
+            detail: err.message || ''
+        });
     }
 });
 

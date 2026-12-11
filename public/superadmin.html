@@ -3,24 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stelafunnels | Consola Maestra SuperAdmin</title>
+    <title>StelaFunnels | Consola Maestra SuperAdmin</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        .sa-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .sa-scroll::-webkit-scrollbar-track {
+            background: #0b1220;
+            border-radius: 999px;
+        }
+        .sa-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+            border: 2px solid #0b1220;
+        }
+        .sa-scroll::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
     </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
+<body class="h-screen overflow-hidden bg-slate-950 text-slate-100">
 
     <!-- PANTALLA DE ACCESO SUPERADMIN -->
-    <div id="sa-login-box" class="min-h-screen flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-            <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                    Administración del Sistema
-                </span>
-                <h1 class="text-2xl font-extrabold text-white mt-3">Stelafunnels SuperAdmin</h1>
-                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF y vigencias (hasta 3 años).</p>
+    <div id="sa-login-box" class="h-screen overflow-y-auto flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.18),_transparent_55%)]">
+        <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
+            <div class="flex flex-col items-start gap-3">
+                <!-- LOGO OFICIAL STELA FUNNELS -->
+                <div class="flex items-center gap-3">
+                    <svg class="w-11 h-11 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StelaFunnels">
+                        <defs>
+                            <clipPath id="stelaCircleLogin">
+                                <circle cx="32" cy="32" r="30"/>
+                            </clipPath>
+                        </defs>
+                        <circle cx="32" cy="32" r="30" fill="#2563EB"/>
+                        <g clip-path="url(#stelaCircleLogin)" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" fill="none">
+                            <path d="M-2 36 C16 28, 38 30, 56 54"/>
+                            <path d="M-2 47 C14 40, 32 42, 46 62"/>
+                            <path d="M2 58 C14 53, 25 55, 34 66"/>
+                        </g>
+                    </svg>
+                    <div class="leading-none">
+                        <div class="text-2xl font-extrabold tracking-tight text-white">stela</div>
+                        <div class="text-[11px] font-extrabold tracking-[0.26em] text-blue-400 mt-1">FUNNELS</div>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                        Consola Maestra SuperAdmin
+                    </span>
+                    <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF y vigencias de clientes.</p>
+                </div>
             </div>
 
             <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
@@ -38,55 +77,91 @@
                 <div id="login-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
 
                 <button type="submit"
-                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg transition-all">
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg shadow-blue-600/20 transition-all">
                     Entrar a Consola SuperAdmin
                 </button>
             </form>
 
-            <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-500">
-                <span>Stelafunnels Multi-Tenant OS · Control Maestro</span>
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                <span>StelaFunnels Multi-Tenant OS</span>
+                <span>Control Maestro</span>
             </div>
         </div>
     </div>
 
-    <!-- PANEL PRINCIPAL SUPERADMIN -->
-    <div id="sa-dashboard" class="hidden min-h-screen flex flex-col">
-        <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 font-black text-sm flex items-center justify-center">
-                    SA
+    <!-- PANEL PRINCIPAL SUPERADMIN (LAYOUT FIJO + SCROLL SOLO EN TABLA) -->
+    <div id="sa-dashboard" class="hidden h-screen flex flex-col overflow-hidden">
+        <!-- CABECERA FIJA -->
+        <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <!-- LOGO OFICIAL STELA FUNNELS -->
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-9 h-9 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StelaFunnels">
+                        <defs>
+                            <clipPath id="stelaCircleHeader">
+                                <circle cx="32" cy="32" r="30"/>
+                            </clipPath>
+                        </defs>
+                        <circle cx="32" cy="32" r="30" fill="#2563EB"/>
+                        <g clip-path="url(#stelaCircleHeader)" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" fill="none">
+                            <path d="M-2 36 C16 28, 38 30, 56 54"/>
+                            <path d="M-2 47 C14 40, 32 42, 46 62"/>
+                            <path d="M2 58 C14 53, 25 55, 34 66"/>
+                        </g>
+                    </svg>
+                    <div class="leading-none">
+                        <div class="text-lg font-extrabold tracking-tight text-white">stela</div>
+                        <div class="text-[9px] font-extrabold tracking-[0.26em] text-blue-400 mt-0.5">FUNNELS</div>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-sm font-extrabold text-white tracking-wide">STELAFUNNELS · SUPERADMIN</h1>
-                    <p id="sa-admin-email" class="text-[11px] text-slate-400">Sesión maestra activa</p>
+
+                <div class="h-7 w-px bg-slate-800 hidden sm:block"></div>
+
+                <div class="hidden sm:block">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                            SuperAdmin
+                        </span>
+                    </div>
+                    <p id="sa-admin-email" class="text-[11px] text-slate-400 mt-0.5">Sesión maestra activa</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
-                <button onclick="SuperAdminApp.logout()" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="btn-toggle-create" onclick="SuperAdminApp.toggleCreatePanel()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-600/20 transition-all flex items-center gap-1.5">
+                    <span>+ Nueva Empresa</span>
+                </button>
+                <button type="button" onclick="SuperAdminApp.logout()"
+                    class="bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                     Cerrar Sesión
                 </button>
             </div>
         </header>
 
-        <main class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
-            <!-- FORMULARIO PARA CREAR CLIENTE -->
-            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                <div class="mb-4">
-                    <h2 class="text-base font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Crea el expediente del cliente (1 a 3 años máx.), sube su contrato PDF y envía por correo su enlace y código de verificación.</p>
+        <!-- CUERPO FIJO QUE RESERVA TODO EL ALTO DISPONIBLE PARA LA TABLA -->
+        <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-4 lg:p-5 flex flex-col gap-3.5 overflow-hidden">
+
+            <!-- PANEL DESPLEGABLE: ALTA DE NUEVA EMPRESA -->
+            <section id="create-client-panel" class="hidden shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
+                        <p class="text-[11px] text-slate-400">Crea el expediente (1 a 3 años máx.), carga su contrato PDF y envía por correo su enlace y código de verificación.</p>
+                    </div>
+                    <button type="button" onclick="SuperAdminApp.toggleCreatePanel(false)" class="text-slate-400 hover:text-white text-xl font-bold leading-none px-2">&times;</button>
                 </div>
 
-                <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Nombre de la Empresa *</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nombre de la Empresa *</label>
                         <input type="text" id="c-company" required placeholder="Ej. Inmobiliaria Sol / Clínica Nova"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Perfil / Sector *</label>
-                        <select id="c-industry" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Perfil / Sector *</label>
+                        <select id="c-industry" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                             <option value="real_estate">Inmobiliaria (Verde #60ac7c)</option>
                             <option value="legal_consulting">Jurídico (Azul #6677bf)</option>
                             <option value="aesthetic_beauty">Bienestar (Amarillo #fbda4a)</option>
@@ -99,8 +174,8 @@
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-300 mb-1">País</label>
-                            <select id="c-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">País</label>
+                            <select id="c-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white outline-none focus:border-blue-500">
                                 <option value="ES">España (ES)</option>
                                 <option value="MX">México (MX)</option>
                                 <option value="CO">Colombia (CO)</option>
@@ -111,8 +186,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-300 mb-1">Moneda</label>
-                            <select id="c-currency" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Moneda</label>
+                            <select id="c-currency" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white outline-none focus:border-blue-500">
                                 <option value="EUR">EUR (€)</option>
                                 <option value="USD">USD ($)</option>
                                 <option value="MXN">MXN ($)</option>
@@ -122,8 +197,8 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Vigencia Inicial (Máx. 3 años)</label>
-                        <select id="c-years" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Vigencia Inicial (Máx. 3 años)</label>
+                        <select id="c-years" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                             <option value="1" selected>1 Año</option>
                             <option value="2">2 Años</option>
                             <option value="3">3 Años (Máximo)</option>
@@ -131,20 +206,20 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Correo de Acceso *</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Correo de Acceso *</label>
                         <input type="email" id="c-email" required placeholder="cliente@empresa.com"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Contraseña Inicial *</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Contraseña Inicial *</label>
                         <input type="text" id="c-password" required placeholder="Acceso2026!"
-                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Flujo de Alta</label>
-                        <select id="c-start-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Flujo de Alta</label>
+                        <select id="c-start-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
                             <option value="pending" selected>Pendiente (Subir PDF + Código correo)</option>
                             <option value="demo">Cuenta Demo / Interna (Activa sin PDF)</option>
                         </select>
@@ -152,45 +227,78 @@
 
                     <div class="flex items-end">
                         <button type="submit"
-                            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-lg transition-all">
-                            + Crear Expediente Cliente
+                            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 px-4 rounded-xl shadow-lg transition-all">
+                            Crear Expediente Cliente
                         </button>
                     </div>
                 </form>
 
-                <div id="create-feedback" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold"></div>
+                <div id="create-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
             </section>
 
             <!-- AVISO DE ACCIONES / CÓDIGO GENERADO -->
-            <div id="approval-feedback" class="hidden p-4 rounded-2xl border text-xs"></div>
+            <div id="approval-feedback" class="hidden shrink-0 p-3.5 rounded-2xl border text-xs relative"></div>
 
-            <!-- LISTADO DE CLIENTES -->
-            <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-                <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-sm font-extrabold text-white">Clientes, Expedientes PDF y Control de Vigencia (Máx. 3 Años)</h2>
-                        <p class="text-[11px] text-slate-400">Abre el expediente para cargar o visualizar el contrato PDF, aprobar con envío de enlace+código, o ajustar años con (+) / (-).</p>
+            <!-- CONTENEDOR PRINCIPAL DE LA TABLA (FIJO CON SCROLL INTERNO SOLO EN REGISTROS) -->
+            <section class="flex-1 min-h-0 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <!-- BARRA SUPERIOR FIJA: PESTAÑAS + BUSCADOR -->
+                <div class="shrink-0 px-5 py-3.5 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="tab-btn-active" onclick="SuperAdminApp.setTab('active')"
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span>Activos</span>
+                            <span id="tab-count-active" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                        </button>
+
+                        <button type="button" id="tab-btn-pending" onclick="SuperAdminApp.setTab('pending')"
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>Pendientes</span>
+                            <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                        </button>
+
+                        <button type="button" id="tab-btn-suspended" onclick="SuperAdminApp.setTab('suspended')"
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
+                            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                            <span>Suspendidos</span>
+                            <span id="tab-count-suspended" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                        </button>
                     </div>
-                    <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
-                        Actualizar Lista
-                    </button>
+
+                    <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                        <input type="text" id="sa-search-input" oninput="SuperAdminApp.renderTable()"
+                            placeholder="Buscar empresa, correo o ID..."
+                            class="w-full sm:w-64 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500">
+                        <button type="button" onclick="SuperAdminApp.loadTenants()"
+                            class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                            Actualizar
+                        </button>
+                    </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[1260px]">
-                        <thead>
-                            <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
-                                <th class="p-4">Empresa / ID CRM</th>
-                                <th class="p-4">Sector / Tema</th>
-                                <th class="p-4">Correo / Enlace Propio</th>
-                                <th class="p-4">Contrato PDF / Uso</th>
-                                <th class="p-4">Vigencia (Máx. 3 Años)</th>
-                                <th class="p-4">Estado / Código</th>
-                                <th class="p-4 text-right">Control</th>
+                <!-- ÚNICA ZONA CON SCROLLBAR (SOLO SE MUEVEN LOS REGISTROS DE LA TABLA) -->
+                <div class="flex-1 min-h-0 overflow-y-auto overflow-x-auto sa-scroll">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-md text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th class="py-3 px-4">Empresa / ID CRM</th>
+                                <th class="py-3 px-3">Sector</th>
+                                <th class="py-3 px-3">Correo / Enlace Propio</th>
+                                <th class="py-3 px-3">Contrato PDF / Uso</th>
+                                <th class="py-3 px-3">Vigencia (Máx. 3a)</th>
+                                <th class="py-3 px-3">Estado</th>
+                                <th class="py-3 px-4 text-right">Control</th>
                             </tr>
                         </thead>
-                        <tbody id="tenants-table-body" class="divide-y divide-slate-800 text-slate-200"></tbody>
+                        <tbody id="tenants-table-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
                     </table>
+                </div>
+
+                <!-- PIE DE TABLA FIJO -->
+                <div class="shrink-0 px-5 py-2.5 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
+                    <span id="sa-table-footer-info">Mostrando 0 registros</span>
+                    <span>Vigencia máxima por licencia: 3 años</span>
                 </div>
             </section>
         </main>
@@ -199,7 +307,7 @@
     <!-- MODAL EXPEDIENTE, CONTRATO PDF Y APROBACIÓN -->
     <div id="contract-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4 shrink-0">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
@@ -213,8 +321,7 @@
                 <button onclick="SuperAdminApp.closeContractModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
-                <!-- Columna izquierda: controles del expediente -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto sa-scroll">
                 <div class="lg:col-span-5 p-6 border-b lg:border-b-0 lg:border-r border-slate-800 space-y-5 text-xs">
                     <!-- 1. Contrato PDF -->
                     <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
@@ -274,7 +381,7 @@
                         </div>
 
                         <div id="cm-active-years-hint" class="hidden text-[11px] text-slate-400">
-                            Para clientes ya activos, usa los botones <strong>-1 Año</strong> / <strong>+1 Año</strong> de la tabla para ajustar su vencimiento en vivo.
+                            Para clientes activos o suspendidos, usa los botones <strong>-1a</strong> / <strong>+1a</strong> de la tabla para ajustar su vencimiento al instante.
                         </div>
                     </div>
 
@@ -308,7 +415,7 @@
                     <div id="cm-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
                 </div>
 
-                <!-- Columna derecha: Visor PDF integrado -->
+                <!-- Visor PDF integrado -->
                 <div class="lg:col-span-7 p-6 bg-slate-950/60 flex flex-col min-h-[440px]">
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-xs font-extrabold text-slate-200">Vista Previa del Contrato PDF</span>
@@ -348,7 +455,7 @@
                 <p>Al suspender esta empresa:</p>
                 <ul class="list-disc pl-5 space-y-1 text-slate-400">
                     <li>Se bloqueará su inicio de sesión y se cerrarán sus sesiones abiertas al instante.</li>
-                    <li>Sus datos, leads y landings se conservan por si renueva el contrato.</li>
+                    <li>Sus datos, leads y landings se conservan en la pestaña <strong>Suspendidos</strong> por si renueva.</li>
                     <li>Sus publicaciones orgánicas en Facebook/Instagram permanecen en su página.</li>
                 </ul>
             </div>
@@ -466,7 +573,9 @@
         }
 
         const SuperAdminApp = {
+            tenantsList: [],
             tenantsMap: {},
+            activeTab: 'active', // 'active' | 'pending' | 'suspended'
             activeContractTenantId: null,
             modalSelectedYears: 1,
             pendingSuspendId: null,
@@ -490,7 +599,46 @@
                 document.getElementById('sa-login-box').classList.add('hidden');
                 document.getElementById('sa-dashboard').classList.remove('hidden');
                 document.getElementById('sa-admin-email').textContent = `Conectado como ${user.email}`;
+                this.updateTabButtonsUI();
                 this.loadTenants();
+            },
+
+            toggleCreatePanel(forceState = null) {
+                const panel = document.getElementById('create-client-panel');
+                if (!panel) return;
+                const shouldShow = forceState !== null ? forceState : panel.classList.contains('hidden');
+                panel.classList.toggle('hidden', !shouldShow);
+                if (shouldShow) {
+                    document.getElementById('c-company')?.focus();
+                }
+            },
+
+            setTab(tabKey) {
+                if (!['active', 'pending', 'suspended'].includes(tabKey)) return;
+                this.activeTab = tabKey;
+                this.updateTabButtonsUI();
+                this.renderTable();
+            },
+
+            updateTabButtonsUI() {
+                const configs = {
+                    active: {
+                        on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    },
+                    pending: {
+                        on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-amber-500/15 text-amber-300 border-amber-500/40',
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    },
+                    suspended: {
+                        on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-rose-500/15 text-rose-300 border-rose-500/40',
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    }
+                };
+                ['active', 'pending', 'suspended'].forEach(k => {
+                    const btn = document.getElementById(`tab-btn-${k}`);
+                    if (btn) btn.className = this.activeTab === k ? configs[k].on : configs[k].off;
+                });
             },
 
             async login(e) {
@@ -550,12 +698,16 @@
             showNotice(type, html) {
                 const box = document.getElementById('approval-feedback');
                 const styles = {
-                    success: 'p-4 rounded-2xl border text-xs bg-emerald-500/15 border-emerald-500/30 text-emerald-200',
-                    warning: 'p-4 rounded-2xl border text-xs bg-amber-500/15 border-amber-500/40 text-amber-200',
-                    danger: 'p-4 rounded-2xl border text-xs bg-rose-500/15 border-rose-500/30 text-rose-200'
+                    success: 'shrink-0 p-3.5 pr-10 rounded-2xl border text-xs relative bg-emerald-500/15 border-emerald-500/30 text-emerald-200',
+                    warning: 'shrink-0 p-3.5 pr-10 rounded-2xl border text-xs relative bg-amber-500/15 border-amber-500/40 text-amber-200',
+                    danger: 'shrink-0 p-3.5 pr-10 rounded-2xl border text-xs relative bg-rose-500/15 border-rose-500/30 text-rose-200'
                 };
                 box.className = styles[type] || styles.success;
-                box.innerHTML = html;
+                box.innerHTML = `
+                    ${html}
+                    <button type="button" onclick="document.getElementById('approval-feedback').classList.add('hidden')"
+                        class="absolute top-2.5 right-3 text-slate-300 hover:text-white text-lg font-bold leading-none">&times;</button>
+                `;
                 box.classList.remove('hidden');
             },
 
@@ -576,12 +728,12 @@
                     if (t.is_test_contract) {
                         return `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold">PDF Prueba ✓</span>`;
                     }
-                    return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">PDF Contrato ✓</span>`;
+                    return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">PDF Oficial ✓</span>`;
                 }
                 if (t.is_demo) {
-                    return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-extrabold">MODO DEMO · SIN CONTRATO</span>`;
+                    return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-extrabold">MODO DEMO</span>`;
                 }
-                return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Sin Contrato PDF</span>`;
+                return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Sin PDF</span>`;
             },
 
             formatRenewalBadge(tenant) {
@@ -606,27 +758,29 @@
 
                 let statusLine = '';
                 if (diffDays < 0) {
-                    statusLine = `<span class="block text-[10px] text-rose-400 font-bold">Vencido hace ${Math.abs(diffDays)} días</span>`;
+                    statusLine = `<span class="block text-[10px] text-rose-400 font-bold">Vencido (${Math.abs(diffDays)}d)</span>`;
                 } else if (diffDays <= 30) {
-                    statusLine = `<span class="block text-[10px] text-amber-400 font-bold">Renueva en ${diffDays} días</span>`;
+                    statusLine = `<span class="block text-[10px] text-amber-400 font-bold">Quedan ${diffDays}d</span>`;
                 } else {
-                    statusLine = `<span class="block text-[10px] text-slate-400">Quedan ${diffDays} días (~${yearsLeft} a.)</span>`;
+                    statusLine = `<span class="block text-[10px] text-slate-400">${diffDays}d (~${yearsLeft}a)</span>`;
                 }
 
                 return `
-                    <div>
-                        <span class="${diffDays < 0 ? 'text-rose-300' : (diffDays <= 30 ? 'text-amber-300' : 'text-emerald-300')} font-mono text-[11px] font-bold">${dateStr}</span>
-                        ${statusLine}
-                        <div class="mt-1.5 flex items-center gap-1">
+                    <div class="space-y-1">
+                        <div>
+                            <span class="${diffDays < 0 ? 'text-rose-300' : (diffDays <= 30 ? 'text-amber-300' : 'text-emerald-300')} font-mono text-[11px] font-bold">${dateStr}</span>
+                            ${statusLine}
+                        </div>
+                        <div class="flex items-center gap-1">
                             <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', -1)"
                                 title="Restar 1 año de vigencia"
                                 class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 text-[10px] font-extrabold">
-                                -1 Año
+                                -1a
                             </button>
                             <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', 1)"
                                 ${atMax ? 'disabled title="Máximo de 3 años alcanzado"' : 'title="Sumar 1 año (máx. 3 años)"'}
                                 class="px-2 py-0.5 rounded bg-blue-500/20 hover:bg-blue-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-blue-300 border border-blue-500/30 text-[10px] font-extrabold">
-                                +1 Año
+                                +1a
                             </button>
                         </div>
                     </div>
@@ -637,25 +791,25 @@
                 if (t.subscription_status === 'pending') {
                     if (t.activation_code) {
                         return `
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 whitespace-nowrap">
                                 Código enviado
                             </span>
-                            <div class="mt-1.5 flex items-center gap-1.5">
-                                <span class="font-mono text-[11px] font-extrabold tracking-widest bg-slate-950 border border-slate-700 px-2 py-0.5 rounded text-amber-300">${esc(t.activation_code)}</span>
+                            <div class="mt-1 flex items-center gap-1">
+                                <span class="font-mono text-[10px] font-extrabold tracking-widest bg-slate-950 border border-slate-700 px-1.5 py-0.5 rounded text-amber-300">${esc(t.activation_code)}</span>
                                 <button onclick="SuperAdminApp.copyCode('${esc(t.activation_code)}')" class="text-[10px] text-sky-400 hover:underline font-bold">Copiar</button>
                             </div>
                         `;
                     }
                     return `
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            Pendiente aprobación
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                            Pendiente
                         </span>
                     `;
                 }
 
                 const active = t.subscription_status === 'active';
                 return `
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
                         ${active ? 'Activo' : 'Suspendido'}
                     </span>
                 `;
@@ -699,105 +853,137 @@
 
             async loadTenants() {
                 const tbody = document.getElementById('tenants-table-body');
-                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Cargando clientes...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Cargando clientes...</td></tr>';
 
                 try {
                     const res = await fetch('/api/superadmin/tenants');
                     const data = await res.json();
 
                     if (!data.success) {
-                        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-rose-400">${esc(data.error || 'Error cargando lista.')}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-400">${esc(data.error || 'Error cargando lista.')}</td></tr>`;
                         return;
                     }
 
-                    if (!data.tenants.length) {
-                        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-slate-400">Aún no hay clientes ni solicitudes registradas.</td></tr>';
-                        return;
-                    }
-
+                    this.tenantsList = Array.isArray(data.tenants) ? data.tenants : [];
                     this.tenantsMap = {};
-                    data.tenants.forEach(t => { this.tenantsMap[t.id] = t; });
+                    this.tenantsList.forEach(t => { this.tenantsMap[t.id] = t; });
 
-                    tbody.innerHTML = data.tenants.map(t => {
-                        const isPending = t.subscription_status === 'pending';
-                        const active = t.subscription_status === 'active';
-                        const currentKey = SECTORS[t.industry] ? t.industry : 'general';
-                        const sectorInfo = getSectorInfo(currentKey);
-                        const clientUrl = buildClientUrl(currentKey, t.id);
+                    const activeCount = this.tenantsList.filter(t => t.subscription_status === 'active').length;
+                    const pendingCount = this.tenantsList.filter(t => t.subscription_status === 'pending').length;
+                    const suspendedCount = this.tenantsList.filter(t => t.subscription_status === 'suspended').length;
 
-                        const sectorOptionsHtml = Object.entries(SECTORS)
-                            .map(([k, info]) => `<option value="${k}" ${k === currentKey ? 'selected' : ''}>${info.label}</option>`)
-                            .join('');
+                    document.getElementById('tab-count-active').textContent = activeCount;
+                    document.getElementById('tab-count-pending').textContent = pendingCount;
+                    document.getElementById('tab-count-suspended').textContent = suspendedCount;
 
-                        const metaBadge = t.meta_connected
-                            ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold">Meta ✓</span>'
-                            : '';
-
-                        let actionButtons = `
-                            <button onclick="SuperAdminApp.openContractModal('${esc(t.id)}')"
-                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPending ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40' : 'bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30'} transition-all">
-                                ${isPending ? (t.activation_code ? 'Contrato / Reenviar' : 'Contrato y Aprobar') : 'Ver Contrato PDF'}
-                            </button>
-                        `;
-
-                        if (!isPending) {
-                            actionButtons += active
-                                ? `<button onclick="SuperAdminApp.openSuspendModal('${esc(t.id)}')"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all">
-                                    Suspender
-                                   </button>`
-                                : `<button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
-                                    Reactivar
-                                   </button>`;
-                        }
-
-                        actionButtons += `
-                            <button onclick="SuperAdminApp.openDeleteModal('${esc(t.id)}')"
-                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600/20 text-rose-300 hover:bg-rose-600/35 border border-rose-500/40 transition-all">
-                                Eliminar
-                            </button>
-                        `;
-
-                        return `
-                            <tr class="hover:bg-slate-800/40">
-                                <td class="p-4">
-                                    <div class="font-bold text-white">${esc(t.name)}</div>
-                                    <div class="font-mono text-[10px] text-slate-400 mt-0.5">${esc(t.id)}</div>
-                                </td>
-                                <td class="p-4">
-                                    <div class="flex items-center gap-2">
-                                        <span class="w-3 h-3 rounded-full shrink-0 border border-white/20" style="background:${sectorInfo.color};"></span>
-                                        <select onchange="SuperAdminApp.updateIndustry('${esc(t.id)}', this.value)"
-                                            class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-white outline-none focus:border-blue-500">
-                                            ${sectorOptionsHtml}
-                                        </select>
-                                    </div>
-                                </td>
-                                <td class="p-4 space-y-1">
-                                    <div class="font-mono text-[11px] text-blue-300">${esc(t.admin_email || '-')}</div>
-                                    <div class="flex items-center gap-1.5">
-                                        <a href="${esc(clientUrl)}" target="_blank" class="font-mono text-[10px] text-slate-400 hover:text-white truncate max-w-[200px]">/${esc(sectorInfo.slug)}/${esc(t.id)}</a>
-                                        <button type="button" onclick="SuperAdminApp.copyText('${esc(clientUrl)}', 'Enlace del cliente copiado')" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Copiar URL</button>
-                                    </div>
-                                </td>
-                                <td class="p-4 space-y-1">
-                                    <div class="flex items-center gap-1.5 flex-wrap">${this.formatContractBadge(t)} ${metaBadge}</div>
-                                    <div class="text-[10px] text-slate-400">
-                                        ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · <span class="${(t.active_campaigns_count || 0) > 0 ? 'text-emerald-400 font-bold' : ''}">${t.active_campaigns_count || 0} ads act.</span>
-                                    </div>
-                                </td>
-                                <td class="p-4">${this.formatRenewalBadge(t)}</td>
-                                <td class="p-4">${this.formatStatusBadge(t)}</td>
-                                <td class="p-4 text-right space-x-1 whitespace-nowrap">
-                                    ${actionButtons}
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
+                    this.renderTable();
                 } catch (err) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-rose-400">Error de red al consultar clientes.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-rose-400">Error de red al consultar clientes.</td></tr>';
                 }
+            },
+
+            renderTable() {
+                const tbody = document.getElementById('tenants-table-body');
+                const footerInfo = document.getElementById('sa-table-footer-info');
+                const q = (document.getElementById('sa-search-input')?.value || '').trim().toLowerCase();
+
+                const filtered = this.tenantsList.filter(t => {
+                    const status = t.subscription_status || 'pending';
+                    if (status !== this.activeTab) return false;
+                    if (!q) return true;
+                    const hay = `${t.name || ''} ${t.id || ''} ${t.admin_email || ''} ${t.industry || ''}`.toLowerCase();
+                    return hay.includes(q);
+                });
+
+                const tabNames = { active: 'activos', pending: 'pendientes', suspended: 'suspendidos' };
+                if (footerInfo) {
+                    footerInfo.textContent = `Mostrando ${filtered.length} cliente${filtered.length === 1 ? '' : 's'} ${tabNames[this.activeTab] || ''}`;
+                }
+
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="p-10 text-center text-slate-400">No hay clientes ${tabNames[this.activeTab] || ''} que coincidan con el filtro.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(t => {
+                    const isPending = t.subscription_status === 'pending';
+                    const active = t.subscription_status === 'active';
+                    const currentKey = SECTORS[t.industry] ? t.industry : 'general';
+                    const sectorInfo = getSectorInfo(currentKey);
+                    const clientUrl = buildClientUrl(currentKey, t.id);
+
+                    const sectorOptionsHtml = Object.entries(SECTORS)
+                        .map(([k, info]) => `<option value="${k}" ${k === currentKey ? 'selected' : ''}>${info.label}</option>`)
+                        .join('');
+
+                    const metaBadge = t.meta_connected
+                        ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold">Meta ✓</span>'
+                        : '';
+
+                    let actionButtons = `
+                        <button onclick="SuperAdminApp.openContractModal('${esc(t.id)}')"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPending ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40' : 'bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30'} transition-all">
+                            ${isPending ? (t.activation_code ? 'PDF / Reenviar' : 'PDF y Aprobar') : 'Contrato PDF'}
+                        </button>
+                    `;
+
+                    if (!isPending) {
+                        actionButtons += active
+                            ? `<button onclick="SuperAdminApp.openSuspendModal('${esc(t.id)}')"
+                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all">
+                                Suspender
+                               </button>`
+                            : `<button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
+                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
+                                Reactivar
+                               </button>`;
+                    }
+
+                    actionButtons += `
+                        <button onclick="SuperAdminApp.openDeleteModal('${esc(t.id)}')"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600/20 text-rose-300 hover:bg-rose-600/35 border border-rose-500/40 transition-all">
+                            Eliminar
+                        </button>
+                    `;
+
+                    return `
+                        <tr class="hover:bg-slate-800/40 transition-colors">
+                            <td class="py-3 px-4 max-w-[190px]">
+                                <div class="font-bold text-white truncate" title="${esc(t.name)}">${esc(t.name)}</div>
+                                <div class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">${esc(t.id)}</div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20" style="background:${sectorInfo.color};"></span>
+                                    <select onchange="SuperAdminApp.updateIndustry('${esc(t.id)}', this.value)"
+                                        class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-white outline-none focus:border-blue-500">
+                                        ${sectorOptionsHtml}
+                                    </select>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 max-w-[230px]">
+                                <div class="font-mono text-[11px] text-blue-300 truncate" title="${esc(t.admin_email || '')}">${esc(t.admin_email || '-')}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <a href="${esc(clientUrl)}" target="_blank" class="font-mono text-[10px] text-slate-400 hover:text-white truncate max-w-[140px]" title="${esc(clientUrl)}">/${esc(sectorInfo.slug)}/${esc(t.id)}</a>
+                                    <button type="button" onclick="SuperAdminApp.copyText('${esc(clientUrl)}', 'Enlace del cliente copiado')" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Copiar</button>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-1 flex-wrap">${this.formatContractBadge(t)} ${metaBadge}</div>
+                                <div class="text-[10px] text-slate-400 mt-1 whitespace-nowrap">
+                                    ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · <span class="${(t.active_campaigns_count || 0) > 0 ? 'text-emerald-400 font-bold' : ''}">${t.active_campaigns_count || 0} ads</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 whitespace-nowrap">${this.formatRenewalBadge(t)}</td>
+                            <td class="py-3 px-3">${this.formatStatusBadge(t)}</td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    ${actionButtons}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
             },
 
             // --- MODAL EXPEDIENTE Y CONTRATO PDF ---
@@ -1075,8 +1261,10 @@
                         this.showModalFeedback(data.error || 'No se pudo activar la cuenta.', 'error');
                         return;
                     }
-                    this.showNotice('success', 'Cuenta activada directamente.');
+                    this.showNotice('success', 'Cuenta activada directamente. Ahora aparece en la pestaña <strong>Activos</strong>.');
                     this.closeContractModal();
+                    this.activeTab = 'active';
+                    this.updateTabButtonsUI();
                     await this.loadTenants();
                 } catch (err) {
                     this.showModalFeedback('Error de conexión al activar la cuenta.', 'error');
@@ -1126,9 +1314,9 @@
                             extra += ` · Campañas Meta pausadas: ${data.metaPauseSummary.paused}/${data.metaPauseSummary.attempted}.`;
                         }
                         if (data.metaDisconnectSummary?.disconnected) {
-                            extra += ` · Página y tokens de Meta desconectados del CRM.`;
+                            extra += ` · Página y tokens de Meta desconectados.`;
                         }
-                        this.showNotice('warning', `<strong>Empresa suspendida:</strong> ${esc(t?.name || tenantId)}. Sesiones cerradas inmediatamente${extra}`);
+                        this.showNotice('warning', `<strong>Empresa suspendida:</strong> ${esc(t?.name || tenantId)}. Movida a la pestaña <strong>Suspendidos</strong>${extra}`);
                         this.closeSuspendModal();
                         await this.loadTenants();
                     } else {
@@ -1246,7 +1434,7 @@
 
                     if (data.success) {
                         const url = data.tenant?.accessUrl || buildClientUrl(industry, data.tenant?.id || '');
-                        fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2';
+                        fb.className = 'mt-3 p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2';
                         fb.innerHTML = `
                             <span>${esc(data.message)} · URL: <a href="${esc(url)}" target="_blank" class="font-mono underline">${esc(url)}</a></span>
                             <div class="flex items-center gap-2">
@@ -1259,14 +1447,16 @@
                         `;
                         fb.classList.remove('hidden');
                         document.getElementById('create-client-form').reset();
+                        this.activeTab = startMode === 'pending' ? 'pending' : 'active';
+                        this.updateTabButtonsUI();
                         await this.loadTenants();
                     } else {
-                        fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                        fb.className = 'mt-3 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                         fb.textContent = data.error || 'No se pudo crear el cliente.';
                         fb.classList.remove('hidden');
                     }
                 } catch (err) {
-                    fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                    fb.className = 'mt-3 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                     fb.textContent = 'Error de conexión al crear el cliente.';
                     fb.classList.remove('hidden');
                 }
@@ -1281,7 +1471,10 @@
                     });
                     const data = await res.json();
                     if (data.success) {
-                        this.loadTenants();
+                        if (status === 'active') {
+                            this.showNotice('success', 'Empresa reactivada y movida a la pestaña <strong>Activos</strong>.');
+                        }
+                        await this.loadTenants();
                     } else {
                         alert(data.error || 'No se pudo cambiar el estado.');
                     }

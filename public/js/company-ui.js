@@ -28,7 +28,7 @@ const CompanyUI = {
         document.getElementById('comp-feedback')?.classList.add('hidden');
     },
 
-    // Muestra el logotipo bien ajustado en el recuadro SUB-CUENTA del menú lateral (o el nombre si no hay logo)
+    // Muestra el logotipo PNG transparente (sin fondo blanco) bien ajustado en SUB-CUENTA
     applySidebarBrand(companyName, logoUrl) {
         const tenantEl = document.getElementById('sidebar-tenant-name');
         if (!tenantEl) return;
@@ -39,13 +39,13 @@ const CompanyUI = {
         if (cleanLogo) {
             tenantEl.innerHTML = '';
             const wrap = document.createElement('div');
-            wrap.className = 'mt-1.5 w-full flex items-center justify-start';
+            wrap.className = 'mt-1 w-full flex items-center justify-start bg-transparent';
 
             const img = document.createElement('img');
             img.src = cleanLogo;
             img.alt = cleanName;
             img.title = cleanName;
-            img.className = 'max-h-10 max-w-full w-auto object-contain rounded-lg bg-white/95 px-2.5 py-1 shadow-sm border border-white/20';
+            img.className = 'max-h-11 max-w-full w-auto object-contain bg-transparent';
             img.onerror = () => {
                 tenantEl.textContent = cleanName;
             };
@@ -62,7 +62,7 @@ const CompanyUI = {
         if (!box) return;
         const clean = String(url || '').trim();
         if (clean) {
-            box.innerHTML = `<img src="${this.escapeSafe(clean)}" alt="Logo empresa" class="w-full h-full object-contain p-1.5" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 font-bold\\'>Error URL</span>'">`;
+            box.innerHTML = `<img src="${this.escapeSafe(clean)}" alt="Logo empresa" class="w-full h-full object-contain p-1.5 bg-transparent" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 font-bold\\'>Error URL</span>'">`;
         } else {
             box.innerHTML = '<i data-lucide="building-2" class="w-7 h-7 text-slate-400"></i>';
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -247,8 +247,9 @@ const CompanyUI = {
             });
             const data = await res.json();
 
-            if (!data.success) {
-                this.showFeedback(data.error || 'No se pudieron guardar los cambios.', 'error');
+            if (!res.ok || !data.success) {
+                const detail = data.detail ? ` (${data.detail})` : '';
+                this.showFeedback((data.error || 'No se pudieron guardar los cambios.') + detail, 'error');
                 return;
             }
 
