@@ -58,6 +58,32 @@ function decryptToken(payload) {
     }
 }
 
+async function logTenantAudit(
+    tenantId,
+    { actorRole = 'client', actorEmail = '', action = 'updated', summary = '', changes = [] } = {}
+) {
+    if (!tenantId) return;
+    try {
+        const id = 'aud_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+        await pool.query(
+            `INSERT INTO crm_tenant_audit_logs (
+                id, tenant_id, actor_role, actor_email, action, summary, changes
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+            [
+                id,
+                tenantId,
+                String(actorRole || 'client').trim(),
+                String(actorEmail || '').trim(),
+                String(action || 'updated').trim(),
+                String(summary || '').trim(),
+                JSON.stringify(Array.isArray(changes) ? changes : [])
+            ]
+        );
+    } catch (err) {
+        console.warn('No se pudo registrar auditoría de empresa:', err.message);
+    }
+}
+
 async function ensureSuperadmin(client) {
     const email = (process.env.SUPERADMIN_EMAIL || '').trim().toLowerCase();
     const rawPassword = process.env.SUPERADMIN_PASSWORD || '';
@@ -139,6 +165,8 @@ async function initDatabase() {
             ADD COLUMN IF NOT EXISTS city TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS postal_code TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS logo_updated_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS profile_updated_at TIMESTAMPTZ,
             ADD COLUMN IF NOT EXISTS dsa_beneficiary TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS dsa_payer TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS is_demo BOOLEAN DEFAULT FALSE,
@@ -157,6 +185,19 @@ async function initDatabase() {
                 file_data BYTEA NOT NULL,
                 uploaded_by TEXT DEFAULT '',
                 uploaded_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_tenant_audit_logs (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                actor_role TEXT NOT NULL DEFAULT 'client',
+                actor_email TEXT DEFAULT '',
+                action TEXT NOT NULL,
+                summary TEXT DEFAULT '',
+                changes JSONB DEFAULT '[]'::jsonb,
+                created_at TIMESTAMPTZ DEFAULT NOW()
             );
         `);
 
@@ -434,6 +475,7 @@ async function initDatabase() {
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_workflow_logs_tenant_id ON crm_workflow_logs(tenant_id, created_at DESC);`);
         await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_messages_tenant_lead ON crm_messages(tenant_id, lead_id, created_at ASC);`);
         await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_messages_external_unique ON crm_messages(tenant_id, external_id) WHERE external_id IS NOT NULL;`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_tenant_audit_logs_tenant ON crm_tenant_audit_logs(tenant_id, created_at DESC);`);
 
         await ensureSuperadmin(client);
 
@@ -452,5 +494,6 @@ module.exports = {
     pool,
     initDatabase,
     encryptToken,
-    decryptToken
+    decryptToken,
+    logTenantAudit
 };

@@ -10,7 +10,7 @@ const multer = require('multer');
 const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 
-const { pool, initDatabase, encryptToken } = require('./db');
+const { pool, initDatabase, encryptToken, logTenantAudit } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,9 +30,32 @@ const SECTOR_SLUGS = {
     general: 'General'
 };
 
+const COMPANY_FIELD_LABELS = {
+    name: 'Nombre Comercial',
+    legal_name: 'Razón Social Legal',
+    tax_id: 'CIF / NIF',
+    phone: 'Teléfono Comercial',
+    contact_email: 'Correo de Contacto',
+    website: 'Sitio Web',
+    address: 'Dirección Fiscal',
+    city: 'Ciudad / Municipio',
+    postal_code: 'Código Postal',
+    country: 'País',
+    currency: 'Moneda',
+    timezone: 'Zona Horaria',
+    logo_url: 'Logotipo de Empresa',
+    dsa_beneficiary: 'Beneficiario DSA',
+    dsa_payer: 'Pagador DSA'
+};
+
 function buildTenantHomePath(industry, tenantId) {
     const slug = SECTOR_SLUGS[industry] || 'General';
     return `/${encodeURIComponent(slug)}/${encodeURIComponent(tenantId)}/mod_launchpad`;
+}
+
+function resolveDisplayName(row) {
+    if (row.role === 'superadmin') return row.name || 'Super Administrador';
+    return row.tenant_name || row.name || 'Mi Empresa';
 }
 
 app.set('trust proxy', 1);
@@ -218,6 +241,13 @@ app.post('/api/auth/register', async (req, res) => {
 
         await client.query('COMMIT');
 
+        await logTenantAudit(tenantId, {
+            actorRole: 'client',
+            actorEmail: normalizedEmail,
+            action: 'tenant_registered',
+            summary: `Solicitud de alta web registrada para "${companyName}".`
+        });
+
         return res.status(201).json({
             success: true,
             pending: true,
@@ -299,10 +329,11 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
 
+        const displayName = resolveDisplayName(user);
         req.session.user = {
             id: user.id,
             tenantId: user.tenant_id,
-            name: user.name,
+            name: displayName,
             companyName: user.tenant_name || user.name,
             logoUrl: user.logo_url || '',
             email: user.email,
@@ -407,10 +438,18 @@ app.post('/api/auth/verify-activation', async (req, res) => {
 
         await client.query('COMMIT');
 
+        await logTenantAudit(user.tenant_id, {
+            actorRole: 'client',
+            actorEmail: user.email,
+            action: 'account_activated',
+            summary: 'Cliente validó el código de 6 dígitos y activó su cuenta.'
+        });
+
+        const displayName = resolveDisplayName(user);
         req.session.user = {
             id: user.id,
             tenantId: user.tenant_id,
-            name: user.name,
+            name: displayName,
             companyName: user.tenant_name || user.name,
             logoUrl: user.logo_url || '',
             email: user.email,
@@ -473,9 +512,10 @@ app.get('/api/user-session', async (req, res) => {
                 return res.json({ loggedIn: false, pending: true });
             }
 
+            const displayName = resolveDisplayName(row);
             req.session.user = {
                 ...req.session.user,
-                name: row.name || req.session.user.name,
+                name: displayName,
                 companyName: row.tenant_name || row.name || req.session.user.name,
                 logoUrl: row.logo_url || '',
                 email: row.email || req.session.user.email,
@@ -505,7 +545,7 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
-// Subida dedicada del logotipo de la empresa en PostgreSQL (site_assets)
+// Subida dedicada del logotipo de la empresa en PostgreSQL (site_assets) + auditoría
 app.post('/api/company/logo', requireAuth, (req, res) => {
     logoUpload.single('logo')(req, res, async (uploadErr) => {
         if (uploadErr) {
@@ -535,6 +575,14 @@ app.post('/api/company/logo', requireAuth, (req, res) => {
             );
 
             const logoUrl = `/api/company/logo/${assetId}`;
+
+            await logTenantAudit(tenantId, {
+                actorRole: 'client',
+                actorEmail: req.session.user.email || '',
+                action: 'logo_uploaded',
+                summary: `Subió nueva imagen de logotipo (${filename}, ${Math.max(1, Math.round((req.file.size || req.file.buffer.length) / 1024))} KB).`,
+                changes: [{ field: 'logo_url', label: 'Archivo Logotipo', oldValue: '', newValue: filename }]
+            });
 
             return res.json({
                 success: true,
@@ -606,7 +654,8 @@ app.get('/api/company/profile', requireAuth, async (req, res) => {
         const result = await pool.query(
             `SELECT t.id, t.name, t.industry, t.country, t.currency, t.timezone,
                     t.legal_name, t.tax_id, t.phone, t.contact_email, t.website,
-                    t.address, t.city, t.postal_code, t.logo_url, t.dsa_beneficiary, t.dsa_payer,
+                    t.address, t.city, t.postal_code, t.logo_url, t.logo_updated_at,
+                    t.profile_updated_at, t.dsa_beneficiary, t.dsa_payer,
                     t.subscription_status, t.current_period_end, t.is_demo, t.contract_years,
                     (c.tenant_id IS NOT NULL) AS has_contract,
                     c.filename AS contract_filename,
@@ -630,16 +679,64 @@ app.get('/api/company/profile', requireAuth, async (req, res) => {
 app.put('/api/company/profile', requireAuth, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
-        const {
-            name, legal_name, tax_id, phone, contact_email, website,
-            address, city, postal_code, country, currency, timezone,
-            logo_url, dsa_beneficiary, dsa_payer
-        } = req.body || {};
+        const body = req.body || {};
 
-        const cleanName = String(name || '').trim();
+        const existingRes = await pool.query(
+            `SELECT t.*, (c.tenant_id IS NOT NULL) AS has_contract
+             FROM tenants t
+             LEFT JOIN crm_tenant_contracts c ON c.tenant_id = t.id
+             WHERE t.id = $1`,
+            [tenantId]
+        );
+
+        if (existingRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
+        }
+
+        const current = existingRes.rows[0];
+        const isFiscalLocked = Boolean(current.has_contract);
+
+        const cleanName = String(body.name || '').trim();
         if (!cleanName) {
             return res.status(400).json({ success: false, error: 'El nombre comercial de la empresa es obligatorio.' });
         }
+
+        // Candado legal: si existe contrato PDF, Razón Social y CIF/NIF permanecen inalterables para el cliente
+        const finalLegalName = isFiscalLocked ? String(current.legal_name || '') : String(body.legal_name || '').trim();
+        const finalTaxId = isFiscalLocked ? String(current.tax_id || '') : String(body.tax_id || '').trim();
+
+        const nextValues = {
+            name: cleanName,
+            legal_name: finalLegalName,
+            tax_id: finalTaxId,
+            phone: String(body.phone || '').trim(),
+            contact_email: String(body.contact_email || '').trim(),
+            website: String(body.website || '').trim(),
+            address: String(body.address || '').trim(),
+            city: String(body.city || '').trim(),
+            postal_code: String(body.postal_code || '').trim(),
+            country: String(body.country || '').trim() || current.country || 'ES',
+            currency: String(body.currency || '').trim() || current.currency || 'EUR',
+            timezone: String(body.timezone || '').trim() || current.timezone || 'Europe/Madrid',
+            logo_url: String(body.logo_url || '').trim(),
+            dsa_beneficiary: String(body.dsa_beneficiary || '').trim(),
+            dsa_payer: String(body.dsa_payer || '').trim()
+        };
+
+        const changes = [];
+        for (const [field, newVal] of Object.entries(nextValues)) {
+            const oldVal = String(current[field] || '').trim();
+            if (oldVal !== newVal) {
+                changes.push({
+                    field,
+                    label: COMPANY_FIELD_LABELS[field] || field,
+                    oldValue: oldVal,
+                    newValue: newVal
+                });
+            }
+        }
+
+        const logoChanged = String(current.logo_url || '').trim() !== nextValues.logo_url;
 
         const updated = await pool.query(
             `UPDATE tenants
@@ -652,49 +749,59 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
                  address = $7,
                  city = $8,
                  postal_code = $9,
-                 country = COALESCE(NULLIF($10, ''), country),
-                 currency = COALESCE(NULLIF($11, ''), currency),
-                 timezone = COALESCE(NULLIF($12, ''), timezone),
+                 country = $10,
+                 currency = $11,
+                 timezone = $12,
                  logo_url = $13,
                  dsa_beneficiary = $14,
-                 dsa_payer = $15
-             WHERE id = $16
+                 dsa_payer = $15,
+                 profile_updated_at = NOW(),
+                 logo_updated_at = CASE WHEN $16 THEN NOW() ELSE logo_updated_at END
+             WHERE id = $17
              RETURNING id, name, industry, country, currency, timezone,
                        legal_name, tax_id, phone, contact_email, website,
-                       address, city, postal_code, logo_url, dsa_beneficiary, dsa_payer`,
+                       address, city, postal_code, logo_url, logo_updated_at,
+                       profile_updated_at, dsa_beneficiary, dsa_payer`,
             [
-                cleanName,
-                String(legal_name || '').trim(),
-                String(tax_id || '').trim(),
-                String(phone || '').trim(),
-                String(contact_email || '').trim(),
-                String(website || '').trim(),
-                String(address || '').trim(),
-                String(city || '').trim(),
-                String(postal_code || '').trim(),
-                String(country || '').trim(),
-                String(currency || '').trim(),
-                String(timezone || '').trim(),
-                String(logo_url || '').trim(),
-                String(dsa_beneficiary || '').trim(),
-                String(dsa_payer || '').trim(),
+                nextValues.name,
+                nextValues.legal_name,
+                nextValues.tax_id,
+                nextValues.phone,
+                nextValues.contact_email,
+                nextValues.website,
+                nextValues.address,
+                nextValues.city,
+                nextValues.postal_code,
+                nextValues.country,
+                nextValues.currency,
+                nextValues.timezone,
+                nextValues.logo_url,
+                nextValues.dsa_beneficiary,
+                nextValues.dsa_payer,
+                logoChanged,
                 tenantId
             ]
         );
 
-        if (updated.rows.length === 0) {
-            return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
+        // Opción A: sincronizar también el nombre del usuario administrador con el Nombre Comercial
+        try {
+            await pool.query(
+                `UPDATE users SET name = $1 WHERE tenant_id = $2 AND role = 'admin'`,
+                [nextValues.name, tenantId]
+            );
+        } catch (userSyncErr) {
+            console.warn('Aviso sincronizando nombre de usuario admin:', userSyncErr.message);
         }
 
-        // Sincronización segura y no bloqueante de custom_values (sin depender de ON CONFLICT)
+        // Sincronización segura y no bloqueante de custom_values
         const syncValues = [
-            ['nombre_de_negocio', 'Nombre de Negocio', cleanName],
-            ['razon_social', 'Razón Social', String(legal_name || '').trim()],
-            ['cif_empresa', 'CIF / NIF', String(tax_id || '').trim()],
-            ['telefono_empresa', 'Teléfono Empresa', String(phone || '').trim()],
-            ['correo_empresa', 'Correo Empresa', String(contact_email || req.session.user.email || '').trim()],
-            ['web_empresa', 'Sitio Web', String(website || '').trim()],
-            ['direccion_empresa', 'Dirección Fiscal', [address, postal_code, city].filter(Boolean).join(', ')]
+            ['nombre_de_negocio', 'Nombre de Negocio', nextValues.name],
+            ['razon_social', 'Razón Social', nextValues.legal_name],
+            ['cif_empresa', 'CIF / NIF', nextValues.tax_id],
+            ['telefono_empresa', 'Teléfono Empresa', nextValues.phone],
+            ['correo_empresa', 'Correo Empresa', nextValues.contact_email || req.session.user.email || ''],
+            ['web_empresa', 'Sitio Web', nextValues.website],
+            ['direccion_empresa', 'Dirección Fiscal', [nextValues.address, nextValues.postal_code, nextValues.city].filter(Boolean).join(', ')]
         ];
 
         try {
@@ -717,11 +824,37 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             console.warn('Aviso sincronizando custom_values (no crítico):', syncErr.message);
         }
 
-        req.session.user.companyName = updated.rows[0].name;
-        req.session.user.logoUrl = updated.rows[0].logo_url || '';
-        req.session.user.currency = updated.rows[0].currency || req.session.user.currency;
+        if (changes.length > 0) {
+            const changedLabels = changes.map(c => c.label).join(', ');
+            const actionType = changes.length === 1 && changes[0].field === 'logo_url'
+                ? (nextValues.logo_url ? 'logo_updated' : 'logo_removed')
+                : 'profile_updated';
+
+            await logTenantAudit(tenantId, {
+                actorRole: 'client',
+                actorEmail: req.session.user.email || '',
+                action: actionType,
+                summary: `Cliente actualizó: ${changedLabels}.`,
+                changes
+            });
+        }
+
+        const companyResp = {
+            ...updated.rows[0],
+            has_contract: isFiscalLocked
+        };
+
+        req.session.user.name = companyResp.name;
+        req.session.user.companyName = companyResp.name;
+        req.session.user.logoUrl = companyResp.logo_url || '';
+        req.session.user.currency = companyResp.currency || req.session.user.currency;
+
         req.session.save(() => {
-            res.json({ success: true, message: 'Datos de empresa guardados correctamente.', company: updated.rows[0] });
+            res.json({
+                success: true,
+                message: 'Datos de empresa guardados correctamente.',
+                company: companyResp
+            });
         });
     } catch (err) {
         console.error('Error actualizando perfil de empresa:', err);
@@ -933,7 +1066,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
             sessionUser = {
                 id: u.id,
                 tenantId: u.tenant_id,
-                name: u.name,
+                name: resolveDisplayName(u),
                 companyName: u.tenant_name || u.name,
                 logoUrl: u.logo_url || '',
                 email: u.email,
@@ -1075,7 +1208,7 @@ app.get('/auth/google/callback', async (req, res) => {
             sessionUser = {
                 id: u.id,
                 tenantId: u.tenant_id,
-                name: u.name,
+                name: resolveDisplayName(u),
                 companyName: u.tenant_name || u.name,
                 logoUrl: u.logo_url || '',
                 email: u.email,

@@ -28,6 +28,27 @@ const CompanyUI = {
         document.getElementById('comp-feedback')?.classList.add('hidden');
     },
 
+    // Opción A: mantiene sincronizado el pie inferior izquierdo con el Nombre Comercial de la empresa
+    applyUserFooterName(companyName) {
+        const cleanName = String(companyName || window.currentUser?.companyName || window.currentUser?.name || 'Mi Empresa').trim();
+        const nameEl = document.getElementById('user-name-display');
+        if (nameEl && cleanName) {
+            nameEl.textContent = cleanName;
+        }
+
+        const avatarEl = document.getElementById('user-avatar-container');
+        if (avatarEl && !avatarEl.querySelector('img') && cleanName) {
+            const initials = cleanName
+                .split(/\s+/)
+                .filter(Boolean)
+                .map(w => w[0])
+                .join('')
+                .substring(0, 2)
+                .toUpperCase();
+            if (initials) avatarEl.textContent = initials;
+        }
+    },
+
     // Muestra el logotipo PNG transparente (sin fondo blanco) bien ajustado en SUB-CUENTA
     applySidebarBrand(companyName, logoUrl) {
         const tenantEl = document.getElementById('sidebar-tenant-name');
@@ -57,6 +78,47 @@ const CompanyUI = {
         }
     },
 
+    // Bloquea Razón Social y CIF/NIF como solo lectura cuando ya existe un contrato PDF subido
+    applyFiscalLock(isLocked) {
+        const locked = Boolean(isLocked);
+        const legalInput = document.getElementById('comp-legal-name');
+        const taxInput = document.getElementById('comp-tax-id');
+
+        const editableCls = 'w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-slate-600';
+        const lockedCls = 'w-full text-xs bg-slate-100 border border-slate-200 text-slate-500 rounded-xl p-2.5 outline-none cursor-not-allowed select-all';
+
+        if (legalInput) {
+            legalInput.readOnly = locked;
+            legalInput.className = locked ? lockedCls : editableCls;
+            legalInput.title = locked ? 'Campo protegido por contrato PDF. Contacta con soporte para modificarlo.' : '';
+        }
+
+        if (taxInput) {
+            taxInput.readOnly = locked;
+            taxInput.className = locked ? `${lockedCls} font-mono` : `${editableCls} font-mono`;
+            taxInput.title = locked ? 'Campo protegido por contrato PDF. Contacta con soporte para modificarlo.' : '';
+        }
+
+        const existingBanner = document.getElementById('comp-fiscal-lock-notice');
+        if (locked) {
+            if (!existingBanner && legalInput) {
+                const container = legalInput.closest('.p-5');
+                if (container) {
+                    const notice = document.createElement('div');
+                    notice.id = 'comp-fiscal-lock-notice';
+                    notice.className = 'sm:col-span-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center gap-2';
+                    notice.innerHTML = `
+                        <span class="font-extrabold">🔒 Datos fiscales protegidos por contrato:</span>
+                        <span>La <strong>Razón Social Legal</strong> y el <strong>CIF / NIF</strong> quedan en modo solo lectura al existir un contrato PDF activo. Si necesitas modificarlos, solicítalo a administración.</span>
+                    `;
+                    container.prepend(notice);
+                }
+            }
+        } else if (existingBanner) {
+            existingBanner.remove();
+        }
+    },
+
     updateLogoPreview(url) {
         const box = document.getElementById('comp-logo-preview');
         if (!box) return;
@@ -73,7 +135,7 @@ const CompanyUI = {
         const planBadge = document.getElementById('comp-plan-badge');
         if (!planBadge) return;
 
-        let existingBtn = document.getElementById('comp-view-contract-btn');
+        const existingBtn = document.getElementById('comp-view-contract-btn');
         if (existingBtn) existingBtn.remove();
 
         if (company && company.has_contract) {
@@ -82,7 +144,7 @@ const CompanyUI = {
             link.href = '/api/company/contract';
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            link.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-700 transition-all';
+            link.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-700 transition-all';
             link.textContent = 'Ver mi contrato PDF';
             planBadge.insertAdjacentElement('afterend', link);
         }
@@ -124,6 +186,8 @@ const CompanyUI = {
 
             this.updateLogoPreview(c.logo_url);
             this.applySidebarBrand(c.name, c.logo_url);
+            this.applyUserFooterName(c.name);
+            this.applyFiscalLock(Boolean(c.has_contract));
 
             const idBadge = document.getElementById('comp-tenant-id-badge');
             if (idBadge) idBadge.textContent = c.id || window.currentUser?.tenantId || '';
@@ -255,13 +319,22 @@ const CompanyUI = {
 
             this.data = { ...(this.data || {}), ...data.company };
 
+            // Reflejar valores definitivos (por si Razón Social/CIF estaban bloqueados)
+            const legalEl = document.getElementById('comp-legal-name');
+            const taxEl = document.getElementById('comp-tax-id');
+            if (legalEl) legalEl.value = data.company.legal_name || '';
+            if (taxEl) taxEl.value = data.company.tax_id || '';
+
             if (window.currentUser) {
+                window.currentUser.name = data.company.name;
                 window.currentUser.companyName = data.company.name;
                 window.currentUser.logoUrl = data.company.logo_url || '';
                 window.currentUser.currency = data.company.currency || window.currentUser.currency;
             }
 
             this.applySidebarBrand(data.company.name, data.company.logo_url);
+            this.applyUserFooterName(data.company.name);
+            this.applyFiscalLock(Boolean(data.company.has_contract));
 
             const bizEl = document.getElementById('public-funnel-business');
             if (bizEl && data.company?.name) bizEl.innerText = data.company.name;
@@ -283,13 +356,17 @@ const CompanyUI = {
     async syncSidebarFromSession() {
         try {
             if (window.currentUser && (window.currentUser.logoUrl || window.currentUser.companyName)) {
-                this.applySidebarBrand(window.currentUser.companyName || window.currentUser.name, window.currentUser.logoUrl || '');
+                const name = window.currentUser.companyName || window.currentUser.name;
+                this.applySidebarBrand(name, window.currentUser.logoUrl || '');
+                this.applyUserFooterName(name);
                 return;
             }
             const res = await fetch('/api/user-session');
             const data = await res.json();
             if (data.loggedIn && data.user) {
-                this.applySidebarBrand(data.user.companyName || data.user.name, data.user.logoUrl || '');
+                const name = data.user.companyName || data.user.name;
+                this.applySidebarBrand(name, data.user.logoUrl || '');
+                this.applyUserFooterName(name);
             }
         } catch {
             // Silencioso si no hay sesión activa

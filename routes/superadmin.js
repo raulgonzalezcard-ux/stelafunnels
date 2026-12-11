@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const router = express.Router();
-const { pool, decryptToken } = require('../db');
+const { pool, decryptToken, logTenantAudit } = require('../db');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 const MAX_CONTRACT_YEARS = 3;
@@ -29,6 +29,18 @@ const contractUpload = multer({
     }
 });
 
+const logoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml', 'image/gif'];
+        if (allowed.includes((file.mimetype || '').toLowerCase())) {
+            return cb(null, true);
+        }
+        return cb(new Error('Formato de imagen no permitido. Usa PNG, JPG, WEBP o SVG (máx. 5 MB).'));
+    }
+});
+
 const SECTOR_META = {
     real_estate: { slug: 'Inmobiliaria', label: 'Inmobiliaria', color: '#60ac7c', onColor: '#ffffff' },
     legal_consulting: { slug: 'Juridico', label: 'Jurídico', color: '#6677bf', onColor: '#ffffff' },
@@ -37,6 +49,24 @@ const SECTOR_META = {
     local_services: { slug: 'Construccion', label: 'Construcción', color: '#f96867', onColor: '#ffffff' },
     health_clinic: { slug: 'Dental', label: 'Dental', color: '#86d1ee', onColor: '#0f172a' },
     general: { slug: 'General', label: 'Estándar', color: '#2563eb', onColor: '#ffffff' }
+};
+
+const COMPANY_FIELD_LABELS = {
+    name: 'Nombre Comercial',
+    legal_name: 'Razón Social Legal',
+    tax_id: 'CIF / NIF',
+    phone: 'Teléfono Comercial',
+    contact_email: 'Correo de Contacto',
+    website: 'Sitio Web',
+    address: 'Dirección Fiscal',
+    city: 'Ciudad / Municipio',
+    postal_code: 'Código Postal',
+    country: 'País',
+    currency: 'Moneda',
+    timezone: 'Zona Horaria',
+    logo_url: 'Logotipo de Empresa',
+    dsa_beneficiary: 'Beneficiario DSA',
+    dsa_payer: 'Pagador DSA'
 };
 
 function getSectorMeta(industry) {
@@ -62,7 +92,35 @@ function buildClientAccessUrl(baseAppUrl, industry, tenantId, options = {}) {
     return url;
 }
 
-// Generador nativo de contrato PDF de prueba (sin librerías externas)
+async function syncCustomValuesSafe(tenantId, data) {
+    const syncValues = [
+        ['nombre_de_negocio', 'Nombre de Negocio', data.name || ''],
+        ['razon_social', 'Razón Social', data.legal_name || ''],
+        ['cif_empresa', 'CIF / NIF', data.tax_id || ''],
+        ['telefono_empresa', 'Teléfono Empresa', data.phone || ''],
+        ['correo_empresa', 'Correo Empresa', data.contact_email || ''],
+        ['web_empresa', 'Sitio Web', data.website || ''],
+        ['direccion_empresa', 'Dirección Fiscal', [data.address, data.postal_code, data.city].filter(Boolean).join(', ')]
+    ];
+
+    try {
+        for (const [key, label, value] of syncValues) {
+            const upd = await pool.query(
+                `UPDATE custom_values SET label = $3, value = $4 WHERE tenant_id = $1 AND key = $2`,
+                [tenantId, key, label, value]
+            );
+            if (upd.rowCount === 0) {
+                await pool.query(
+                    `INSERT INTO custom_values (tenant_id, key, label, value) VALUES ($1, $2, $3, $4)`,
+                    [tenantId, key, label, value]
+                );
+            }
+        }
+    } catch (err) {
+        console.warn('Aviso sincronizando custom_values desde SuperAdmin:', err.message);
+    }
+}
+
 function pdfEscape(str) {
     return String(str ?? '')
         .replace(/[^\x20-\xFF]/g, ' ')
@@ -71,7 +129,7 @@ function pdfEscape(str) {
         .replace(/\)/g, '\\)');
 }
 
-function buildTestContractPdfBuffer({ companyName, tenantId, industryLabel, email, years }) {
+function buildTestContractPdfBuffer({ companyName, legalName, taxId, tenantId, industryLabel, email, years }) {
     const todayStr = new Date().toLocaleDateString('es-ES');
     const safeYears = clampYears(years);
     const lines = [
@@ -82,16 +140,18 @@ function buildTestContractPdfBuffer({ companyName, tenantId, industryLabel, emai
         { text: 'Este archivo permite validar el flujo de aprobacion y activacion del CRM.', font: 'F1', size: 10, x: 50, y: 698 },
         { text: 'Puede sustituirse en cualquier momento por el contrato definitivo firmado.', font: 'F1', size: 10, x: 50, y: 682 },
         { text: 'DATOS DEL EXPEDIENTE DEL CLIENTE', font: 'F2', size: 12, x: 50, y: 645 },
-        { text: `Empresa titular: ${companyName}`, font: 'F1', size: 11, x: 50, y: 622 },
-        { text: `ID unico de CRM (Tenant): ${tenantId}`, font: 'F1', size: 11, x: 50, y: 604 },
-        { text: `Correo administrador: ${email || 'No especificado'}`, font: 'F1', size: 11, x: 50, y: 586 },
-        { text: `Sector asignado: ${industryLabel}`, font: 'F1', size: 11, x: 50, y: 568 },
-        { text: `Vigencia contratada: ${safeYears} ${safeYears === 1 ? 'ano' : 'anos'} (maximo permitido: 3 anos)`, font: 'F1', size: 11, x: 50, y: 550 },
-        { text: `Fecha de emision del borrador: ${todayStr}`, font: 'F1', size: 11, x: 50, y: 532 },
-        { text: 'CLAUSULA DE ACTIVACION', font: 'F2', size: 12, x: 50, y: 492 },
-        { text: '1. La carga de este contrato habilita la emision del codigo de verificacion.', font: 'F1', size: 10, x: 50, y: 470 },
-        { text: '2. El cliente recibira su enlace exclusivo y codigo de 6 digitos por correo.', font: 'F1', size: 10, x: 50, y: 454 },
-        { text: '3. El servicio quedara activo durante el periodo indicado en SuperAdmin.', font: 'F1', size: 10, x: 50, y: 438 },
+        { text: `Nombre comercial: ${companyName}`, font: 'F1', size: 11, x: 50, y: 622 },
+        { text: `Razon social legal: ${legalName || companyName}`, font: 'F1', size: 11, x: 50, y: 604 },
+        { text: `CIF / NIF / Tax ID: ${taxId || 'Pendiente de completar'}`, font: 'F1', size: 11, x: 50, y: 586 },
+        { text: `ID unico de CRM (Tenant): ${tenantId}`, font: 'F1', size: 11, x: 50, y: 568 },
+        { text: `Correo administrador: ${email || 'No especificado'}`, font: 'F1', size: 11, x: 50, y: 550 },
+        { text: `Sector asignado: ${industryLabel}`, font: 'F1', size: 11, x: 50, y: 532 },
+        { text: `Vigencia contratada: ${safeYears} ${safeYears === 1 ? 'ano' : 'anos'} (maximo permitido: 3 anos)`, font: 'F1', size: 11, x: 50, y: 514 },
+        { text: `Fecha de emision del borrador: ${todayStr}`, font: 'F1', size: 11, x: 50, y: 496 },
+        { text: 'CLAUSULA DE ACTIVACION Y BLOQUEO FISCAL', font: 'F2', size: 12, x: 50, y: 456 },
+        { text: '1. La carga de este contrato habilita la emision del codigo de verificacion.', font: 'F1', size: 10, x: 50, y: 434 },
+        { text: '2. Razon Social y CIF/NIF quedan protegidos en modo solo lectura para el cliente.', font: 'F1', size: 10, x: 50, y: 418 },
+        { text: '3. Toda modificacion posterior queda auditada con fecha y hora en SuperAdmin.', font: 'F1', size: 10, x: 50, y: 402 },
         { text: '___________________________________________________________________________', font: 'F1', size: 10, x: 50, y: 120 },
         { text: 'Generado automaticamente por Consola SuperAdmin · Stelafunnels OS 2026', font: 'F1', size: 9, x: 50, y: 100 }
     ];
@@ -319,7 +379,10 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, ten
 router.get('/tenants', requireSuperadmin, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT t.id, t.name, t.slug, t.industry, t.country, t.currency,
+            `SELECT t.id, t.name, t.slug, t.industry, t.country, t.currency, t.timezone,
+                    t.legal_name, t.tax_id, t.phone, t.contact_email, t.website,
+                    t.address, t.city, t.postal_code, t.logo_url, t.logo_updated_at,
+                    t.profile_updated_at, t.dsa_beneficiary, t.dsa_payer,
                     t.subscription_status, t.plan_type, t.stripe_customer_id,
                     t.stripe_subscription_id, t.current_period_end, t.created_at,
                     COALESCE(t.is_demo, FALSE) AS is_demo,
@@ -335,6 +398,8 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
                     (SELECT COUNT(*)::int FROM crm_sites s WHERE s.tenant_id = t.id) AS sites_count,
                     (SELECT COUNT(*)::int FROM crm_ad_campaigns camp WHERE camp.tenant_id = t.id AND UPPER(COALESCE(camp.status, '')) = 'ACTIVE') AS active_campaigns_count,
                     (SELECT COUNT(*)::int FROM meta_pages mp WHERE mp.tenant_id = t.id) AS meta_pages_count,
+                    (SELECT COUNT(*)::int FROM crm_tenant_audit_logs al WHERE al.tenant_id = t.id) AS audit_count,
+                    (SELECT MAX(al.created_at) FROM crm_tenant_audit_logs al WHERE al.tenant_id = t.id) AS last_audit_at,
                     EXISTS(SELECT 1 FROM tenant_integrations ti WHERE ti.tenant_id = t.id AND ti.provider = 'meta') AS meta_connected
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
@@ -355,9 +420,11 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
         const {
-            companyName, email, password, industry, country, currency,
-            planType, years, startMode
-        } = req.body;
+            companyName, email, password, industry, country, currency, timezone,
+            planType, years, startMode,
+            legal_name, tax_id, phone, website, address, city, postal_code,
+            dsa_beneficiary, dsa_payer
+        } = req.body || {};
 
         if (!companyName || !email || !password) {
             return res.status(400).json({
@@ -385,14 +452,30 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
         const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + tenantId.slice(-4);
         const hashedPassword = await bcrypt.hash(password, 12);
 
+        const cleanLegal = String(legal_name || '').trim();
+        const cleanTax = String(tax_id || '').trim();
+        const cleanPhone = String(phone || '').trim();
+        const cleanWeb = String(website || '').trim();
+        const cleanAddress = String(address || '').trim();
+        const cleanCity = String(city || '').trim();
+        const cleanPostal = String(postal_code || '').trim();
+        const cleanBeneficiary = String(dsa_beneficiary || '').trim() || cleanLegal || cleanName;
+        const cleanPayer = String(dsa_payer || '').trim() || cleanLegal || cleanName;
+
         await client.query(
             `INSERT INTO tenants (
-                id, name, slug, industry, country, currency, contact_email,
-                subscription_status, plan_type, contract_years, is_demo, current_period_end
+                id, name, slug, industry, country, currency, timezone, contact_email,
+                legal_name, tax_id, phone, website, address, city, postal_code,
+                dsa_beneficiary, dsa_payer,
+                subscription_status, plan_type, contract_years, is_demo, current_period_end,
+                profile_updated_at
              ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7,
-                $8, $9, $10, $11,
-                CASE WHEN $8 = 'active' THEN NOW() + make_interval(years => $10::int) ELSE NULL END
+                $1, $2, $3, $4, $5, $6, $7, $8,
+                $9, $10, $11, $12, $13, $14, $15,
+                $16, $17,
+                $18, $19, $20, $21,
+                CASE WHEN $18 = 'active' THEN NOW() + make_interval(years => $20::int) ELSE NULL END,
+                NOW()
              )`,
             [
                 tenantId,
@@ -401,7 +484,17 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
                 finalIndustry,
                 country || 'ES',
                 currency || 'EUR',
+                timezone || 'Europe/Madrid',
                 normalizedEmail,
+                cleanLegal,
+                cleanTax,
+                cleanPhone,
+                cleanWeb,
+                cleanAddress,
+                cleanCity,
+                cleanPostal,
+                cleanBeneficiary,
+                cleanPayer,
                 initialStatus,
                 planType || 'annual',
                 safeYears,
@@ -415,14 +508,26 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
             [userId, tenantId, cleanName, normalizedEmail, hashedPassword, initialStatus]
         );
 
-        await client.query(
-            `INSERT INTO custom_values (tenant_id, key, label, value, folder) VALUES
-             ($1, 'nombre_de_negocio', 'Nombre de Negocio', $2, 'Empresa'),
-             ($1, 'correo_empresa', 'Correo Empresa', $3, 'Empresa')`,
-            [tenantId, cleanName, normalizedEmail]
-        );
-
         await client.query('COMMIT');
+
+        await syncCustomValuesSafe(tenantId, {
+            name: cleanName,
+            legal_name: cleanLegal,
+            tax_id: cleanTax,
+            phone: cleanPhone,
+            contact_email: normalizedEmail,
+            website: cleanWeb,
+            address: cleanAddress,
+            postal_code: cleanPostal,
+            city: cleanCity
+        });
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'tenant_created',
+            summary: `Expediente creado desde SuperAdmin (${isDemoMode ? 'Modo Demo activo' : 'Pendiente de contrato PDF'} · ${safeYears} ${safeYears === 1 ? 'año' : 'años'}).`
+        });
 
         const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
         const accessUrl = buildClientAccessUrl(appUrl, finalIndustry, tenantId);
@@ -450,6 +555,199 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
         res.status(500).json({ success: false, error: 'Error interno al crear la cuenta.' });
     } finally {
         client.release();
+    }
+});
+
+// Editar datos completos de la empresa desde SuperAdmin (incluidos Razón Social y CIF/NIF) + auditoría
+router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => {
+    try {
+        const { tenantId } = req.params;
+        const body = req.body || {};
+
+        const currentRes = await pool.query('SELECT * FROM tenants WHERE id = $1', [tenantId]);
+        if (currentRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
+        }
+
+        const current = currentRes.rows[0];
+        const cleanName = String(body.name || '').trim();
+        if (!cleanName) {
+            return res.status(400).json({ success: false, error: 'El nombre comercial es obligatorio.' });
+        }
+
+        const nextValues = {
+            name: cleanName,
+            legal_name: String(body.legal_name ?? current.legal_name ?? '').trim(),
+            tax_id: String(body.tax_id ?? current.tax_id ?? '').trim(),
+            phone: String(body.phone ?? current.phone ?? '').trim(),
+            contact_email: String(body.contact_email ?? current.contact_email ?? '').trim(),
+            website: String(body.website ?? current.website ?? '').trim(),
+            address: String(body.address ?? current.address ?? '').trim(),
+            city: String(body.city ?? current.city ?? '').trim(),
+            postal_code: String(body.postal_code ?? current.postal_code ?? '').trim(),
+            country: String(body.country || current.country || 'ES').trim(),
+            currency: String(body.currency || current.currency || 'EUR').trim(),
+            timezone: String(body.timezone || current.timezone || 'Europe/Madrid').trim(),
+            logo_url: String(body.logo_url ?? current.logo_url ?? '').trim(),
+            dsa_beneficiary: String(body.dsa_beneficiary ?? current.dsa_beneficiary ?? '').trim(),
+            dsa_payer: String(body.dsa_payer ?? current.dsa_payer ?? '').trim()
+        };
+
+        const changes = [];
+        for (const [field, newVal] of Object.entries(nextValues)) {
+            const oldVal = String(current[field] || '').trim();
+            if (oldVal !== newVal) {
+                changes.push({
+                    field,
+                    label: COMPANY_FIELD_LABELS[field] || field,
+                    oldValue: oldVal,
+                    newValue: newVal
+                });
+            }
+        }
+
+        const logoChanged = String(current.logo_url || '').trim() !== nextValues.logo_url;
+
+        const updated = await pool.query(
+            `UPDATE tenants
+             SET name = $1,
+                 legal_name = $2,
+                 tax_id = $3,
+                 phone = $4,
+                 contact_email = $5,
+                 website = $6,
+                 address = $7,
+                 city = $8,
+                 postal_code = $9,
+                 country = $10,
+                 currency = $11,
+                 timezone = $12,
+                 logo_url = $13,
+                 dsa_beneficiary = $14,
+                 dsa_payer = $15,
+                 profile_updated_at = NOW(),
+                 logo_updated_at = CASE WHEN $16 THEN NOW() ELSE logo_updated_at END
+             WHERE id = $17
+             RETURNING *`,
+            [
+                nextValues.name,
+                nextValues.legal_name,
+                nextValues.tax_id,
+                nextValues.phone,
+                nextValues.contact_email,
+                nextValues.website,
+                nextValues.address,
+                nextValues.city,
+                nextValues.postal_code,
+                nextValues.country,
+                nextValues.currency,
+                nextValues.timezone,
+                nextValues.logo_url,
+                nextValues.dsa_beneficiary,
+                nextValues.dsa_payer,
+                logoChanged,
+                tenantId
+            ]
+        );
+
+        // Opción A: mantener sincronizado users.name con el nombre comercial
+        await pool.query(
+            `UPDATE users SET name = $1 WHERE tenant_id = $2 AND role = 'admin'`,
+            [nextValues.name, tenantId]
+        );
+
+        await syncCustomValuesSafe(tenantId, nextValues);
+
+        if (changes.length > 0) {
+            await logTenantAudit(tenantId, {
+                actorRole: 'superadmin',
+                actorEmail: req.session.user.email || 'superadmin',
+                action: 'profile_updated',
+                summary: `SuperAdmin actualizó: ${changes.map(c => c.label).join(', ')}.`,
+                changes
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Datos de empresa actualizados y sincronizados con el CRM del cliente.',
+            tenant: updated.rows[0],
+            changesCount: changes.length
+        });
+    } catch (err) {
+        console.error('Error actualizando datos de empresa desde SuperAdmin:', err);
+        res.status(500).json({ success: false, error: 'Error interno al guardar los datos de empresa.' });
+    }
+});
+
+// Subir logotipo del cliente directamente desde SuperAdmin
+router.post('/tenants/:tenantId/logo', requireSuperadmin, (req, res) => {
+    logoUpload.single('logo')(req, res, async (uploadErr) => {
+        if (uploadErr) {
+            return res.status(400).json({ success: false, error: uploadErr.message || 'Archivo de imagen inválido.' });
+        }
+        if (!req.file || !req.file.buffer) {
+            return res.status(400).json({ success: false, error: 'Selecciona una imagen PNG, JPG, WEBP o SVG.' });
+        }
+
+        const { tenantId } = req.params;
+        try {
+            const exists = await pool.query('SELECT id, logo_url FROM tenants WHERE id = $1', [tenantId]);
+            if (exists.rows.length === 0) {
+                return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
+            }
+
+            const assetId = 'logo_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+            const filename = (req.file.originalname || 'logo.png').slice(0, 180);
+            const mimeType = req.file.mimetype || 'image/png';
+
+            await pool.query(
+                `INSERT INTO site_assets (id, tenant_id, filename, mime_type, file_data)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [assetId, tenantId, filename, mimeType, req.file.buffer]
+            );
+
+            const logoUrl = `/api/company/logo/${assetId}`;
+
+            await pool.query(
+                `UPDATE tenants
+                 SET logo_url = $1, logo_updated_at = NOW(), profile_updated_at = NOW()
+                 WHERE id = $2`,
+                [logoUrl, tenantId]
+            );
+
+            await logTenantAudit(tenantId, {
+                actorRole: 'superadmin',
+                actorEmail: req.session.user.email || 'superadmin',
+                action: 'logo_uploaded',
+                summary: `SuperAdmin subió el logotipo (${filename}).`,
+                changes: [{ field: 'logo_url', label: 'Logotipo de Empresa', oldValue: exists.rows[0].logo_url || '', newValue: logoUrl }]
+            });
+
+            res.json({ success: true, url: logoUrl, filename });
+        } catch (err) {
+            console.error('Error subiendo logotipo desde SuperAdmin:', err);
+            res.status(500).json({ success: false, error: 'Error interno al guardar el logotipo.' });
+        }
+    });
+});
+
+// Consultar historial de auditoría de un cliente
+router.get('/tenants/:tenantId/audit', requireSuperadmin, async (req, res) => {
+    try {
+        const { tenantId } = req.params;
+        const result = await pool.query(
+            `SELECT id, tenant_id, actor_role, actor_email, action, summary, changes, created_at
+             FROM crm_tenant_audit_logs
+             WHERE tenant_id = $1
+             ORDER BY created_at DESC
+             LIMIT 100`,
+            [tenantId]
+        );
+        res.json({ success: true, logs: result.rows });
+    } catch (err) {
+        console.error('Error consultando historial de auditoría:', err);
+        res.status(500).json({ success: false, error: 'Error al cargar el historial de cambios.' });
     }
 });
 
@@ -498,13 +796,14 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
         const { tenantId } = req.params;
         const client = await pool.connect();
         try {
-            const exists = await client.query('SELECT id FROM tenants WHERE id = $1', [tenantId]);
+            const exists = await client.query('SELECT id, contract_filename FROM tenants WHERE id = $1', [tenantId]);
             if (exists.rows.length === 0) {
                 return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
             }
 
             const filename = (req.file.originalname || `contrato_${tenantId}.pdf`).slice(0, 180);
             const uploader = req.session.user.email || 'superadmin';
+            const sizeBytes = req.file.size || req.file.buffer.length;
 
             await client.query('BEGIN');
             await client.query(
@@ -519,7 +818,7 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
                     file_data = EXCLUDED.file_data,
                     uploaded_by = EXCLUDED.uploaded_by,
                     uploaded_at = NOW()`,
-                [tenantId, filename, req.file.size || req.file.buffer.length, req.file.buffer, uploader]
+                [tenantId, filename, sizeBytes, req.file.buffer, uploader]
             );
 
             await client.query(
@@ -532,12 +831,20 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
             );
             await client.query('COMMIT');
 
+            await logTenantAudit(tenantId, {
+                actorRole: 'superadmin',
+                actorEmail: uploader,
+                action: 'contract_uploaded',
+                summary: `Subió contrato PDF oficial (${filename}, ${Math.max(1, Math.round(sizeBytes / 1024))} KB). Razón Social y CIF/NIF bloqueados para el cliente.`,
+                changes: [{ field: 'contract_filename', label: 'Contrato PDF', oldValue: exists.rows[0].contract_filename || '', newValue: filename }]
+            });
+
             res.json({
                 success: true,
                 tenantId,
                 filename,
                 is_test_contract: false,
-                file_size: req.file.size || req.file.buffer.length,
+                file_size: sizeBytes,
                 message: 'Contrato PDF guardado correctamente en el expediente.'
             });
         } catch (err) {
@@ -550,13 +857,14 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
     });
 });
 
-// Generar contrato PDF de prueba en 1 clic (ideal durante desarrollo)
+// Generar contrato PDF de prueba en 1 clic
 router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, res) => {
     const { tenantId } = req.params;
     const client = await pool.connect();
     try {
         const found = await client.query(
-            `SELECT t.id, t.name, t.industry, COALESCE(t.contract_years, 1) AS contract_years, u.email
+            `SELECT t.id, t.name, t.legal_name, t.tax_id, t.industry,
+                    COALESCE(t.contract_years, 1) AS contract_years, u.email
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
              WHERE t.id = $1`,
@@ -572,6 +880,8 @@ router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, r
         const sector = getSectorMeta(record.industry);
         const pdfBuffer = buildTestContractPdfBuffer({
             companyName: record.name,
+            legalName: record.legal_name,
+            taxId: record.tax_id,
             tenantId: record.id,
             industryLabel: sector.label,
             email: record.email,
@@ -607,6 +917,13 @@ router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, r
         );
         await client.query('COMMIT');
 
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: uploader,
+            action: 'contract_test_generated',
+            summary: `Generó contrato PDF de prueba (${filename}). Razón Social y CIF/NIF bloqueados para el cliente.`
+        });
+
         res.json({
             success: true,
             tenantId,
@@ -624,7 +941,7 @@ router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, r
     }
 });
 
-// Eliminar contrato PDF (para pruebas o reemplazo limpio)
+// Eliminar contrato PDF
 router.delete('/tenants/:tenantId/contract', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
@@ -636,6 +953,14 @@ router.delete('/tenants/:tenantId/contract', requireSuperadmin, async (req, res)
             [tenantId]
         );
         await client.query('COMMIT');
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'contract_deleted',
+            summary: 'Eliminó el contrato PDF del expediente.'
+        });
+
         res.json({ success: true, message: 'Contrato PDF eliminado del expediente.' });
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
@@ -655,14 +980,20 @@ router.patch('/tenants/:tenantId/industry', requireSuperadmin, async (req, res) 
             return res.status(400).json({ success: false, error: 'Sector no válido.' });
         }
 
-        const updated = await pool.query(
-            `UPDATE tenants SET industry = $1 WHERE id = $2 RETURNING id, name, industry`,
-            [industry, tenantId]
-        );
-
-        if (updated.rows.length === 0) {
+        const prev = await pool.query('SELECT industry FROM tenants WHERE id = $1', [tenantId]);
+        if (prev.rows.length === 0) {
             return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
         }
+
+        await pool.query(`UPDATE tenants SET industry = $1 WHERE id = $2`, [industry, tenantId]);
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'industry_changed',
+            summary: `Cambió el sector de ${getSectorMeta(prev.rows[0].industry).label} a ${getSectorMeta(industry).label}.`,
+            changes: [{ field: 'industry', label: 'Sector', oldValue: getSectorMeta(prev.rows[0].industry).label, newValue: getSectorMeta(industry).label }]
+        });
 
         const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
         res.json({
@@ -754,6 +1085,13 @@ router.post('/tenants/:tenantId/approve', requireSuperadmin, async (req, res) =>
             periodEnd
         });
 
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'account_approved',
+            summary: `Aprobó cuenta por ${requestedYears} ${requestedYears === 1 ? 'año' : 'años'} y emitió código de activación (${mailResult.sent ? 'enviado por correo' : 'generado manualmente'}).`
+        });
+
         res.json({
             success: true,
             tenantId,
@@ -812,7 +1150,6 @@ async function adjustTenantYearsHandler(req, res, forcedDelta = null) {
         nextEnd.setFullYear(nextEnd.getFullYear() + delta);
 
         if (delta > 0) {
-            // Si ya está prácticamente en el tope de 3 años, bloquear con aviso claro
             const diffDaysToMax = Math.floor((maxDate - effectiveBase) / (1000 * 60 * 60 * 24));
             if (diffDaysToMax <= 5) {
                 return res.status(400).json({
@@ -823,14 +1160,11 @@ async function adjustTenantYearsHandler(req, res, forcedDelta = null) {
             if (nextEnd > maxDate) {
                 nextEnd.setTime(maxDate.getTime());
             }
-        } else {
-            // Al restar 1 año, impedir dejar el contrato en fecha pasada por accidente
-            if (nextEnd <= now) {
-                return res.status(400).json({
-                    success: false,
-                    error: 'No se puede restar 1 año más porque la fecha quedaría vencida. Si deseas cortar el acceso usa el botón Suspender.'
-                });
-            }
+        } else if (nextEnd <= now) {
+            return res.status(400).json({
+                success: false,
+                error: 'No se puede restar 1 año más porque la fecha quedaría vencida. Si deseas cortar el acceso usa el botón Suspender.'
+            });
         }
 
         const approxYears = clampYears(Math.round((nextEnd - now) / (1000 * 60 * 60 * 24 * 365)));
@@ -859,6 +1193,13 @@ async function adjustTenantYearsHandler(req, res, forcedDelta = null) {
         }
 
         await client.query('COMMIT');
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'contract_years_adjusted',
+            summary: `Ajustó vigencia (${delta > 0 ? '+1 año' : '-1 año'}). Nuevo vencimiento: ${nextEnd.toLocaleDateString('es-ES')}.`
+        });
 
         res.json({
             success: true,
@@ -966,6 +1307,15 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
         if (status === 'suspended') {
             await destroyTenantSessions(tenantId);
         }
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.session.user.email || 'superadmin',
+            action: 'status_changed',
+            summary: status === 'suspended'
+                ? 'SuperAdmin suspendió la cuenta y cerró sesiones activas.'
+                : 'SuperAdmin activó / reactivó la cuenta.'
+        });
 
         res.json({ success: true, tenantId, status, metaPauseSummary, metaDisconnectSummary });
     } catch (err) {
