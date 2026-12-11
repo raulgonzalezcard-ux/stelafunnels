@@ -20,7 +20,7 @@
                     Administración del Sistema
                 </span>
                 <h1 class="text-2xl font-extrabold text-white mt-3">Stelafunnels SuperAdmin</h1>
-                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para dar altas, aprobar contratos y gestionar cuentas anuales.</p>
+                <p class="text-xs text-slate-400 mt-1">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF y vigencias (hasta 3 años).</p>
             </div>
 
             <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
@@ -70,22 +70,22 @@
         </header>
 
         <main class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
-            <!-- FORMULARIO PARA CREAR CLIENTE DE CUALQUIER PERFIL -->
+            <!-- FORMULARIO PARA CREAR CLIENTE -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
                 <div class="mb-4">
                     <h2 class="text-base font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Crea y activa el acceso anual (365 días) con el tema, logotipo y URL propia de su sector.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Crea el expediente del cliente (1 a 3 años máx.), sube su contrato PDF y envía por correo su enlace y código de verificación.</p>
                 </div>
 
-                <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-300 mb-1">Nombre de la Empresa *</label>
-                        <input type="text" id="c-company" required placeholder="Ej. Clínica Dental Nova / Agencia Sol"
+                        <input type="text" id="c-company" required placeholder="Ej. Inmobiliaria Sol / Clínica Nova"
                             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Perfil / Sector del Negocio *</label>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Perfil / Sector *</label>
                         <select id="c-industry" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
                             <option value="real_estate">Inmobiliaria (Verde #60ac7c)</option>
                             <option value="legal_consulting">Jurídico (Azul #6677bf)</option>
@@ -122,8 +122,17 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Correo de Acceso (Gmail / Corporativo) *</label>
-                        <input type="email" id="c-email" required placeholder="cliente@gmail.com"
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Vigencia Inicial (Máx. 3 años)</label>
+                        <select id="c-years" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <option value="1" selected>1 Año</option>
+                            <option value="2">2 Años</option>
+                            <option value="3">3 Años (Máximo)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Correo de Acceso *</label>
+                        <input type="email" id="c-email" required placeholder="cliente@empresa.com"
                             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
                     </div>
 
@@ -133,10 +142,18 @@
                             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
                     </div>
 
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Flujo de Alta</label>
+                        <select id="c-start-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <option value="pending" selected>Pendiente (Subir PDF + Código correo)</option>
+                            <option value="demo">Cuenta Demo / Interna (Activa sin PDF)</option>
+                        </select>
+                    </div>
+
                     <div class="flex items-end">
                         <button type="submit"
                             class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-lg transition-all">
-                            + Crear y Activar Acceso Anual
+                            + Crear Expediente Cliente
                         </button>
                     </div>
                 </form>
@@ -147,12 +164,12 @@
             <!-- AVISO DE ACCIONES / CÓDIGO GENERADO -->
             <div id="approval-feedback" class="hidden p-4 rounded-2xl border text-xs"></div>
 
-            <!-- LISTADO DE CLIENTES PENDIENTES, ACTIVOS Y SUSPENDIDOS -->
+            <!-- LISTADO DE CLIENTES -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                 <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">Clientes Registrados, Solicitudes y Control de Renovación Anual</h2>
-                        <p class="text-[11px] text-slate-400">Asigna sector, aprueba solicitudes, suspende por vencimiento de contrato o elimina definitivamente clientes.</p>
+                        <h2 class="text-sm font-extrabold text-white">Clientes, Expedientes PDF y Control de Vigencia (Máx. 3 Años)</h2>
+                        <p class="text-[11px] text-slate-400">Abre el expediente para cargar o visualizar el contrato PDF, aprobar con envío de enlace+código, o ajustar años con (+) / (-).</p>
                     </div>
                     <button onclick="SuperAdminApp.loadTenants()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                         Actualizar Lista
@@ -160,14 +177,14 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[1180px]">
+                    <table class="w-full text-left border-collapse text-xs min-w-[1260px]">
                         <thead>
                             <tr class="bg-slate-950/60 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
                                 <th class="p-4">Empresa / ID CRM</th>
                                 <th class="p-4">Sector / Tema</th>
                                 <th class="p-4">Correo / Enlace Propio</th>
-                                <th class="p-4">Cobro / Uso</th>
-                                <th class="p-4">Vencimiento Anual</th>
+                                <th class="p-4">Contrato PDF / Uso</th>
+                                <th class="p-4">Vigencia (Máx. 3 Años)</th>
                                 <th class="p-4">Estado / Código</th>
                                 <th class="p-4 text-right">Control</th>
                             </tr>
@@ -177,6 +194,141 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL EXPEDIENTE, CONTRATO PDF Y APROBACIÓN -->
+    <div id="contract-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                            Expediente y Contrato
+                        </span>
+                        <span id="cm-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300"></span>
+                    </div>
+                    <h3 id="cm-title" class="text-base font-extrabold text-white mt-1.5">Expediente del Cliente</h3>
+                    <p id="cm-subtitle" class="text-[11px] text-slate-400 font-mono"></p>
+                </div>
+                <button onclick="SuperAdminApp.closeContractModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
+                <!-- Columna izquierda: controles del expediente -->
+                <div class="lg:col-span-5 p-6 border-b lg:border-b-0 lg:border-r border-slate-800 space-y-5 text-xs">
+                    <!-- 1. Contrato PDF -->
+                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">1. Contrato en PDF</h4>
+                            <span id="cm-contract-state" class="text-[10px] font-bold"></span>
+                        </div>
+
+                        <p id="cm-contract-filename" class="text-[11px] text-slate-400 break-all">Sin archivo cargado.</p>
+
+                        <input type="file" id="cm-pdf-input" accept="application/pdf,.pdf" class="hidden" onchange="SuperAdminApp.uploadContractFile(event)">
+
+                        <div class="grid grid-cols-1 gap-2">
+                            <button type="button" id="cm-btn-upload" onclick="document.getElementById('cm-pdf-input').click()"
+                                class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all">
+                                Subir / Reemplazar Contrato PDF
+                            </button>
+
+                            <button type="button" id="cm-btn-test-pdf" onclick="SuperAdminApp.generateTestPdf()"
+                                class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold transition-all">
+                                Generar PDF de Prueba (1 clic · Desarrollo)
+                            </button>
+
+                            <div id="cm-contract-links" class="hidden flex items-center gap-2 pt-1">
+                                <a id="cm-download-link" href="#" target="_blank"
+                                    class="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
+                                    Descargar PDF
+                                </a>
+                                <button type="button" onclick="SuperAdminApp.deleteContractPdf()"
+                                    class="py-1.5 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold">
+                                    Quitar PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Vigencia del contrato (1 a 3 años máx.) -->
+                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">2. Vigencia (Máx. 3 Años)</h4>
+                            <span id="cm-current-end" class="text-[10px] font-mono text-slate-400"></span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+                            <button type="button" id="cm-years-minus" onclick="SuperAdminApp.stepModalYears(-1)"
+                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-base transition-all disabled:opacity-40">
+                                &minus;
+                            </button>
+                            <div class="text-center">
+                                <div id="cm-years-display" class="text-lg font-extrabold text-white">1 Año</div>
+                                <div class="text-[10px] text-slate-400">Límite máximo: 3 años</div>
+                            </div>
+                            <button type="button" id="cm-years-plus" onclick="SuperAdminApp.stepModalYears(1)"
+                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-base transition-all disabled:opacity-40">
+                                +
+                            </button>
+                        </div>
+
+                        <div id="cm-active-years-hint" class="hidden text-[11px] text-slate-400">
+                            Para clientes ya activos, usa los botones <strong>-1 Año</strong> / <strong>+1 Año</strong> de la tabla para ajustar su vencimiento en vivo.
+                        </div>
+                    </div>
+
+                    <!-- 3. Aprobación y envío de correo -->
+                    <div id="cm-approval-box" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                        <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">3. Aprobación y Activación</h4>
+
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer">
+                            <input type="checkbox" id="cm-allow-demo" onchange="SuperAdminApp.refreshApproveLock()" class="mt-0.5 accent-amber-500">
+                            <span class="text-[11px] text-slate-300">
+                                <strong class="text-amber-300">Activar como Cuenta Demo / Interna (sin PDF)</strong>
+                                <span class="block text-slate-400">Dejará visible la etiqueta MODO DEMO · SIN CONTRATO hasta que se cargue el PDF definitivo.</span>
+                            </span>
+                        </label>
+
+                        <div id="cm-lock-warning" class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px]">
+                            Sube un contrato PDF (o genera uno de prueba) para habilitar el botón de aprobación.
+                        </div>
+
+                        <button type="button" id="cm-btn-approve" onclick="SuperAdminApp.approveFromModal()"
+                            class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold transition-all">
+                            Aprobar y Enviar Enlace + Código al Correo
+                        </button>
+
+                        <button type="button" id="cm-btn-activate-direct" onclick="SuperAdminApp.activateDirectFromModal()"
+                            class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/30 font-bold transition-all">
+                            Activar cuenta directamente (sin esperar código)
+                        </button>
+                    </div>
+
+                    <div id="cm-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+                </div>
+
+                <!-- Columna derecha: Visor PDF integrado -->
+                <div class="lg:col-span-7 p-6 bg-slate-950/60 flex flex-col min-h-[440px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-extrabold text-slate-200">Vista Previa del Contrato PDF</span>
+                        <a id="cm-open-newtab" href="#" target="_blank" class="hidden text-[11px] font-bold text-blue-400 hover:underline">
+                            Abrir en pestaña nueva &nearr;
+                        </a>
+                    </div>
+
+                    <div id="cm-pdf-empty" class="flex-1 rounded-xl border border-dashed border-slate-700 bg-slate-900/60 flex flex-col items-center justify-center p-8 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center font-black text-sm">PDF</div>
+                        <p class="text-sm font-bold text-slate-200">Sin contrato PDF cargado</p>
+                        <p class="text-xs text-slate-400 max-w-sm">
+                            Sube el contrato firmado en PDF o pulsa <strong>Generar PDF de Prueba</strong> en la columna izquierda para visualizarlo aquí y desbloquear la activación.
+                        </p>
+                    </div>
+
+                    <iframe id="cm-pdf-iframe" class="hidden flex-1 w-full min-h-[460px] rounded-xl border border-slate-700 bg-white"></iframe>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL SUSPENDER CLIENTE -->
@@ -196,7 +348,7 @@
                 <p>Al suspender esta empresa:</p>
                 <ul class="list-disc pl-5 space-y-1 text-slate-400">
                     <li>Se bloqueará su inicio de sesión y se cerrarán sus sesiones abiertas al instante.</li>
-                    <li>Sus datos, leads y landings se conservan (desactivadas públicamente) por si renueva el contrato.</li>
+                    <li>Sus datos, leads y landings se conservan por si renueva el contrato.</li>
                     <li>Sus publicaciones orgánicas en Facebook/Instagram permanecen en su página.</li>
                 </ul>
             </div>
@@ -214,7 +366,7 @@
                     <input type="checkbox" id="suspend-disconnect-meta" checked class="mt-0.5 accent-amber-500">
                     <span class="text-slate-200">
                         <strong>Desconectar página de Meta del CRM</strong>
-                        <span class="block text-[11px] text-slate-400 mt-0.5">Desuscribe los webhooks de su página en Meta y borra el token en StelaFunnels. Si renueva, solo tendrá que pulsar Conectar de nuevo.</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Desuscribe los webhooks de su página en Meta y borra el token en StelaFunnels.</span>
                     </span>
                 </label>
             </div>
@@ -248,9 +400,8 @@
             <div class="text-xs text-slate-300 space-y-1.5">
                 <p><strong>¿Qué ocurrirá?</strong></p>
                 <ul class="list-disc pl-5 space-y-1 text-slate-400">
-                    <li>Se <strong>desuscribirán y desconectarán automáticamente sus páginas de Meta</strong> y se revocarán los tokens guardados en el CRM.</li>
-                    <li>Se eliminarán permanentemente de PostgreSQL la empresa, sus usuarios, leads, embudos, landings, mensajes y automatizaciones.</li>
-                    <li>Las <strong>publicaciones orgánicas</strong> ya hechas en su página de Facebook/Instagram <strong>no se borran</strong> (pertenecen al cliente).</li>
+                    <li>Se <strong>desuscribirán y desconectarán automáticamente sus páginas de Meta</strong> y se revocarán los tokens guardados.</li>
+                    <li>Se eliminarán permanentemente de PostgreSQL la empresa, su contrato PDF, usuarios, leads, landings y mensajes.</li>
                 </ul>
             </div>
 
@@ -295,6 +446,8 @@
             general: { slug: 'General', label: 'Estándar', color: '#3b82f6' }
         };
 
+        const MAX_YEARS = 3;
+
         function esc(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -314,6 +467,8 @@
 
         const SuperAdminApp = {
             tenantsMap: {},
+            activeContractTenantId: null,
+            modalSelectedYears: 1,
             pendingSuspendId: null,
             pendingDeleteId: null,
 
@@ -404,36 +559,78 @@
                 box.classList.remove('hidden');
             },
 
+            showModalFeedback(msg, type = 'info') {
+                const box = document.getElementById('cm-feedback');
+                const styles = {
+                    success: 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300',
+                    error: 'p-3 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300',
+                    info: 'p-3 rounded-xl text-xs font-semibold bg-sky-500/15 border border-sky-500/30 text-sky-300'
+                };
+                box.className = styles[type] || styles.info;
+                box.textContent = msg;
+                box.classList.remove('hidden');
+            },
+
+            formatContractBadge(t) {
+                if (t.has_contract) {
+                    if (t.is_test_contract) {
+                        return `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold">PDF Prueba ✓</span>`;
+                    }
+                    return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">PDF Contrato ✓</span>`;
+                }
+                if (t.is_demo) {
+                    return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-extrabold">MODO DEMO · SIN CONTRATO</span>`;
+                }
+                return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Sin Contrato PDF</span>`;
+            },
+
             formatRenewalBadge(tenant) {
-                if (tenant.subscription_status === 'pending' && !tenant.current_period_end) {
-                    return `<span class="text-amber-300 text-[11px] font-bold">Sin iniciar</span>
-                            <span class="block text-[10px] text-slate-400">Esperando contrato</span>`;
+                const isPending = tenant.subscription_status === 'pending';
+                if (isPending && !tenant.current_period_end) {
+                    const y = tenant.contract_years || 1;
+                    return `<span class="text-amber-300 text-[11px] font-bold">Pendiente (${y} ${y === 1 ? 'año' : 'años'})</span>
+                            <span class="block text-[10px] text-slate-400">Esperando aprobación</span>`;
                 }
 
                 const rawEnd = tenant.current_period_end;
                 if (!rawEnd) {
-                    const baseDate = tenant.created_at ? new Date(tenant.created_at) : new Date();
-                    baseDate.setFullYear(baseDate.getFullYear() + 1);
-                    const dateStr = baseDate.toLocaleDateString('es-ES');
-                    return `<span class="text-slate-300 font-mono text-[11px]">${dateStr}</span>
-                            <span class="block text-[10px] text-slate-400">Estimado (1 año)</span>`;
+                    return `<span class="text-slate-400 text-[11px]">Sin fecha</span>`;
                 }
 
                 const endDate = new Date(rawEnd);
                 const now = new Date();
                 const diffDays = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
                 const dateStr = endDate.toLocaleDateString('es-ES');
+                const yearsLeft = (diffDays / 365).toFixed(1);
+                const atMax = diffDays >= (MAX_YEARS * 365 - 10);
 
+                let statusLine = '';
                 if (diffDays < 0) {
-                    return `<span class="text-rose-300 font-mono text-[11px] font-bold">${dateStr}</span>
-                            <span class="block text-[10px] text-rose-400 font-bold">Vencido hace ${Math.abs(diffDays)} días</span>`;
+                    statusLine = `<span class="block text-[10px] text-rose-400 font-bold">Vencido hace ${Math.abs(diffDays)} días</span>`;
+                } else if (diffDays <= 30) {
+                    statusLine = `<span class="block text-[10px] text-amber-400 font-bold">Renueva en ${diffDays} días</span>`;
+                } else {
+                    statusLine = `<span class="block text-[10px] text-slate-400">Quedan ${diffDays} días (~${yearsLeft} a.)</span>`;
                 }
-                if (diffDays <= 30) {
-                    return `<span class="text-amber-300 font-mono text-[11px] font-bold">${dateStr}</span>
-                            <span class="block text-[10px] text-amber-400 font-bold">Renueva en ${diffDays} días</span>`;
-                }
-                return `<span class="text-emerald-300 font-mono text-[11px] font-bold">${dateStr}</span>
-                        <span class="block text-[10px] text-slate-400">Quedan ${diffDays} días</span>`;
+
+                return `
+                    <div>
+                        <span class="${diffDays < 0 ? 'text-rose-300' : (diffDays <= 30 ? 'text-amber-300' : 'text-emerald-300')} font-mono text-[11px] font-bold">${dateStr}</span>
+                        ${statusLine}
+                        <div class="mt-1.5 flex items-center gap-1">
+                            <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', -1)"
+                                title="Restar 1 año de vigencia"
+                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 text-[10px] font-extrabold">
+                                -1 Año
+                            </button>
+                            <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', 1)"
+                                ${atMax ? 'disabled title="Máximo de 3 años alcanzado"' : 'title="Sumar 1 año (máx. 3 años)"'}
+                                class="px-2 py-0.5 rounded bg-blue-500/20 hover:bg-blue-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-blue-300 border border-blue-500/30 text-[10px] font-extrabold">
+                                +1 Año
+                            </button>
+                        </div>
+                    </div>
+                `;
             },
 
             formatStatusBadge(t) {
@@ -451,7 +648,7 @@
                     }
                     return `
                         <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            Pendiente contrato
+                            Pendiente aprobación
                         </span>
                     `;
                 }
@@ -472,12 +669,31 @@
                         body: JSON.stringify({ industry: newIndustry })
                     });
                     const data = await res.json();
-                    if (!data.success) {
-                        alert(data.error || 'No se pudo cambiar el sector.');
-                    }
+                    if (!data.success) alert(data.error || 'No se pudo cambiar el sector.');
                     await this.loadTenants();
                 } catch (err) {
                     alert('Error de conexión al actualizar el sector.');
+                }
+            },
+
+            async adjustYears(tenantId, deltaYears) {
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/years`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ deltaYears })
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        alert(data.error || 'No se pudo ajustar la vigencia.');
+                        return;
+                    }
+                    await this.loadTenants();
+                    if (this.activeContractTenantId === tenantId) {
+                        this.renderContractModalContent();
+                    }
+                } catch (err) {
+                    alert('Error de conexión al ajustar los años.');
                 }
             },
 
@@ -513,45 +729,27 @@
                             .map(([k, info]) => `<option value="${k}" ${k === currentKey ? 'selected' : ''}>${info.label}</option>`)
                             .join('');
 
-                        const paymentOrigin = t.stripe_subscription_id
-                            ? '<span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold">Stripe Auto</span>'
-                            : (isPending
-                                ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Solicitud Web</span>'
-                                : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Alta Manual</span>');
-
                         const metaBadge = t.meta_connected
                             ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold">Meta ✓</span>'
                             : '';
 
-                        let actionButtons = '';
-                        if (isPending) {
-                            actionButtons = `
-                                <button onclick="SuperAdminApp.approveTenant('${esc(t.id)}')"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition-all">
-                                    ${t.activation_code ? 'Reenviar código' : 'Aprobar y enviar código'}
-                                </button>
-                                <button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
+                        let actionButtons = `
+                            <button onclick="SuperAdminApp.openContractModal('${esc(t.id)}')"
+                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPending ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40' : 'bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30'} transition-all">
+                                ${isPending ? (t.activation_code ? 'Contrato / Reenviar' : 'Contrato y Aprobar') : 'Ver Contrato PDF'}
+                            </button>
+                        `;
+
+                        if (!isPending) {
+                            actionButtons += active
+                                ? `<button onclick="SuperAdminApp.openSuspendModal('${esc(t.id)}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all">
+                                    Suspender
+                                   </button>`
+                                : `<button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
                                     class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
-                                    Activar directo
-                                </button>
-                            `;
-                        } else {
-                            actionButtons = `
-                                <button onclick="SuperAdminApp.renewTenant('${esc(t.id)}')"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
-                                    +1 Año
-                                </button>
-                                ${active
-                                    ? `<button onclick="SuperAdminApp.openSuspendModal('${esc(t.id)}')"
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all">
-                                        Suspender
-                                       </button>`
-                                    : `<button onclick="SuperAdminApp.toggleStatus('${esc(t.id)}', 'active')"
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
-                                        Reactivar
-                                       </button>`
-                                }
-                            `;
+                                    Reactivar
+                                   </button>`;
                         }
 
                         actionButtons += `
@@ -584,7 +782,7 @@
                                     </div>
                                 </td>
                                 <td class="p-4 space-y-1">
-                                    <div class="flex items-center gap-1.5">${paymentOrigin} ${metaBadge}</div>
+                                    <div class="flex items-center gap-1.5 flex-wrap">${this.formatContractBadge(t)} ${metaBadge}</div>
                                     <div class="text-[10px] text-slate-400">
                                         ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · <span class="${(t.active_campaigns_count || 0) > 0 ? 'text-emerald-400 font-bold' : ''}">${t.active_campaigns_count || 0} ads act.</span>
                                     </div>
@@ -602,6 +800,290 @@
                 }
             },
 
+            // --- MODAL EXPEDIENTE Y CONTRATO PDF ---
+            openContractModal(tenantId) {
+                const t = this.tenantsMap[tenantId];
+                if (!t) return;
+                this.activeContractTenantId = tenantId;
+                this.modalSelectedYears = Math.min(MAX_YEARS, Math.max(1, parseInt(t.contract_years, 10) || 1));
+                document.getElementById('cm-feedback').classList.add('hidden');
+                document.getElementById('cm-allow-demo').checked = Boolean(t.is_demo && !t.has_contract);
+                this.renderContractModalContent();
+                document.getElementById('contract-modal').classList.remove('hidden');
+            },
+
+            closeContractModal() {
+                this.activeContractTenantId = null;
+                document.getElementById('cm-pdf-iframe').src = 'about:blank';
+                document.getElementById('contract-modal').classList.add('hidden');
+            },
+
+            stepModalYears(delta) {
+                const next = this.modalSelectedYears + delta;
+                if (next < 1 || next > MAX_YEARS) return;
+                this.modalSelectedYears = next;
+                this.updateYearsDisplay();
+            },
+
+            updateYearsDisplay() {
+                const y = this.modalSelectedYears;
+                document.getElementById('cm-years-display').textContent = `${y} ${y === 1 ? 'Año' : 'Años'}`;
+                document.getElementById('cm-years-minus').disabled = (y <= 1);
+                document.getElementById('cm-years-plus').disabled = (y >= MAX_YEARS);
+            },
+
+            refreshApproveLock() {
+                const t = this.tenantsMap[this.activeContractTenantId];
+                if (!t) return;
+                const allowDemo = document.getElementById('cm-allow-demo').checked;
+                const unlocked = Boolean(t.has_contract || allowDemo);
+                document.getElementById('cm-btn-approve').disabled = !unlocked;
+                document.getElementById('cm-btn-activate-direct').disabled = !unlocked;
+                document.getElementById('cm-lock-warning').classList.toggle('hidden', unlocked);
+            },
+
+            renderContractModalContent() {
+                const t = this.tenantsMap[this.activeContractTenantId];
+                if (!t) return;
+
+                const isPending = t.subscription_status === 'pending';
+                document.getElementById('cm-title').textContent = t.name;
+                document.getElementById('cm-subtitle').textContent = `${t.id} · ${t.admin_email || '-'}`;
+
+                const stBadge = document.getElementById('cm-status-badge');
+                stBadge.textContent = isPending ? 'Pendiente' : (t.subscription_status === 'active' ? 'Activo' : 'Suspendido');
+
+                const stateEl = document.getElementById('cm-contract-state');
+                const fileEl = document.getElementById('cm-contract-filename');
+                const linksBox = document.getElementById('cm-contract-links');
+                const dlLink = document.getElementById('cm-download-link');
+                const openLink = document.getElementById('cm-open-newtab');
+                const emptyBox = document.getElementById('cm-pdf-empty');
+                const iframe = document.getElementById('cm-pdf-iframe');
+
+                if (t.has_contract) {
+                    stateEl.innerHTML = t.is_test_contract
+                        ? '<span class="text-sky-300">PDF Prueba cargado</span>'
+                        : '<span class="text-emerald-300">Contrato oficial ✓</span>';
+                    const sizeKb = t.contract_file_size ? ` (${Math.max(1, Math.round(t.contract_file_size / 1024))} KB)` : '';
+                    fileEl.textContent = `${t.contract_filename || 'contrato.pdf'}${sizeKb}`;
+
+                    const pdfUrl = `/api/superadmin/tenants/${encodeURIComponent(t.id)}/contract?t=${Date.now()}`;
+                    dlLink.href = `/api/superadmin/tenants/${encodeURIComponent(t.id)}/contract?download=1`;
+                    openLink.href = pdfUrl;
+                    openLink.classList.remove('hidden');
+                    linksBox.classList.remove('hidden');
+                    emptyBox.classList.add('hidden');
+                    iframe.classList.remove('hidden');
+                    iframe.src = pdfUrl;
+                } else {
+                    stateEl.innerHTML = '<span class="text-rose-300">Sin PDF</span>';
+                    fileEl.textContent = 'Aún no se ha cargado ningún contrato PDF para este cliente.';
+                    linksBox.classList.add('hidden');
+                    openLink.classList.add('hidden');
+                    iframe.classList.add('hidden');
+                    iframe.src = 'about:blank';
+                    emptyBox.classList.remove('hidden');
+                }
+
+                document.getElementById('cm-current-end').textContent = t.current_period_end
+                    ? `Vence: ${new Date(t.current_period_end).toLocaleDateString('es-ES')}`
+                    : 'Sin fecha de inicio';
+
+                this.updateYearsDisplay();
+                document.getElementById('cm-approval-box').classList.toggle('hidden', !isPending);
+                document.getElementById('cm-active-years-hint').classList.toggle('hidden', isPending);
+
+                if (isPending) {
+                    document.getElementById('cm-btn-approve').textContent = t.activation_code
+                        ? 'Reenviar Enlace + Nuevo Código al Correo'
+                        : 'Aprobar y Enviar Enlace + Código al Correo';
+                    this.refreshApproveLock();
+                }
+            },
+
+            async uploadContractFile(event) {
+                const file = event.target.files?.[0];
+                if (!file || !this.activeContractTenantId) return;
+
+                if (file.size > 10 * 1024 * 1024) {
+                    this.showModalFeedback('El PDF supera los 10 MB máximos permitidos.', 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                const btn = document.getElementById('cm-btn-upload');
+                btn.disabled = true;
+                btn.textContent = 'Subiendo PDF...';
+
+                try {
+                    const fd = new FormData();
+                    fd.append('contract', file);
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(this.activeContractTenantId)}/contract`, {
+                        method: 'POST',
+                        body: fd
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.showModalFeedback(data.error || 'No se pudo subir el contrato PDF.', 'error');
+                        return;
+                    }
+                    this.showModalFeedback(data.message || 'Contrato PDF subido correctamente.', 'success');
+                    await this.loadTenants();
+                    this.renderContractModalContent();
+                } catch (err) {
+                    this.showModalFeedback('Error de conexión al subir el contrato PDF.', 'error');
+                } finally {
+                    event.target.value = '';
+                    btn.disabled = false;
+                    btn.textContent = 'Subir / Reemplazar Contrato PDF';
+                }
+            },
+
+            async generateTestPdf() {
+                if (!this.activeContractTenantId) return;
+                const btn = document.getElementById('cm-btn-test-pdf');
+                btn.disabled = true;
+                btn.textContent = 'Generando PDF de prueba...';
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(this.activeContractTenantId)}/contract/test`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ years: this.modalSelectedYears })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.showModalFeedback(data.error || 'No se pudo generar el PDF de prueba.', 'error');
+                        return;
+                    }
+                    this.showModalFeedback('PDF de prueba generado. Ya puedes aprobar y enviar el enlace con el código.', 'success');
+                    await this.loadTenants();
+                    this.renderContractModalContent();
+                } catch (err) {
+                    this.showModalFeedback('Error de conexión al generar el PDF de prueba.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Generar PDF de Prueba (1 clic · Desarrollo)';
+                }
+            },
+
+            async deleteContractPdf() {
+                if (!this.activeContractTenantId) return;
+                if (!confirm('¿Seguro que deseas quitar el contrato PDF de este expediente?')) return;
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(this.activeContractTenantId)}/contract`, {
+                        method: 'DELETE'
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        this.showModalFeedback(data.error || 'No se pudo quitar el contrato.', 'error');
+                        return;
+                    }
+                    this.showModalFeedback('Contrato eliminado del expediente.', 'info');
+                    await this.loadTenants();
+                    this.renderContractModalContent();
+                } catch (err) {
+                    this.showModalFeedback('Error de conexión al eliminar el PDF.', 'error');
+                }
+            },
+
+            async approveFromModal() {
+                if (!this.activeContractTenantId) return;
+                const tenantId = this.activeContractTenantId;
+                const allowDemo = document.getElementById('cm-allow-demo').checked;
+                const btn = document.getElementById('cm-btn-approve');
+                btn.disabled = true;
+                btn.textContent = 'Aprobando y enviando correo...';
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/approve`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            years: this.modalSelectedYears,
+                            allowDemo
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        this.showModalFeedback(data.error || 'No se pudo aprobar la cuenta.', 'error');
+                        btn.disabled = false;
+                        btn.textContent = 'Aprobar y Enviar Enlace + Código al Correo';
+                        return;
+                    }
+
+                    const activateUrl = data.activateUrl || data.accessUrl || buildClientUrl(data.industry, data.tenantId);
+
+                    if (data.emailSent) {
+                        this.showNotice('success', `
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1">
+                                    <p class="font-extrabold text-emerald-300">¡Enlace y código enviados por correo a ${esc(data.email)}!</p>
+                                    <p class="text-slate-300">Empresa: <strong>${esc(data.companyName)}</strong> · Vigencia: <strong>${data.years} ${data.years === 1 ? 'año' : 'años'}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
+                                    <p class="text-[11px] text-slate-300">Enlace de activación: <a href="${esc(activateUrl)}" target="_blank" class="font-mono text-emerald-300 underline break-all">${esc(activateUrl)}</a></p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar Enlace</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar Código</button>
+                                </div>
+                            </div>
+                        `);
+                    } else {
+                        this.showNotice('warning', `
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1">
+                                    <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
+                                    <p class="text-[11px] text-amber-100">Enlace de activación: <a href="${esc(activateUrl)}" target="_blank" class="font-mono underline break-all">${esc(activateUrl)}</a></p>
+                                    <p class="text-amber-100/80">${esc(data.emailError || 'El correo no pudo enviarse automáticamente. Cópialo y entrégalo al cliente.')}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar Enlace</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar Código</button>
+                                </div>
+                            </div>
+                        `);
+                    }
+
+                    this.closeContractModal();
+                    await this.loadTenants();
+                } catch (err) {
+                    this.showModalFeedback('Error de conexión al aprobar la cuenta.', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Aprobar y Enviar Enlace + Código al Correo';
+                }
+            },
+
+            async activateDirectFromModal() {
+                if (!this.activeContractTenantId) return;
+                const tenantId = this.activeContractTenantId;
+                const allowDemo = document.getElementById('cm-allow-demo').checked;
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            status: 'active',
+                            allowDemo,
+                            years: this.modalSelectedYears
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.showModalFeedback(data.error || 'No se pudo activar la cuenta.', 'error');
+                        return;
+                    }
+                    this.showNotice('success', 'Cuenta activada directamente.');
+                    this.closeContractModal();
+                    await this.loadTenants();
+                } catch (err) {
+                    this.showModalFeedback('Error de conexión al activar la cuenta.', 'error');
+                }
+            },
+
+            // --- SUSPENDER / ELIMINAR / CREAR ---
             openSuspendModal(tenantId) {
                 const t = this.tenantsMap[tenantId];
                 if (!t) return;
@@ -732,56 +1214,6 @@
                 }
             },
 
-            async approveTenant(tenantId) {
-                try {
-                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/approve`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-                    const data = await res.json();
-
-                    if (!data.success) {
-                        alert(data.error || 'No se pudo aprobar la cuenta.');
-                        return;
-                    }
-
-                    const accessUrl = data.accessUrl || buildClientUrl(data.industry, data.tenantId);
-
-                    if (data.emailSent) {
-                        this.showNotice('success', `
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="space-y-1">
-                                    <p class="font-extrabold text-emerald-300">¡Código y enlace enviados por correo a ${esc(data.email)}!</p>
-                                    <p class="text-slate-300">Empresa: <strong>${esc(data.companyName)}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
-                                    <p class="text-[11px] text-slate-300">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono text-emerald-300 underline">${esc(accessUrl)}</a></p>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
-                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar código</button>
-                                </div>
-                            </div>
-                        `);
-                    } else {
-                        this.showNotice('warning', `
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="space-y-1">
-                                    <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
-                                    <p class="text-[11px] text-amber-100">URL del cliente: <a href="${esc(accessUrl)}" target="_blank" class="font-mono underline">${esc(accessUrl)}</a></p>
-                                    <p class="text-amber-100/80">${esc(data.emailError || 'El correo no se pudo enviar automáticamente. Cópialo y entrégalo al cliente.')}</p>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button onclick="SuperAdminApp.copyText('${esc(accessUrl)}', 'Enlace del cliente copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar URL</button>
-                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar código</button>
-                                </div>
-                            </div>
-                        `);
-                    }
-                    this.loadTenants();
-                } catch (err) {
-                    alert('Error de conexión al aprobar la cuenta.');
-                }
-            },
-
             async createTenant(e) {
                 e.preventDefault();
                 const fb = document.getElementById('create-feedback');
@@ -791,6 +1223,8 @@
                 const currency = document.getElementById('c-currency').value;
                 const email = document.getElementById('c-email').value.trim();
                 const password = document.getElementById('c-password').value;
+                const years = parseInt(document.getElementById('c-years').value, 10) || 1;
+                const startMode = document.getElementById('c-start-mode').value;
 
                 try {
                     const res = await fetch('/api/superadmin/tenants', {
@@ -803,6 +1237,8 @@
                             currency,
                             email,
                             password,
+                            years,
+                            startMode,
                             planType: 'annual'
                         })
                     });
@@ -812,12 +1248,18 @@
                         const url = data.tenant?.accessUrl || buildClientUrl(industry, data.tenant?.id || '');
                         fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2';
                         fb.innerHTML = `
-                            <span>Acceso creado por 1 año para <strong>${esc(companyName)}</strong> (${esc(email)}) · URL: <a href="${esc(url)}" target="_blank" class="font-mono underline">${esc(url)}</a></span>
-                            <button type="button" onclick="SuperAdminApp.copyText('${esc(url)}', 'Enlace del cliente copiado')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar URL</button>
+                            <span>${esc(data.message)} · URL: <a href="${esc(url)}" target="_blank" class="font-mono underline">${esc(url)}</a></span>
+                            <div class="flex items-center gap-2">
+                                ${startMode === 'pending'
+                                    ? `<button type="button" onclick="SuperAdminApp.openContractModal('${esc(data.tenant.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Abrir Expediente / Subir PDF</button>`
+                                    : ''
+                                }
+                                <button type="button" onclick="SuperAdminApp.copyText('${esc(url)}', 'Enlace del cliente copiado')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar URL</button>
+                            </div>
                         `;
                         fb.classList.remove('hidden');
                         document.getElementById('create-client-form').reset();
-                        this.loadTenants();
+                        await this.loadTenants();
                     } else {
                         fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                         fb.textContent = data.error || 'No se pudo crear el cliente.';
@@ -827,23 +1269,6 @@
                     fb.className = 'mt-4 p-3 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                     fb.textContent = 'Error de conexión al crear el cliente.';
                     fb.classList.remove('hidden');
-                }
-            },
-
-            async renewTenant(tenantId) {
-                try {
-                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/renew`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                        this.loadTenants();
-                    } else {
-                        alert(data.error || 'No se pudo renovar el contrato.');
-                    }
-                } catch (err) {
-                    alert('Error de conexión al renovar.');
                 }
             },
 

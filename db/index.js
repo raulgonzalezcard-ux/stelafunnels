@@ -77,7 +77,7 @@ async function ensureSuperadmin(client) {
     );
 
     const hashedPassword = await bcrypt.hash(rawPassword, 12);
-    const existing = await client.query('SELECT id FROM users WHERE email = $1', [email]);
+    const existing = await client.query('SELECT id FROM users WHERE LOWER(TRIM(email)) = $1', [email]);
 
     if (existing.rows.length > 0) {
         await client.query(
@@ -86,7 +86,7 @@ async function ensureSuperadmin(client) {
                  password = $2,
                  role = 'superadmin',
                  status = 'active'
-             WHERE email = $3`,
+             WHERE LOWER(TRIM(email)) = $3`,
             [superTenantId, hashedPassword, email]
         );
     } else {
@@ -129,14 +129,6 @@ async function initDatabase() {
             ADD COLUMN IF NOT EXISTS plan_type TEXT DEFAULT 'annual',
             ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
             ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
-            ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
-        `);
-
-        await client.query(`
-            ALTER TABLE tenants
-            ADD COLUMN IF NOT EXISTS plan_type TEXT DEFAULT 'annual',
-            ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
-            ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
             ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ,
             ADD COLUMN IF NOT EXISTS legal_name TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS tax_id TEXT DEFAULT '',
@@ -148,7 +140,24 @@ async function initDatabase() {
             ADD COLUMN IF NOT EXISTS postal_code TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT '',
             ADD COLUMN IF NOT EXISTS dsa_beneficiary TEXT DEFAULT '',
-            ADD COLUMN IF NOT EXISTS dsa_payer TEXT DEFAULT '';
+            ADD COLUMN IF NOT EXISTS dsa_payer TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS is_demo BOOLEAN DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS contract_years INTEGER DEFAULT 1,
+            ADD COLUMN IF NOT EXISTS contract_filename TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS contract_uploaded_at TIMESTAMPTZ;
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_tenant_contracts (
+                tenant_id TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+                filename TEXT NOT NULL,
+                mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+                file_size INTEGER DEFAULT 0,
+                is_test_contract BOOLEAN DEFAULT FALSE,
+                file_data BYTEA NOT NULL,
+                uploaded_by TEXT DEFAULT '',
+                uploaded_at TIMESTAMPTZ DEFAULT NOW()
+            );
         `);
 
         await client.query(`

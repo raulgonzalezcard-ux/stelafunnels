@@ -210,7 +210,7 @@
                                 </div>
 
                                 <p class="text-xs text-slate-600 mt-3 leading-relaxed">
-                                    En cuanto nuestro equipo apruebe tu alta, recibirás un <strong>código de verificación de 6 dígitos</strong> en tu correo para activar el acceso completo al CRM.
+                                    En cuanto nuestro equipo apruebe tu alta, recibirás tu <strong>enlace directo y un código de verificación de 6 dígitos</strong> en tu correo para activar el acceso completo al CRM.
                                 </p>
                             </div>
                         </div>
@@ -242,12 +242,12 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Código de verificación (6 dígitos) *</label>
-                                <input type="text" id="act-code" required maxlength="6" inputmode="numeric" placeholder="000000" class="w-full text-center font-mono text-lg font-extrabold tracking-[0.4em] bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-all">
+                                <input type="text" id="act-code" required maxlength="12" inputmode="numeric" autocomplete="one-time-code" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)" placeholder="000000" class="w-full text-center font-mono text-lg font-extrabold tracking-[0.4em] bg-slate-50/70 border border-slate-300 text-slate-900 rounded-xl p-3.5 outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-all">
                             </div>
 
                             <div id="act-alert-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
 
-                            <button type="submit" class="w-full stela-btn-primary font-bold text-xs py-3.5 rounded-xl shadow-lg transition-all">
+                            <button type="submit" id="btn-activate-submit" class="w-full stela-btn-primary font-bold text-xs py-3.5 rounded-xl shadow-lg transition-all">
                                 Verificar código y entrar al CRM
                             </button>
                         </form>
@@ -591,7 +591,7 @@
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
                     <div id="sidebar-sector-pill"></div>
                 </div>
-                <p id="sidebar-tenant-name" class="text-xs text-white font-semibold truncate">Cuenta Activa</p>
+                <div id="sidebar-tenant-name" class="text-xs text-white font-semibold truncate">Cuenta Activa</div>
                 <div class="pt-1.5 border-t border-slate-700/60 flex items-center justify-between gap-2">
                     <div class="truncate">
                         <span class="text-[9px] text-slate-500 font-bold uppercase block">ID del CRM</span>
@@ -1368,6 +1368,7 @@
 
         </div>
     </main>
+
     <!-- MODAL FICHA COMPLETA DEL CONTACTO / LEAD -->
     <div id="modal-lead-detail" onclick="if(event.target === this) App.closeDetailModal()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden text-left">
@@ -1553,7 +1554,6 @@
             </form>
         </div>
     </div>
-
     <script>
         const SupportModal = {
             open() {
@@ -2347,6 +2347,7 @@
                             actAlert.textContent = data.error;
                             actAlert.classList.remove('hidden');
                         }
+                        document.getElementById('act-code')?.focus();
                     } else if (data.pending) {
                         this.showPendingScreen(data.email || email, data.tenantId || '', data.industry || '');
                     } else {
@@ -2394,9 +2395,22 @@
 
             async handleActivationSubmit(e) {
                 e.preventDefault();
-                const email = document.getElementById('act-email').value.trim();
-                const code = document.getElementById('act-code').value.trim();
+                const email = document.getElementById('act-email').value.trim().toLowerCase();
+                const code = document.getElementById('act-code').value.replace(/\D/g, '').trim();
                 const alertBox = document.getElementById('act-alert-box');
+                const btn = document.getElementById('btn-activate-submit');
+
+                if (code.length !== 6) {
+                    alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                    alertBox.textContent = 'Introduce los 6 dígitos numéricos de tu código de verificación.';
+                    alertBox.classList.remove('hidden');
+                    return;
+                }
+
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Verificando código...';
+                }
 
                 try {
                     const res = await fetch('/api/auth/verify-activation', {
@@ -2405,11 +2419,22 @@
                         body: JSON.stringify({ email, code, expectedTenantId: this.getTenantIdFromUrl() })
                     });
                     const data = await res.json();
+
                     if (data.success && data.user) {
+                        if (alertBox) alertBox.classList.add('hidden');
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        if (data.redirectPath) {
+                            window.history.replaceState({}, document.title, data.redirectPath);
+                        }
                         await Promise.all([this.fetchLeads(), SalesforceUI.checkStatus()]);
                         await this.restoreRouteFromUrl(true);
+                        this.showToast('¡Cuenta activada! Bienvenido a Stelafunnels');
+                    } else if (data.alreadyActive) {
+                        this.switchAuthMode('login');
+                        const loginEmail = document.getElementById('auth-email');
+                        if (loginEmail && email) loginEmail.value = email;
+                        this.showAuthError(data.error || 'Tu cuenta ya está activa. Inicia sesión normalmente.', 'warning');
                     } else {
                         alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                         alertBox.textContent = data.error || 'Código de verificación inválido.';
@@ -2419,6 +2444,11 @@
                     alertBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
                     alertBox.textContent = 'Error de conexión al validar el código.';
                     alertBox.classList.remove('hidden');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Verificar código y entrar al CRM';
+                    }
                 }
             },
 
@@ -2472,24 +2502,27 @@
                 };
 
                 const urlParams = new URLSearchParams(window.location.search);
+                const activateLink = urlParams.get('activate') === '1';
                 const oauthError = urlParams.get('error');
                 const oauthSuccess = urlParams.get('success');
-                const oauthEmail = urlParams.get('email') || '';
+                const oauthEmail = (urlParams.get('email') || '').trim();
                 const oauthTenantId = urlParams.get('tenantId') || '';
                 const oauthIndustry = urlParams.get('industry') || '';
                 const banner = document.getElementById('oauth-status-banner');
+                let focusActivationCode = false;
 
-                if (oauthError === 'account_pending') {
-                    this.showPendingScreen(oauthEmail, oauthTenantId, oauthIndustry || initialSector);
-                } else if (oauthError === 'account_needs_activation') {
-                    this.pendingTenantId = oauthTenantId;
+                if (activateLink || oauthError === 'account_needs_activation') {
+                    this.pendingTenantId = oauthTenantId || this.getTenantIdFromUrl() || '';
                     this.openActivateWithEmail(oauthEmail, oauthIndustry || initialSector);
                     const actAlert = document.getElementById('act-alert-box');
                     if (actAlert) {
                         actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        actAlert.textContent = 'Tu cuenta ya fue aprobada. Ingresa el código de verificación enviado a tu correo.';
+                        actAlert.textContent = 'Tu cuenta ha sido aprobada. Introduce el código de 6 dígitos enviado a tu correo para entrar a tu CRM.';
                         actAlert.classList.remove('hidden');
                     }
+                    focusActivationCode = true;
+                } else if (oauthError === 'account_pending') {
+                    this.showPendingScreen(oauthEmail, oauthTenantId, oauthIndustry || initialSector);
                 } else if (banner && oauthError) {
                     const errorMessages = {
                         wrong_tenant: 'Acceso denegado. Tu cuenta no corresponde al ID de CRM de este enlace. Ingresa desde la URL asignada a tu empresa.',
@@ -2505,7 +2538,7 @@
                     banner.classList.remove('hidden');
                 }
 
-                if (oauthError || oauthSuccess) {
+                if (activateLink || oauthError || oauthSuccess) {
                     window.history.replaceState({}, document.title, window.location.pathname);
                 }
 
@@ -2526,6 +2559,9 @@
                         await this.restoreRouteFromUrl(true);
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
+                        if (focusActivationCode) {
+                            setTimeout(() => document.getElementById('act-code')?.focus(), 100);
+                        }
                     }
                 } catch (e) {
                     document.getElementById('view-login').classList.remove('hidden');
@@ -2548,7 +2584,12 @@
                 const badgeEl = document.getElementById('page-title-badge');
 
                 const displayCompany = user.companyName || user.name;
-                if (tenantEl && displayCompany) tenantEl.innerText = displayCompany;
+                if (typeof CompanyUI !== 'undefined' && typeof CompanyUI.applySidebarBrand === 'function') {
+                    CompanyUI.applySidebarBrand(displayCompany, user.logoUrl || '');
+                } else if (tenantEl && displayCompany) {
+                    tenantEl.innerText = displayCompany;
+                }
+
                 if (tenantIdEl && user.tenantId) tenantIdEl.innerText = user.tenantId;
                 if (bizEl && displayCompany) bizEl.innerText = displayCompany;
                 if (nameEl) nameEl.innerText = user.name || 'Usuario';

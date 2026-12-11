@@ -6,6 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
 const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 
@@ -15,37 +16,72 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
+const SESSION_MAX_AGE_DAYS = 365;
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+const SESSION_TTL_SECONDS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60;
+
+const SECTOR_SLUGS = {
+    real_estate: 'Inmobiliaria',
+    legal_consulting: 'Juridico',
+    aesthetic_beauty: 'Bienestar',
+    education_coaching: 'Formacion',
+    local_services: 'Construccion',
+    health_clinic: 'Dental',
+    general: 'General'
+};
+
+function buildTenantHomePath(industry, tenantId) {
+    const slug = SECTOR_SLUGS[industry] || 'General';
+    return `/${encodeURIComponent(slug)}/${encodeURIComponent(tenantId)}/mod_launchpad`;
+}
+
 app.set('trust proxy', 1);
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: true, credentials: true }));
 
 app.use(express.json({
-    limit: '10mb',
+    limit: '15mb',
     verify: (req, res, buf) => {
         req.rawBody = buf;
     }
 }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
+// Sesión persistente de 1 año con renovación automática (rolling) en PostgreSQL
 app.use(session({
     store: new pgSession({
         pool,
         tableName: 'user_sessions',
-        createTableIfMissing: true
+        createTableIfMissing: true,
+        ttl: SESSION_TTL_SECONDS,
+        pruneSessionInterval: 60 * 60
     }),
     secret: process.env.SESSION_SECRET || 'stelafunnels_secure_production_key_2026',
     resave: false,
     saveUninitialized: false,
+    rolling: true,
     proxy: true,
     cookie: {
         secure: process.env.NODE_ENV === 'production',
         httpOnly: true,
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+        sameSite: 'lax',
         path: '/',
-        maxAge: 7 * 24 * 60 * 60 * 1000
+        maxAge: SESSION_MAX_AGE_MS
     }
 }));
+
+const logoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml', 'image/gif'];
+        if (allowed.includes((file.mimetype || '').toLowerCase())) {
+            return cb(null, true);
+        }
+        return cb(new Error('Formato no permitido. Usa PNG, JPG, WEBP o SVG (máx. 5 MB).'));
+    }
+});
 
 function signOAuthState(payload) {
     const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -148,7 +184,7 @@ app.post('/api/auth/register', async (req, res) => {
         }
 
         const normalizedEmail = email.trim().toLowerCase();
-        const existing = await client.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
+        const existing = await client.query('SELECT id FROM users WHERE LOWER(TRIM(email)) = $1', [normalizedEmail]);
         if (existing.rows.length > 0) {
             return res.status(400).json({ success: false, error: 'El correo ya está registrado. Inicia sesión.' });
         }
@@ -163,9 +199,9 @@ app.post('/api/auth/register', async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 12);
 
         await client.query(
-            `INSERT INTO tenants (id, name, slug, industry, country, currency, timezone, subscription_status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
-            [tenantId, companyName, slug, finalIndustry, country || 'ES', currency || 'EUR', timezone || 'Europe/Madrid']
+            `INSERT INTO tenants (id, name, slug, industry, country, currency, timezone, contact_email, subscription_status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending')`,
+            [tenantId, companyName, slug, finalIndustry, country || 'ES', currency || 'EUR', timezone || 'Europe/Madrid', normalizedEmail]
         );
 
         await client.query(
@@ -189,7 +225,7 @@ app.post('/api/auth/register', async (req, res) => {
             tenantId,
             industry: finalIndustry,
             email: normalizedEmail,
-            message: 'Solicitud registrada. Tu cuenta está en espera de firma de contrato y confirmación de pago.'
+            message: 'Solicitud registrada. Tu cuenta está en espera de firma de contrato y aprobación del administrador.'
         });
     } catch (error) {
         await client.query('ROLLBACK');
@@ -210,10 +246,10 @@ app.post('/api/auth/login', async (req, res) => {
         const targetTenantId = normalizeTenantId(expectedTenantId);
 
         const result = await pool.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u
              JOIN tenants t ON t.id = u.tenant_id
-             WHERE u.email = $1`,
+             WHERE LOWER(TRIM(u.email)) = $1`,
             [email.trim().toLowerCase()]
         );
 
@@ -227,7 +263,6 @@ app.post('/api/auth/login', async (req, res) => {
             return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
         }
 
-        // Validación estricta: la cuenta debe pertenecer al ID de CRM de la URL
         if (targetTenantId && user.role !== 'superadmin' && user.tenant_id !== targetTenantId) {
             return res.status(403).json({
                 success: false,
@@ -261,7 +296,7 @@ app.post('/api/auth/login', async (req, res) => {
                 tenantId: user.tenant_id,
                 industry: user.industry || 'general',
                 email: user.email,
-                error: 'Tu cuenta está en espera de firma de contrato y confirmación de pago. Cuando sea aprobada recibirás un código de verificación por correo.'
+                error: 'Tu cuenta está en espera de firma de contrato y aprobación. Cuando sea aprobada recibirás tu enlace y código de verificación por correo.'
             });
         }
 
@@ -270,6 +305,7 @@ app.post('/api/auth/login', async (req, res) => {
             tenantId: user.tenant_id,
             name: user.name,
             companyName: user.tenant_name || user.name,
+            logoUrl: user.logo_url || '',
             email: user.email,
             industry: user.industry || 'general',
             currency: user.currency || 'EUR',
@@ -278,7 +314,12 @@ app.post('/api/auth/login', async (req, res) => {
         };
 
         req.session.save(() => {
-            res.json({ success: true, message: '¡Bienvenido de nuevo!', user: req.session.user });
+            res.json({
+                success: true,
+                message: '¡Bienvenido de nuevo!',
+                user: req.session.user,
+                redirectPath: user.role === 'superadmin' ? '/superadmin.html' : buildTenantHomePath(user.industry, user.tenant_id)
+            });
         });
     } catch (error) {
         console.error('Error en login:', error);
@@ -289,24 +330,24 @@ app.post('/api/auth/login', async (req, res) => {
 app.post('/api/auth/verify-activation', async (req, res) => {
     const client = await pool.connect();
     try {
-        const email = (req.body.email || '').trim().toLowerCase();
-        const code = String(req.body.code || '').trim();
+        const email = String(req.body.email || '').trim().toLowerCase();
+        const rawCode = String(req.body.code || '').replace(/\D/g, '');
         const targetTenantId = normalizeTenantId(req.body.expectedTenantId);
 
-        if (!email || !code) {
-            return res.status(400).json({ success: false, error: 'Ingresa tu correo y el código de verificación.' });
+        if (!email || !rawCode) {
+            return res.status(400).json({ success: false, error: 'Ingresa tu correo y el código de verificación de 6 dígitos.' });
         }
 
         const result = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u
              JOIN tenants t ON t.id = u.tenant_id
-             WHERE u.email = $1`,
+             WHERE LOWER(TRIM(u.email)) = $1`,
             [email]
         );
 
         if (result.rows.length === 0) {
-            return res.status(404).json({ success: false, error: 'No encontramos ninguna solicitud con ese correo.' });
+            return res.status(404).json({ success: false, error: 'No encontramos ninguna cuenta con ese correo.' });
         }
 
         const user = result.rows[0];
@@ -324,21 +365,26 @@ app.post('/api/auth/verify-activation', async (req, res) => {
         }
 
         if (user.status === 'active' && user.subscription_status === 'active') {
-            return res.status(400).json({ success: false, error: 'Tu cuenta ya está activa. Puedes iniciar sesión normalmente.' });
+            return res.status(400).json({
+                success: false,
+                alreadyActive: true,
+                error: 'Tu cuenta ya está activa. Puedes iniciar sesión normalmente con tu correo y contraseña.'
+            });
         }
 
-        if (!user.activation_code) {
+        const storedCode = String(user.activation_code || '').replace(/\D/g, '');
+        if (!storedCode) {
             return res.status(403).json({
                 success: false,
                 pending: true,
                 tenantId: user.tenant_id,
                 industry: user.industry || 'general',
-                error: 'Tu cuenta aún está pendiente de aprobación por el administrador. Aún no se ha emitido un código.'
+                error: 'Tu cuenta aún está pendiente de aprobación del contrato por el administrador. Aún no se ha emitido un código.'
             });
         }
 
-        if (String(user.activation_code).trim() !== code) {
-            return res.status(400).json({ success: false, error: 'Código de verificación incorrecto. Revísalo e inténtalo de nuevo.' });
+        if (storedCode !== rawCode) {
+            return res.status(400).json({ success: false, error: 'Código de verificación incorrecto. Comprueba los 6 dígitos enviados a tu correo e inténtalo de nuevo.' });
         }
 
         await client.query('BEGIN');
@@ -367,6 +413,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
             tenantId: user.tenant_id,
             name: user.name,
             companyName: user.tenant_name || user.name,
+            logoUrl: user.logo_url || '',
             email: user.email,
             industry: user.industry || 'general',
             currency: user.currency || 'EUR',
@@ -374,11 +421,14 @@ app.post('/api/auth/verify-activation', async (req, res) => {
             status: 'active'
         };
 
+        const redirectPath = buildTenantHomePath(user.industry, user.tenant_id);
+
         req.session.save(() => {
             res.json({
                 success: true,
                 message: '¡Cuenta verificada y activada! Bienvenido a Stelafunnels CRM.',
-                user: req.session.user
+                user: req.session.user,
+                redirectPath
             });
         });
     } catch (error) {
@@ -398,7 +448,8 @@ app.get('/api/user-session', async (req, res) => {
     try {
         if (req.session.user.id) {
             const fresh = await pool.query(
-                `SELECT u.name, u.email, u.role, u.status, t.name AS tenant_name, t.industry, t.currency, t.subscription_status
+                `SELECT u.name, u.email, u.role, u.status,
+                        t.name AS tenant_name, t.logo_url, t.industry, t.currency, t.subscription_status
                  FROM users u
                  LEFT JOIN tenants t ON t.id = u.tenant_id
                  WHERE u.id = $1`,
@@ -427,6 +478,7 @@ app.get('/api/user-session', async (req, res) => {
                 ...req.session.user,
                 name: row.name || req.session.user.name,
                 companyName: row.tenant_name || row.name || req.session.user.name,
+                logoUrl: row.logo_url || '',
                 email: row.email || req.session.user.email,
                 role: row.role || req.session.user.role,
                 status: row.status || req.session.user.status,
@@ -454,15 +506,116 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
+// Subida dedicada y blindada del logotipo de la empresa en PostgreSQL (site_assets)
+app.post('/api/company/logo', requireAuth, (req, res) => {
+    logoUpload.single('logo')(req, res, async (uploadErr) => {
+        if (uploadErr) {
+            return res.status(400).json({
+                success: false,
+                error: uploadErr.message || 'No se pudo procesar el archivo de imagen.'
+            });
+        }
+
+        if (!req.file || !req.file.buffer) {
+            return res.status(400).json({
+                success: false,
+                error: 'No se recibió ninguna imagen. Selecciona un archivo PNG, JPG, WEBP o SVG.'
+            });
+        }
+
+        try {
+            const tenantId = req.session.user.tenantId;
+            const assetId = 'logo_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+            const filename = (req.file.originalname || 'logo.png').slice(0, 180);
+            const mimeType = req.file.mimetype || 'image/png';
+
+            await pool.query(
+                `INSERT INTO site_assets (id, tenant_id, filename, mime_type, file_data)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [assetId, tenantId, filename, mimeType, req.file.buffer]
+            );
+
+            const logoUrl = `/api/company/logo/${assetId}`;
+
+            return res.json({
+                success: true,
+                assetId,
+                url: logoUrl
+            });
+        } catch (err) {
+            console.error('Error guardando logotipo en PostgreSQL:', err);
+            return res.status(500).json({
+                success: false,
+                error: 'Error interno al guardar el logotipo en la base de datos.'
+            });
+        }
+    });
+});
+
+app.get('/api/company/logo/:assetId', async (req, res) => {
+    try {
+        const assetId = String(req.params.assetId || '').trim();
+        if (!assetId) return res.status(404).end();
+
+        const result = await pool.query(
+            `SELECT mime_type, file_data FROM site_assets WHERE id = $1`,
+            [assetId]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).send('Logotipo no encontrado.');
+        }
+
+        const asset = result.rows[0];
+        res.setHeader('Content-Type', asset.mime_type || 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.send(asset.file_data);
+    } catch (err) {
+        console.error('Error sirviendo logotipo:', err);
+        res.status(500).end();
+    }
+});
+
+// Descarga/visualización del contrato PDF del propio cliente
+app.get('/api/company/contract', requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT filename, mime_type, file_data
+             FROM crm_tenant_contracts
+             WHERE tenant_id = $1`,
+            [req.session.user.tenantId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).send('Aún no hay un contrato PDF asociado a esta cuenta.');
+        }
+
+        const doc = result.rows[0];
+        const safeName = (doc.filename || 'contrato-stelafunnels.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+
+        res.setHeader('Content-Type', doc.mime_type || 'application/pdf');
+        res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"`);
+        res.send(doc.file_data);
+    } catch (err) {
+        console.error('Error sirviendo contrato de empresa:', err);
+        res.status(500).send('Error al cargar el contrato PDF.');
+    }
+});
+
 app.get('/api/company/profile', requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT id, name, industry, country, currency, timezone,
-                    legal_name, tax_id, phone, contact_email, website,
-                    address, city, postal_code, logo_url, dsa_beneficiary, dsa_payer,
-                    subscription_status, current_period_end
-             FROM tenants
-             WHERE id = $1`,
+            `SELECT t.id, t.name, t.industry, t.country, t.currency, t.timezone,
+                    t.legal_name, t.tax_id, t.phone, t.contact_email, t.website,
+                    t.address, t.city, t.postal_code, t.logo_url, t.dsa_beneficiary, t.dsa_payer,
+                    t.subscription_status, t.current_period_end, t.is_demo, t.contract_years,
+                    (c.tenant_id IS NOT NULL) AS has_contract,
+                    c.filename AS contract_filename,
+                    c.uploaded_at AS contract_uploaded_at,
+                    c.is_test_contract
+             FROM tenants t
+             LEFT JOIN crm_tenant_contracts c ON c.tenant_id = t.id
+             WHERE t.id = $1`,
             [req.session.user.tenantId]
         );
         if (result.rows.length === 0) {
@@ -538,7 +691,6 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             return res.status(404).json({ success: false, error: 'Empresa no encontrada.' });
         }
 
-        // Sincronizar valores personalizados para automatizaciones y landings
         const syncValues = [
             ['nombre_de_negocio', 'Nombre de Negocio', cleanName],
             ['razon_social', 'Razón Social', String(legal_name || '').trim()],
@@ -564,6 +716,7 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
         await client.query('COMMIT');
 
         req.session.user.companyName = updated.rows[0].name;
+        req.session.user.logoUrl = updated.rows[0].logo_url || '';
         req.session.user.currency = updated.rows[0].currency || req.session.user.currency;
         req.session.save(() => {
             res.json({ success: true, message: 'Datos de empresa guardados correctamente.', company: updated.rows[0] });
@@ -740,9 +893,9 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const pictureUrl = fbProfile.picture?.data?.url || null;
 
         const existing = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u JOIN tenants t ON t.id = u.tenant_id
-             WHERE u.email = $1`,
+             WHERE LOWER(TRIM(u.email)) = $1`,
             [normalizedEmail]
         );
 
@@ -779,6 +932,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
                 tenantId: u.tenant_id,
                 name: u.name,
                 companyName: u.tenant_name || u.name,
+                logoUrl: u.logo_url || '',
                 email: u.email,
                 picture: pictureUrl,
                 industry: u.industry || 'general',
@@ -798,8 +952,8 @@ app.get('/auth/facebook/callback', async (req, res) => {
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
             await client.query(
-                `INSERT INTO tenants (id, name, slug, industry, subscription_status) VALUES ($1, $2, $3, 'general', 'pending')`,
-                [tenantId, displayName, slug]
+                `INSERT INTO tenants (id, name, slug, industry, contact_email, subscription_status) VALUES ($1, $2, $3, 'general', $4, 'pending')`,
+                [tenantId, displayName, slug, normalizedEmail]
             );
             await client.query(
                 `INSERT INTO users (id, tenant_id, name, email, password, role, status)
@@ -891,9 +1045,9 @@ app.get('/auth/google/callback', async (req, res) => {
 
         const normalizedEmail = userData.email.toLowerCase();
         const existing = await client.query(
-            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name
+            `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u JOIN tenants t ON t.id = u.tenant_id
-             WHERE u.email = $1`,
+             WHERE LOWER(TRIM(u.email)) = $1`,
             [normalizedEmail]
         );
 
@@ -920,6 +1074,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 tenantId: u.tenant_id,
                 name: u.name,
                 companyName: u.tenant_name || u.name,
+                logoUrl: u.logo_url || '',
                 email: u.email,
                 picture: userData.picture || null,
                 industry: u.industry || 'general',
@@ -940,8 +1095,8 @@ app.get('/auth/google/callback', async (req, res) => {
             const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
 
             await client.query(
-                `INSERT INTO tenants (id, name, slug, industry, subscription_status) VALUES ($1, $2, $3, 'general', 'pending')`,
-                [tenantId, displayName, slug]
+                `INSERT INTO tenants (id, name, slug, industry, contact_email, subscription_status) VALUES ($1, $2, $3, 'general', $4, 'pending')`,
+                [tenantId, displayName, slug, normalizedEmail]
             );
             await client.query(
                 `INSERT INTO users (id, tenant_id, name, email, password, role, status) VALUES ($1, $2, $3, $4, $5, 'admin', 'pending')`,

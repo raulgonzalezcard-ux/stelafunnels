@@ -1,6 +1,16 @@
 const CompanyUI = {
     data: null,
 
+    escapeSafe(str) {
+        if (typeof escHtml === 'function') return escHtml(str);
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
     showFeedback(msg, type = 'success') {
         const box = document.getElementById('comp-feedback');
         if (!box) return;
@@ -18,15 +28,63 @@ const CompanyUI = {
         document.getElementById('comp-feedback')?.classList.add('hidden');
     },
 
+    // Muestra el logotipo bien ajustado en el recuadro SUB-CUENTA del menú lateral (o el nombre si no hay logo)
+    applySidebarBrand(companyName, logoUrl) {
+        const tenantEl = document.getElementById('sidebar-tenant-name');
+        if (!tenantEl) return;
+
+        const cleanName = String(companyName || window.currentUser?.companyName || window.currentUser?.name || 'Mi Empresa').trim();
+        const cleanLogo = String(logoUrl ?? window.currentUser?.logoUrl ?? '').trim();
+
+        if (cleanLogo) {
+            tenantEl.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'mt-1.5 w-full flex items-center justify-start';
+
+            const img = document.createElement('img');
+            img.src = cleanLogo;
+            img.alt = cleanName;
+            img.title = cleanName;
+            img.className = 'max-h-10 max-w-full w-auto object-contain rounded-lg bg-white/95 px-2.5 py-1 shadow-sm border border-white/20';
+            img.onerror = () => {
+                tenantEl.textContent = cleanName;
+            };
+
+            wrap.appendChild(img);
+            tenantEl.appendChild(wrap);
+        } else {
+            tenantEl.textContent = cleanName;
+        }
+    },
+
     updateLogoPreview(url) {
         const box = document.getElementById('comp-logo-preview');
         if (!box) return;
         const clean = String(url || '').trim();
         if (clean) {
-            box.innerHTML = `<img src="${escHtml(clean)}" alt="Logo empresa" class="w-full h-full object-contain p-1.5" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 font-bold\\'>Error URL</span>'">`;
+            box.innerHTML = `<img src="${this.escapeSafe(clean)}" alt="Logo empresa" class="w-full h-full object-contain p-1.5" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 font-bold\\'>Error URL</span>'">`;
         } else {
             box.innerHTML = '<i data-lucide="building-2" class="w-7 h-7 text-slate-400"></i>';
             if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+    },
+
+    renderContractAction(company) {
+        const planBadge = document.getElementById('comp-plan-badge');
+        if (!planBadge) return;
+
+        let existingBtn = document.getElementById('comp-view-contract-btn');
+        if (existingBtn) existingBtn.remove();
+
+        if (company && company.has_contract) {
+            const link = document.createElement('a');
+            link.id = 'comp-view-contract-btn';
+            link.href = '/api/company/contract';
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-700 transition-all';
+            link.textContent = 'Ver mi contrato PDF';
+            planBadge.insertAdjacentElement('afterend', link);
         }
     },
 
@@ -65,13 +123,16 @@ const CompanyUI = {
             setVal('comp-dsa-payer', c.dsa_payer || c.legal_name || c.name || '');
 
             this.updateLogoPreview(c.logo_url);
+            this.applySidebarBrand(c.name, c.logo_url);
 
             const idBadge = document.getElementById('comp-tenant-id-badge');
             if (idBadge) idBadge.textContent = c.id || window.currentUser?.tenantId || '';
 
             const planBadge = document.getElementById('comp-plan-badge');
             if (planBadge) {
-                if (c.current_period_end) {
+                if (c.is_demo) {
+                    planBadge.textContent = 'Cuenta Demo / Desarrollo';
+                } else if (c.current_period_end) {
                     const endDate = new Date(c.current_period_end);
                     const dateStr = Number.isNaN(endDate.getTime()) ? '' : endDate.toLocaleDateString('es-ES');
                     planBadge.textContent = dateStr ? `Contrato activo hasta ${dateStr}` : 'Contrato activo';
@@ -79,6 +140,8 @@ const CompanyUI = {
                     planBadge.textContent = 'Suscripción activa';
                 }
             }
+
+            this.renderContractAction(c);
         } catch (err) {
             this.showFeedback('Error de conexión al consultar los datos de tu empresa.', 'error');
         }
@@ -88,6 +151,14 @@ const CompanyUI = {
         const file = event.target.files?.[0];
         if (!file) return;
 
+        this.hideFeedback();
+
+        if (file.size > 5 * 1024 * 1024) {
+            this.showFeedback('La imagen supera el límite de 5 MB. Comprímela e inténtalo de nuevo.', 'error');
+            event.target.value = '';
+            return;
+        }
+
         const btn = document.getElementById('btn-comp-upload-logo');
         if (btn) {
             btn.disabled = true;
@@ -96,15 +167,21 @@ const CompanyUI = {
 
         try {
             const fd = new FormData();
-            fd.append('image', file);
+            fd.append('logo', file);
 
-            const res = await fetch('/api/sites/upload', {
+            const res = await fetch('/api/company/logo', {
                 method: 'POST',
                 body: fd
             });
-            const data = await res.json();
 
-            if (!data.success || !data.url) {
+            let data = null;
+            try {
+                data = await res.json();
+            } catch {
+                data = { success: false, error: `Respuesta inesperada del servidor (HTTP ${res.status}).` };
+            }
+
+            if (!res.ok || !data.success || !data.url) {
                 this.showFeedback(data.error || 'No se pudo subir el logotipo.', 'error');
                 return;
             }
@@ -112,7 +189,10 @@ const CompanyUI = {
             const input = document.getElementById('comp-logo-url');
             if (input) input.value = data.url;
             this.updateLogoPreview(data.url);
-            App.showToast('Logotipo cargado. Pulsa Guardar cambios.');
+            this.applySidebarBrand(document.getElementById('comp-name')?.value || this.data?.name, data.url);
+            if (typeof App !== 'undefined' && App.showToast) {
+                App.showToast('Logotipo cargado. Pulsa Guardar cambios.');
+            }
         } catch (err) {
             this.showFeedback('Error de conexión al subir la imagen.', 'error');
         } finally {
@@ -128,6 +208,7 @@ const CompanyUI = {
         const input = document.getElementById('comp-logo-url');
         if (input) input.value = '';
         this.updateLogoPreview('');
+        this.applySidebarBrand(document.getElementById('comp-name')?.value || this.data?.name, '');
     },
 
     async save(e) {
@@ -171,20 +252,23 @@ const CompanyUI = {
                 return;
             }
 
-            this.data = data.company;
+            this.data = { ...(this.data || {}), ...data.company };
 
-            // Actualizar nombre comercial y moneda en la sesión local y sidebar
             if (window.currentUser) {
                 window.currentUser.companyName = data.company.name;
+                window.currentUser.logoUrl = data.company.logo_url || '';
                 window.currentUser.currency = data.company.currency || window.currentUser.currency;
             }
-            const tenantEl = document.getElementById('sidebar-tenant-name');
+
+            this.applySidebarBrand(data.company.name, data.company.logo_url);
+
             const bizEl = document.getElementById('public-funnel-business');
-            if (tenantEl && data.company?.name) tenantEl.innerText = data.company.name;
             if (bizEl && data.company?.name) bizEl.innerText = data.company.name;
 
             this.showFeedback('Datos de la empresa guardados y sincronizados correctamente.', 'success');
-            App.showToast('Datos de empresa guardados');
+            if (typeof App !== 'undefined' && App.showToast) {
+                App.showToast('Datos de empresa guardados');
+            }
         } catch (err) {
             this.showFeedback('Error de conexión al guardar los datos de la empresa.', 'error');
         } finally {
@@ -193,5 +277,25 @@ const CompanyUI = {
                 btn.textContent = 'Guardar cambios de empresa';
             }
         }
+    },
+
+    async syncSidebarFromSession() {
+        try {
+            if (window.currentUser && (window.currentUser.logoUrl || window.currentUser.companyName)) {
+                this.applySidebarBrand(window.currentUser.companyName || window.currentUser.name, window.currentUser.logoUrl || '');
+                return;
+            }
+            const res = await fetch('/api/user-session');
+            const data = await res.json();
+            if (data.loggedIn && data.user) {
+                this.applySidebarBrand(data.user.companyName || data.user.name, data.user.logoUrl || '');
+            }
+        } catch {
+            // Silencioso si no hay sesión activa
+        }
     }
 };
+
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => CompanyUI.syncSidebarFromSession(), 450);
+});
