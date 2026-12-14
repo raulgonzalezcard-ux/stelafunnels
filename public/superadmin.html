@@ -833,7 +833,7 @@
 
             async init() {
                 try {
-                    const res = await fetch('/api/user-session');
+                    const res = await fetch('/api/superadmin/session');
                     const data = await res.json();
                     if (data.loggedIn && data.user && data.user.role === 'superadmin') {
                         this.showDashboard(data.user);
@@ -917,7 +917,7 @@
                 const password = document.getElementById('login-password').value;
 
                 try {
-                    const res = await fetch('/api/auth/login', {
+                    const res = await fetch('/api/superadmin/login', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ email, password })
@@ -931,7 +931,7 @@
                     }
 
                     if (data.user.role !== 'superadmin') {
-                        await fetch('/api/logout', { method: 'POST' });
+                        await fetch('/api/superadmin/logout', { method: 'POST' });
                         errBox.textContent = 'Esta cuenta no tiene permisos de SuperAdmin.';
                         errBox.classList.remove('hidden');
                         return;
@@ -945,7 +945,7 @@
             },
 
             async logout() {
-                await fetch('/api/logout', { method: 'POST' });
+                await fetch('/api/superadmin/logout', { method: 'POST' });
                 window.location.reload();
             },
 

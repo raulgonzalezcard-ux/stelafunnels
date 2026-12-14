@@ -129,7 +129,7 @@ function buildTestContractPdfBuffer({ companyName, legalName, taxId, tenantId, i
     const safeYears = clampYears(years);
     const lines = [
         { text: 'STELAFUNNELS CRM - CONTRATO DE PRUEBA / DESARROLLO', font: 'F2', size: 15, x: 50, y: 775 },
-        { text: 'XTUCASA SOLUCIONES INMOBILIARIAS, S.L. (CIF: B21976444)', font: 'F1', size: 10, x: 50, y: 755 },
+        { text: 'STELAFUNNELS CRM - PLATAFORMA CORPORATIVA MULTI-TENANT', font: 'F1', size: 10, x: 50, y: 755 },
         { text: '___________________________________________________________________________', font: 'F1', size: 10, x: 50, y: 740 },
         { text: 'AVISO: DOCUMENTO BORRADOR GENERADO PARA PRUEBAS INTERNAS DE DESARROLLO', font: 'F2', size: 10, x: 50, y: 715 },
         { text: 'Este archivo permite validar el flujo de aprobacion y activacion del CRM.', font: 'F1', size: 10, x: 50, y: 698 },
@@ -187,13 +187,92 @@ function buildTestContractPdfBuffer({ companyName, legalName, taxId, tenantId, i
     return Buffer.concat(chunks);
 }
 
+function getCookieDomainForReq(req) {
+    const host = (req.hostname || '').toLowerCase();
+    if (host === 'stelafunnels.com' || host.endsWith('.stelafunnels.com')) {
+        return '.stelafunnels.com';
+    }
+    return undefined;
+}
+
+function applySessionCookieDomain(req) {
+    const domain = getCookieDomainForReq(req);
+    if (domain && req.session && req.session.cookie) {
+        req.session.cookie.domain = domain;
+    }
+}
+
+router.get('/session', (req, res) => {
+    const saUser = req.session?.superadminUser || (req.session?.user?.role === 'superadmin' ? req.session.user : null);
+    if (!saUser) return res.json({ loggedIn: false });
+    if (!req.session.superadminUser) req.session.superadminUser = saUser;
+    return res.json({ loggedIn: true, user: saUser });
+});
+
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body || {};
+        if (!email || !password) {
+            return res.status(400).json({ success: false, error: 'Ingresa correo y contraseña.' });
+        }
+        const result = await pool.query(
+            `SELECT u.*, t.industry, t.currency, t.name AS tenant_name
+             FROM users u
+             JOIN tenants t ON t.id = u.tenant_id
+             WHERE LOWER(TRIM(u.email)) = $1`,
+            [email.trim().toLowerCase()]
+        );
+        if (result.rows.length === 0) {
+            return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
+        }
+        const user = result.rows[0];
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            return res.status(401).json({ success: false, error: 'Credenciales inválidas.' });
+        }
+        if (user.role !== 'superadmin') {
+            return res.status(403).json({ success: false, error: 'Esta cuenta no tiene permisos de SuperAdmin.' });
+        }
+        const saUser = {
+            id: user.id,
+            tenantId: user.tenant_id,
+            name: user.name || 'Super Administrador',
+            email: user.email,
+            role: 'superadmin',
+            status: user.status
+        };
+        req.session.superadminUser = saUser;
+        applySessionCookieDomain(req);
+        req.session.save(() => res.json({ success: true, user: saUser }));
+    } catch (err) {
+        console.error('Error en login SuperAdmin:', err);
+        res.status(500).json({ success: false, error: 'Error interno al iniciar sesión.' });
+    }
+});
+
+router.post('/logout', (req, res) => {
+    if (!req.session) return res.json({ success: true });
+    delete req.session.superadminUser;
+    if (req.session.user && req.session.user.role === 'superadmin') {
+        delete req.session.user;
+    }
+    if (!req.session.user) {
+        const domain = getCookieDomainForReq(req);
+        return req.session.destroy(() => {
+            res.clearCookie('stela.sid', { path: '/', ...(domain ? { domain } : {}) });
+            res.clearCookie('connect.sid', { path: '/' });
+            res.json({ success: true });
+        });
+    }
+    req.session.save(() => res.json({ success: true }));
+});
+
 const requireSuperadmin = (req, res, next) => {
-    if (!req.session || !req.session.user || !req.session.user.tenantId) {
-        return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión.' });
+    const saUser = req.session?.superadminUser || (req.session?.user?.role === 'superadmin' ? req.session.user : null);
+    if (!saUser || !saUser.tenantId) {
+        return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión en SuperAdmin.' });
     }
-    if (req.session.user.role !== 'superadmin') {
-        return res.status(403).json({ success: false, error: 'Acceso restringido a Superadministrador.' });
-    }
+    req.superadminUser = saUser;
     return next();
 };
 
@@ -343,7 +422,7 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, ten
                     Al validar tu código se activará tu acceso automáticamente y mantendrás la sesión iniciada en tu equipo.
                 </p>
                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
-                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · XTUCASA SOLUCIONES INMOBILIARIAS, S.L. · Soporte: 613 95 36 78</p>
+                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · www.stelafunnels.com · Soporte: 613 95 36 78</p>
             </div>
         `
     });
@@ -497,7 +576,7 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'tenant_created',
             summary: `Expediente creado desde SuperAdmin (${isDemoMode ? 'Modo Demo activo' : 'Pendiente de contrato PDF'} · ${safeYears} ${safeYears === 1 ? 'año' : 'años'}).`
         });
@@ -632,7 +711,7 @@ router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => 
         if (changes.length > 0) {
             await logTenantAudit(tenantId, {
                 actorRole: 'superadmin',
-                actorEmail: req.session.user.email || 'superadmin',
+                actorEmail: req.superadminUser.email || 'superadmin',
                 action: 'profile_updated',
                 summary: `SuperAdmin actualizó: ${changes.map(c => c.label).join(', ')}.`,
                 changes
@@ -688,7 +767,7 @@ router.post('/tenants/:tenantId/logo', requireSuperadmin, (req, res) => {
 
             await logTenantAudit(tenantId, {
                 actorRole: 'superadmin',
-                actorEmail: req.session.user.email || 'superadmin',
+                actorEmail: req.superadminUser.email || 'superadmin',
                 action: 'logo_uploaded',
                 summary: `SuperAdmin subió el logotipo (${filename}).`,
                 changes: [{ field: 'logo_url', label: 'Logotipo de Empresa', oldValue: exists.rows[0].logo_url || '', newValue: logoUrl }]
@@ -769,7 +848,7 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
             }
 
             const filename = (req.file.originalname || `contrato_${tenantId}.pdf`).slice(0, 180);
-            const uploader = req.session.user.email || 'superadmin';
+            const uploader = req.superadminUser.email || 'superadmin';
             const sizeBytes = req.file.size || req.file.buffer.length;
 
             await client.query('BEGIN');
@@ -856,7 +935,7 @@ router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, r
 
         const safeSlug = String(record.name || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32);
         const filename = `contrato_prueba_${safeSlug}.pdf`;
-        const uploader = req.session.user.email || 'superadmin';
+        const uploader = req.superadminUser.email || 'superadmin';
 
         await client.query('BEGIN');
         await client.query(
@@ -921,7 +1000,7 @@ router.delete('/tenants/:tenantId/contract', requireSuperadmin, async (req, res)
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'contract_deleted',
             summary: 'Eliminó el contrato PDF del expediente.'
         });
@@ -954,7 +1033,7 @@ router.patch('/tenants/:tenantId/industry', requireSuperadmin, async (req, res) 
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'industry_changed',
             summary: `Cambió el sector de ${getSectorMeta(prev.rows[0].industry).label} a ${getSectorMeta(industry).label}.`,
             changes: [{ field: 'industry', label: 'Sector', oldValue: getSectorMeta(prev.rows[0].industry).label, newValue: getSectorMeta(industry).label }]
@@ -1051,7 +1130,7 @@ router.post('/tenants/:tenantId/approve', requireSuperadmin, async (req, res) =>
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'account_approved',
             summary: `Aprobó cuenta por ${requestedYears} ${requestedYears === 1 ? 'año' : 'años'} y emitió código de activación (${mailResult.sent ? 'enviado por correo' : 'generado manualmente'}).`
         });
@@ -1159,7 +1238,7 @@ async function adjustTenantYearsHandler(req, res, forcedDelta = null) {
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'contract_years_adjusted',
             summary: `Ajustó vigencia (${delta > 0 ? '+1 año' : '-1 año'}). Nuevo vencimiento: ${nextEnd.toLocaleDateString('es-ES')}.`
         });
@@ -1273,7 +1352,7 @@ router.patch('/tenants/:tenantId/status', requireSuperadmin, async (req, res) =>
 
         await logTenantAudit(tenantId, {
             actorRole: 'superadmin',
-            actorEmail: req.session.user.email || 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
             action: 'status_changed',
             summary: status === 'suspended'
                 ? 'SuperAdmin suspendió la cuenta y cerró sesiones activas.'

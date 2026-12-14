@@ -72,6 +72,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 app.use(session({
+    name: 'stela.sid',
     store: new pgSession({
         pool,
         tableName: 'user_sessions',
@@ -85,7 +86,7 @@ app.use(session({
     rolling: true,
     proxy: true,
     cookie: {
-        secure: process.env.NODE_ENV === 'production',
+        secure: 'auto',
         httpOnly: true,
         sameSite: 'lax',
         path: '/',
@@ -174,6 +175,36 @@ function getExpectedTenantContext(req) {
         expectedTenantId,
         returnPath: returnPath || '/mod_login'
     };
+}
+
+function getCookieDomainForReq(req) {
+    const host = (req.hostname || '').toLowerCase();
+    if (host === 'stelafunnels.com' || host.endsWith('.stelafunnels.com')) {
+        return '.stelafunnels.com';
+    }
+    return undefined;
+}
+
+function applySessionCookieDomain(req) {
+    const domain = getCookieDomainForReq(req);
+    if (domain && req.session && req.session.cookie) {
+        req.session.cookie.domain = domain;
+    }
+}
+
+function clearClientSession(req, res, payload) {
+    if (!req.session) return res.json(payload);
+    delete req.session.user;
+    if (!req.session.superadminUser) {
+        const domain = getCookieDomainForReq(req);
+        return req.session.destroy(() => {
+            res.clearCookie('stela.sid', { path: '/', ...(domain ? { domain } : {}) });
+            res.clearCookie('connect.sid', { path: '/' });
+            res.json(payload);
+        });
+    }
+    applySessionCookieDomain(req);
+    return req.session.save(() => res.json(payload));
 }
 
 const requireAuth = (req, res, next) => {
@@ -330,6 +361,10 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
 
+        if (user.role === 'superadmin') {
+            return res.status(403).json({ success: false, error: 'Usa la consola /superadmin.html para acceder como SuperAdmin.' });
+        }
+
         const displayName = resolveDisplayName(user);
         req.session.user = {
             id: user.id,
@@ -344,7 +379,7 @@ app.post('/api/auth/login', async (req, res) => {
             status: user.status
         };
 
-        req.session.save(() => {
+        applySessionCookieDomain(req); req.session.save(() => {
             res.json({
                 success: true,
                 message: '¡Bienvenido de nuevo!',
@@ -462,7 +497,7 @@ app.post('/api/auth/verify-activation', async (req, res) => {
 
         const redirectPath = buildTenantHomePath(user.industry, user.tenant_id);
 
-        req.session.save(() => {
+        applySessionCookieDomain(req); req.session.save(() => {
             res.json({
                 success: true,
                 message: '¡Cuenta verificada y activada! Bienvenido a Stelafunnels CRM.',
@@ -496,18 +531,12 @@ app.get('/api/user-session', async (req, res) => {
             );
 
             if (fresh.rows.length === 0) {
-                return req.session.destroy(() => {
-                    res.clearCookie('connect.sid');
-                    res.json({ loggedIn: false, deleted: true });
-                });
+                return clearClientSession(req, res, { loggedIn: false, deleted: true });
             }
 
             const row = fresh.rows[0];
             if (row.status === 'suspended' || row.subscription_status === 'suspended') {
-                return req.session.destroy(() => {
-                    res.clearCookie('connect.sid');
-                    res.json({ loggedIn: false, suspended: true });
-                });
+                return clearClientSession(req, res, { loggedIn: false, suspended: true });
             }
             if (row.role !== 'superadmin' && (row.status === 'pending' || row.subscription_status === 'pending')) {
                 return res.json({ loggedIn: false, pending: true });
@@ -540,10 +569,7 @@ app.get('/api/user-session', async (req, res) => {
 });
 
 app.post('/api/logout', (req, res) => {
-    req.session.destroy(() => {
-        res.clearCookie('connect.sid');
-        res.json({ success: true });
-    });
+    clearClientSession(req, res, { success: true });
 });
 
 app.post('/api/company/logo', requireAuth, (req, res) => {
@@ -845,7 +871,7 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
         req.session.user.logoUrl = companyResp.logo_url || '';
         req.session.user.currency = companyResp.currency || req.session.user.currency;
 
-        req.session.save(() => {
+        applySessionCookieDomain(req); req.session.save(() => {
             res.json({
                 success: true,
                 message: 'Datos de empresa guardados correctamente.',
@@ -1116,7 +1142,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
         const successDest = expectedTenantId
             ? returnPath
             : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
-        req.session.save(() => res.redirect(`${successDest}?success=facebook_connected`));
+        applySessionCookieDomain(req); req.session.save(() => res.redirect(`${successDest}?success=facebook_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Facebook:', err);
@@ -1254,7 +1280,7 @@ app.get('/auth/google/callback', async (req, res) => {
         const successDest = expectedTenantId
             ? returnPath
             : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
-        req.session.save(() => res.redirect(`${successDest}?success=google_connected`));
+        applySessionCookieDomain(req); req.session.save(() => res.redirect(`${successDest}?success=google_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Google:', err);
