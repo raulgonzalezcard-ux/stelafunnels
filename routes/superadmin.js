@@ -4,17 +4,10 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const router = express.Router();
 const { pool, decryptToken, logTenantAudit } = require('../db');
+const { sendTransactionalEmail } = require('../services/mailer');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 const MAX_CONTRACT_YEARS = 3;
-
-let ResendClient = null;
-try {
-    const { Resend } = require('resend');
-    ResendClient = Resend;
-} catch (e) {
-    ResendClient = null;
-}
 
 const contractUpload = multer({
     storage: multer.memoryStorage(),
@@ -304,15 +297,6 @@ async function unsubscribeMetaPagesInGraph(tenantId) {
 }
 
 async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, tenantId, industry, years, periodEnd }) {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey || !ResendClient) {
-        return {
-            sent: false,
-            error: 'RESEND_API_KEY no configurada en Coolify. Copia el enlace y el código manualmente para enviarlos al cliente.'
-        };
-    }
-
-    const fromAddress = ((process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes('resend.dev')) ? process.env.EMAIL_FROM : 'StelaFunnels CRM <no-reply@stelafunnels.com>');
     const sector = getSectorMeta(industry);
     const directActivateLink = buildClientAccessUrl(appUrl, industry, tenantId, {
         activate: true,
@@ -326,56 +310,43 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, ten
         ? `<span style="display:inline-block; background:${sector.color}; color:${sector.onColor}; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:5px 12px; border-radius:6px 14px 6px 6px; margin-bottom:12px;">${sector.label}</span>`
         : '';
 
-    try {
-        const resend = new ResendClient(apiKey);
-        const { error } = await resend.emails.send({
-            from: fromAddress,
-            to: [toEmail],
-            subject: `Acceso aprobado · Tu enlace y código de verificación de Stelafunnels`,
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 26px; border: 1px solid #e2e8f0; border-radius: 16px; color: #0f172a;">
-                    ${sectorBadgeHtml}
-                    <h2 style="margin: 0 0 8px 0; color: #0b1538;">¡Tu acceso a Stelafunnels CRM ha sido aprobado!</h2>
-                    <p style="font-size: 14px; color: #475569; line-height: 1.55;">
-                        Hola <strong>${companyName}</strong>, tu contrato ha sido validado correctamente (${yearsText}${endDateStr ? ` · vigente hasta el ${endDateStr}` : ''}).
-                        Abre tu enlace personalizado e introduce el siguiente código de 6 dígitos para entrar directamente a tu CRM:
-                    </p>
-                    <div style="margin: 22px 0; padding: 18px; background: #f1f5f9; border-radius: 12px; text-align: center; border-left: 5px solid ${sector.color};">
-                        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: bold; margin-bottom: 6px;">Código de verificación</div>
-                        <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${code}</span>
-                    </div>
-                    <div style="text-align: center; margin: 22px 0;">
-                        <a href="${directActivateLink}" style="display:inline-block; background:${sector.color}; color:${sector.onColor}; text-decoration:none; font-weight:800; font-size:14px; padding:13px 26px; border-radius:10px;">
-                            Activar y Entrar a mi CRM
-                        </a>
-                    </div>
-                    <div style="margin: 18px 0; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 12px; color: #334155;">
-                        <p style="margin: 0 0 6px 0;"><strong>ID único de tu CRM:</strong> <span style="font-family: monospace; color: #0f172a;">${tenantId}</span></p>
-                        <p style="margin: 0 0 6px 0;"><strong>Enlace directo de activación:</strong><br>
-                            <a href="${directActivateLink}" style="color: ${sector.color === '#fbda4a' ? '#92400e' : sector.color}; font-weight: bold; word-break: break-all;">${directActivateLink}</a>
-                        </p>
-                        <p style="margin: 0;"><strong>Enlace permanente de acceso diario:</strong><br>
-                            <a href="${cleanAccessLink}" style="color: #475569; word-break: break-all;">${cleanAccessLink}</a>
-                        </p>
-                    </div>
-                    <p style="font-size: 12px; color: #64748b; line-height: 1.5;">
-                        Al validar tu código se activará tu acceso automáticamente y mantendrás la sesión iniciada en tu equipo.
-                    </p>
-                    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
-                    <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · XTUCASA SOLUCIONES INMOBILIARIAS, S.L. · Soporte: 613 95 36 78</p>
+    return sendTransactionalEmail({
+        to: toEmail,
+        subject: 'Acceso aprobado · Tu enlace y código de verificación de Stelafunnels',
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 26px; border: 1px solid #e2e8f0; border-radius: 16px; color: #0f172a;">
+                ${sectorBadgeHtml}
+                <h2 style="margin: 0 0 8px 0; color: #0b1538;">¡Tu acceso a Stelafunnels CRM ha sido aprobado!</h2>
+                <p style="font-size: 14px; color: #475569; line-height: 1.55;">
+                    Hola <strong>${companyName}</strong>, tu contrato ha sido validado correctamente (${yearsText}${endDateStr ? ` · vigente hasta el ${endDateStr}` : ''}).
+                    Abre tu enlace personalizado e introduce el siguiente código de 6 dígitos para entrar directamente a tu CRM:
+                </p>
+                <div style="margin: 22px 0; padding: 18px; background: #f1f5f9; border-radius: 12px; text-align: center; border-left: 5px solid ${sector.color};">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: bold; margin-bottom: 6px;">Código de verificación</div>
+                    <span style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0f172a;">${code}</span>
                 </div>
-            `
-        });
-
-        if (error) {
-            console.error('Error enviando correo con Resend:', error);
-            return { sent: false, error: error.message || 'Resend rechazó el envío.' };
-        }
-        return { sent: true, error: null };
-    } catch (err) {
-        console.error('Excepción enviando correo con Resend:', err);
-        return { sent: false, error: err.message || 'No se pudo enviar el correo.' };
-    }
+                <div style="text-align: center; margin: 22px 0;">
+                    <a href="${directActivateLink}" style="display:inline-block; background:${sector.color}; color:${sector.onColor}; text-decoration:none; font-weight:800; font-size:14px; padding:13px 26px; border-radius:10px;">
+                        Activar y Entrar a mi CRM
+                    </a>
+                </div>
+                <div style="margin: 18px 0; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 12px; color: #334155;">
+                    <p style="margin: 0 0 6px 0;"><strong>ID único de tu CRM:</strong> <span style="font-family: monospace; color: #0f172a;">${tenantId}</span></p>
+                    <p style="margin: 0 0 6px 0;"><strong>Enlace directo de activación:</strong><br>
+                        <a href="${directActivateLink}" style="color: ${sector.color === '#fbda4a' ? '#92400e' : sector.color}; font-weight: bold; word-break: break-all;">${directActivateLink}</a>
+                    </p>
+                    <p style="margin: 0;"><strong>Enlace permanente de acceso diario:</strong><br>
+                        <a href="${cleanAccessLink}" style="color: #475569; word-break: break-all;">${cleanAccessLink}</a>
+                    </p>
+                </div>
+                <p style="font-size: 12px; color: #64748b; line-height: 1.5;">
+                    Al validar tu código se activará tu acceso automáticamente y mantendrás la sesión iniciada en tu equipo.
+                </p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · XTUCASA SOLUCIONES INMOBILIARIAS, S.L. · Soporte: 613 95 36 78</p>
+            </div>
+        `
+    });
 }
 
 router.get('/tenants', requireSuperadmin, async (req, res) => {
@@ -560,7 +531,6 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
     }
 });
 
-// Editar datos completos de la empresa desde SuperAdmin (incluidos Razón Social y CIF/NIF) + auditoría
 router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => {
     try {
         const { tenantId } = req.params;
@@ -652,7 +622,6 @@ router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => 
             ]
         );
 
-        // Opción A: mantener sincronizado users.name con el nombre comercial
         await pool.query(
             `UPDATE users SET name = $1 WHERE tenant_id = $2 AND role = 'admin'`,
             [nextValues.name, tenantId]
@@ -682,7 +651,6 @@ router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => 
     }
 });
 
-// Subir logotipo del cliente directamente desde SuperAdmin
 router.post('/tenants/:tenantId/logo', requireSuperadmin, (req, res) => {
     logoUpload.single('logo')(req, res, async (uploadErr) => {
         if (uploadErr) {
@@ -734,7 +702,6 @@ router.post('/tenants/:tenantId/logo', requireSuperadmin, (req, res) => {
     });
 });
 
-// Consultar historial de auditoría de un cliente
 router.get('/tenants/:tenantId/audit', requireSuperadmin, async (req, res) => {
     try {
         const { tenantId } = req.params;
@@ -753,7 +720,6 @@ router.get('/tenants/:tenantId/audit', requireSuperadmin, async (req, res) => {
     }
 });
 
-// Ver o descargar el contrato PDF del cliente desde SuperAdmin
 router.get('/tenants/:tenantId/contract', requireSuperadmin, async (req, res) => {
     try {
         const { tenantId } = req.params;
@@ -781,7 +747,6 @@ router.get('/tenants/:tenantId/contract', requireSuperadmin, async (req, res) =>
     }
 });
 
-// Subir o reemplazar contrato PDF oficial
 router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
     contractUpload.single('contract')(req, res, async (uploadErr) => {
         if (uploadErr) {
@@ -859,7 +824,6 @@ router.post('/tenants/:tenantId/contract', requireSuperadmin, (req, res) => {
     });
 });
 
-// Generar contrato PDF de prueba en 1 clic
 router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, res) => {
     const { tenantId } = req.params;
     const client = await pool.connect();
@@ -943,7 +907,6 @@ router.post('/tenants/:tenantId/contract/test', requireSuperadmin, async (req, r
     }
 });
 
-// Eliminar contrato PDF
 router.delete('/tenants/:tenantId/contract', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
@@ -1010,7 +973,6 @@ router.patch('/tenants/:tenantId/industry', requireSuperadmin, async (req, res) 
     }
 });
 
-// Aprobar expediente: exige contrato PDF (salvo modo Demo), fija vigencia (1-3 años) y envía enlace + código
 router.post('/tenants/:tenantId/approve', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
@@ -1118,7 +1080,6 @@ router.post('/tenants/:tenantId/approve', requireSuperadmin, async (req, res) =>
     }
 });
 
-// Ajustar vigencia en años (+1 o -1) con límite máximo estricto de 3 años
 async function adjustTenantYearsHandler(req, res, forcedDelta = null) {
     const client = await pool.connect();
     try {
