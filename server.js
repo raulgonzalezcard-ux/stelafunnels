@@ -134,10 +134,11 @@ function getBaseUrl(req) {
 }
 
 function sanitizeReturnPath(rawPath) {
-    if (typeof rawPath !== 'string') return '/';
+    if (typeof rawPath !== 'string') return '/mod_login';
     const trimmed = rawPath.trim();
-    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/';
-    return trimmed.split('?')[0].split('#')[0] || '/';
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/mod_login';
+    const clean = trimmed.split('?')[0].split('#')[0] || '/mod_login';
+    return clean === '/' ? '/mod_login' : clean;
 }
 
 function extractTenantFromUrlPath(rawPath) {
@@ -164,14 +165,14 @@ function getExpectedTenantContext(req) {
         try {
             const refUrl = new URL(referer);
             const refPath = sanitizeReturnPath(refUrl.pathname);
-            if (!returnPath && refPath !== '/') returnPath = refPath;
+            if (!returnPath && refPath !== '/mod_login') returnPath = refPath;
             if (!expectedTenantId) expectedTenantId = extractTenantFromUrlPath(refPath);
         } catch {}
     }
 
     return {
         expectedTenantId,
-        returnPath: returnPath || '/'
+        returnPath: returnPath || '/mod_login'
     };
 }
 
@@ -545,7 +546,6 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
-// Subida dedicada del logotipo de la empresa en PostgreSQL (site_assets) + auditoría
 app.post('/api/company/logo', requireAuth, (req, res) => {
     logoUpload.single('logo')(req, res, async (uploadErr) => {
         if (uploadErr) {
@@ -622,7 +622,6 @@ app.get('/api/company/logo/:assetId', async (req, res) => {
     }
 });
 
-// Descarga/visualización del contrato PDF del propio cliente
 app.get('/api/company/contract', requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
@@ -701,7 +700,6 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: 'El nombre comercial de la empresa es obligatorio.' });
         }
 
-        // Candado legal: si existe contrato PDF, Razón Social y CIF/NIF permanecen inalterables para el cliente
         const finalLegalName = isFiscalLocked ? String(current.legal_name || '') : String(body.legal_name || '').trim();
         const finalTaxId = isFiscalLocked ? String(current.tax_id || '') : String(body.tax_id || '').trim();
 
@@ -783,7 +781,6 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             ]
         );
 
-        // Opción A: sincronizar también el nombre del usuario administrador con el Nombre Comercial
         try {
             await pool.query(
                 `UPDATE users SET name = $1 WHERE tenant_id = $2 AND role = 'admin'`,
@@ -793,7 +790,6 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             console.warn('Aviso sincronizando nombre de usuario admin:', userSyncErr.message);
         }
 
-        // Sincronización segura y no bloqueante de custom_values
         const syncValues = [
             ['nombre_de_negocio', 'Nombre de Negocio', nextValues.name],
             ['razon_social', 'Razón Social', nextValues.legal_name],
@@ -968,7 +964,7 @@ app.get('/auth/facebook/callback', async (req, res) => {
     const { code, error, state } = req.query;
     const verifiedState = verifyOAuthState(state) || {};
     const expectedTenantId = normalizeTenantId(verifiedState.expectedTenantId);
-    const returnPath = sanitizeReturnPath(verifiedState.returnTo || '/');
+    const returnPath = sanitizeReturnPath(verifiedState.returnTo || '/mod_login');
 
     if (error || !code) return res.redirect(`${returnPath}?error=meta_auth_failed`);
 
@@ -1049,8 +1045,9 @@ app.get('/auth/facebook/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
+                const destPath = u.activation_code ? '/mod_activar' : returnPath;
                 return res.redirect(
-                    `${returnPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                    `${destPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
                 );
             }
 
@@ -1112,11 +1109,14 @@ app.get('/auth/facebook/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
+            return res.redirect(`/mod_solicitar_acceso?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
         }
 
         req.session.user = sessionUser;
-        req.session.save(() => res.redirect(`${expectedTenantId ? returnPath : '/'}?success=facebook_connected`));
+        const successDest = expectedTenantId
+            ? returnPath
+            : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
+        req.session.save(() => res.redirect(`${successDest}?success=facebook_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Facebook:', err);
@@ -1150,7 +1150,7 @@ app.get('/auth/google/callback', async (req, res) => {
     const { code, error, state } = req.query;
     const verifiedState = verifyOAuthState(state) || {};
     const expectedTenantId = normalizeTenantId(verifiedState.expectedTenantId);
-    const returnPath = sanitizeReturnPath(verifiedState.returnTo || verifiedState.returnPath || '/');
+    const returnPath = sanitizeReturnPath(verifiedState.returnTo || verifiedState.returnPath || '/mod_login');
 
     if (error || !code) return res.redirect(`${returnPath}?error=google_auth_failed`);
 
@@ -1201,8 +1201,9 @@ app.get('/auth/google/callback', async (req, res) => {
             }
             if (u.status === 'pending' || u.subscription_status === 'pending') {
                 const errCode = u.activation_code ? 'account_needs_activation' : 'account_pending';
+                const destPath = u.activation_code ? '/mod_activar' : returnPath;
                 return res.redirect(
-                    `${returnPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
+                    `${destPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
                 );
             }
             sessionUser = {
@@ -1246,11 +1247,14 @@ app.get('/auth/google/callback', async (req, res) => {
             );
             await client.query('COMMIT');
 
-            return res.redirect(`/?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
+            return res.redirect(`/mod_solicitar_acceso?error=account_pending&email=${encodeURIComponent(normalizedEmail)}&tenantId=${encodeURIComponent(tenantId)}&industry=general`);
         }
 
         req.session.user = sessionUser;
-        req.session.save(() => res.redirect(`${expectedTenantId ? returnPath : '/'}?success=google_connected`));
+        const successDest = expectedTenantId
+            ? returnPath
+            : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
+        req.session.save(() => res.redirect(`${successDest}?success=google_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Google:', err);
@@ -1283,12 +1287,18 @@ app.use('/api/salesforce', salesforceRoutes);
 app.use('/api/automations', automationsRoutes);
 app.use('/api/conversations', conversationsRoutes);
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Página principal pública corporativa en https://www.stelafunnels.com/
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'stelafunnelsHome.html'));
+});
+
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 app.get('/p/:slug', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'p.html'));
 });
 
+// Rutas del CRM (/mod_solicitar_acceso, /mod_activar, /mod_login, /{Sector}/{tenantId}/...)
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });

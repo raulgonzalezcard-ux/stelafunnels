@@ -2181,6 +2181,22 @@
                 }
             },
 
+            resolveAuthModeFromPath(pathname) {
+                const parts = String(pathname || '')
+                    .split('/')
+                    .filter(Boolean)
+                    .map(p => decodeURIComponent(p).toLowerCase());
+                const last = parts[parts.length - 1] || '';
+
+                if (last === 'mod_solicitar_acceso' || last === 'solicitar-acceso' || last === 'registro') {
+                    return 'signup';
+                }
+                if (last === 'mod_activar' || last === 'activar-cuenta' || last === 'activar') {
+                    return 'activate';
+                }
+                return 'login';
+            },
+
             parseRouteFromUrl() {
                 const parts = window.location.pathname.split('/').filter(Boolean);
                 if (parts.length >= 3) {
@@ -2255,7 +2271,7 @@
                 window.location.href = query ? `${path}?${query}` : path;
             },
 
-            switchAuthMode(mode) {
+            switchAuthMode(mode, opts = {}) {
                 ['login', 'signup', 'pending', 'activate'].forEach(m => {
                     const el = document.getElementById(`auth-mode-${m}`);
                     if (el) el.classList.toggle('hidden', m !== mode);
@@ -2271,6 +2287,27 @@
                     const sel = document.getElementById('reg-industry');
                     if (sel) this.applyBrandTheme(sel.value);
                 }
+
+                if (!opts.skipHistory && (!window.currentUser || !window.currentUser.tenantId)) {
+                    const parts = window.location.pathname.split('/').filter(Boolean);
+                    const urlTenantId = this.getTenantIdFromUrl();
+                    let nextPath = null;
+                    if (mode === 'signup') {
+                        nextPath = '/mod_solicitar_acceso';
+                    } else if (mode === 'activate') {
+                        nextPath = urlTenantId && parts.length >= 2
+                            ? `/${encodeURIComponent(decodeURIComponent(parts[0]))}/${encodeURIComponent(urlTenantId)}/mod_activar`
+                            : '/mod_activar';
+                    } else if (mode === 'login') {
+                        nextPath = urlTenantId && parts.length >= 2
+                            ? `/${encodeURIComponent(decodeURIComponent(parts[0]))}/${encodeURIComponent(urlTenantId)}`
+                            : '/mod_login';
+                    }
+                    if (nextPath && window.location.pathname !== nextPath) {
+                        window.history.replaceState({}, document.title, nextPath);
+                    }
+                }
+
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
@@ -2293,17 +2330,17 @@
                     }
                 }
 
-                this.switchAuthMode('pending');
+                this.switchAuthMode('pending', { skipHistory: true });
             },
 
-            openActivateWithEmail(email, industryKey = '') {
+            openActivateWithEmail(email, industryKey = '', opts = {}) {
                 if (industryKey) this.applyBrandTheme(industryKey);
                 const targetEmail = email || this.pendingEmail || document.getElementById('auth-email')?.value?.trim() || '';
                 const input = document.getElementById('act-email');
                 if (input && targetEmail) input.value = targetEmail;
                 const alertBox = document.getElementById('act-alert-box');
                 if (alertBox) alertBox.classList.add('hidden');
-                this.switchAuthMode('activate');
+                this.switchAuthMode('activate', opts);
             },
 
             showAuthError(msg, type = 'error') {
@@ -2501,8 +2538,9 @@
                     }
                 };
 
+                const authRouteMode = this.resolveAuthModeFromPath(window.location.pathname);
                 const urlParams = new URLSearchParams(window.location.search);
-                const activateLink = urlParams.get('activate') === '1';
+                const activateQuery = urlParams.get('activate') === '1';
                 const oauthError = urlParams.get('error');
                 const oauthSuccess = urlParams.get('success');
                 const oauthEmail = (urlParams.get('email') || '').trim();
@@ -2511,34 +2549,44 @@
                 const banner = document.getElementById('oauth-status-banner');
                 let focusActivationCode = false;
 
-                if (activateLink || oauthError === 'account_needs_activation') {
+                if (activateQuery || authRouteMode === 'activate' || oauthError === 'account_needs_activation') {
                     this.pendingTenantId = oauthTenantId || this.getTenantIdFromUrl() || '';
-                    this.openActivateWithEmail(oauthEmail, oauthIndustry || initialSector);
-                    const actAlert = document.getElementById('act-alert-box');
-                    if (actAlert) {
-                        actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        actAlert.textContent = 'Tu cuenta ha sido aprobada. Introduce el código de 6 dígitos enviado a tu correo para entrar a tu CRM.';
-                        actAlert.classList.remove('hidden');
+                    this.openActivateWithEmail(oauthEmail, oauthIndustry || initialSector, { skipHistory: true });
+                    if (activateQuery || oauthError === 'account_needs_activation' || oauthEmail) {
+                        const actAlert = document.getElementById('act-alert-box');
+                        if (actAlert) {
+                            actAlert.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+                            actAlert.textContent = 'Tu cuenta ha sido aprobada. Introduce el código de 6 dígitos enviado a tu correo para entrar a tu CRM.';
+                            actAlert.classList.remove('hidden');
+                        }
+                        focusActivationCode = true;
                     }
-                    focusActivationCode = true;
                 } else if (oauthError === 'account_pending') {
                     this.showPendingScreen(oauthEmail, oauthTenantId, oauthIndustry || initialSector);
-                } else if (banner && oauthError) {
-                    const errorMessages = {
-                        wrong_tenant: 'Acceso denegado. Tu cuenta no corresponde al ID de CRM de este enlace. Ingresa desde la URL asignada a tu empresa.',
-                        account_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
-                        google_auth_failed: 'No se pudo completar el acceso con Google.',
-                        google_token_failed: 'Error validando token de Google.',
-                        meta_auth_failed: 'No se pudo completar el acceso con Facebook/Meta.',
-                        meta_token_failed: 'Error validando acceso con Facebook/Meta.',
-                        invalid_client_role: 'Usa una cuenta de cliente para ingresar aquí.'
-                    };
-                    banner.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-                    banner.textContent = errorMessages[oauthError] || 'No se pudo iniciar sesión. Inténtalo de nuevo.';
-                    banner.classList.remove('hidden');
+                } else {
+                    if (authRouteMode === 'signup') {
+                        this.switchAuthMode('signup', { skipHistory: true });
+                    } else {
+                        this.switchAuthMode('login', { skipHistory: true });
+                    }
+
+                    if (banner && oauthError) {
+                        const errorMessages = {
+                            wrong_tenant: 'Acceso denegado. Tu cuenta no corresponde al ID de CRM de este enlace. Ingresa desde la URL asignada a tu empresa.',
+                            account_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
+                            google_auth_failed: 'No se pudo completar el acceso con Google.',
+                            google_token_failed: 'Error validando token de Google.',
+                            meta_auth_failed: 'No se pudo completar el acceso con Facebook/Meta.',
+                            meta_token_failed: 'Error validando acceso con Facebook/Meta.',
+                            invalid_client_role: 'Usa una cuenta de cliente para ingresar aquí.'
+                        };
+                        banner.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                        banner.textContent = errorMessages[oauthError] || 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+                        banner.classList.remove('hidden');
+                    }
                 }
 
-                if (activateLink || oauthError || oauthSuccess) {
+                if (activateQuery || oauthEmail || oauthError || oauthSuccess) {
                     window.history.replaceState({}, document.title, window.location.pathname);
                 }
 
@@ -2590,9 +2638,14 @@
                     tenantEl.innerText = displayCompany;
                 }
 
+                if (typeof CompanyUI !== 'undefined' && typeof CompanyUI.applyUserFooterName === 'function') {
+                    CompanyUI.applyUserFooterName(displayCompany);
+                } else if (nameEl) {
+                    nameEl.innerText = displayCompany || 'Usuario';
+                }
+
                 if (tenantIdEl && user.tenantId) tenantIdEl.innerText = user.tenantId;
                 if (bizEl && displayCompany) bizEl.innerText = displayCompany;
-                if (nameEl) nameEl.innerText = user.name || 'Usuario';
                 if (emailEl) emailEl.innerText = user.email || 'cliente@empresa.com';
                 if (badgeEl && theme) {
                     badgeEl.innerText = theme.isStandard ? 'Suite Comercial Activa' : `Suite ${theme.label}`;
@@ -2601,7 +2654,7 @@
                     if (user.picture) {
                         avatarEl.innerHTML = `<img src="${user.picture}" alt="Avatar" class="w-full h-full object-cover">`;
                     } else {
-                        const initials = (user.name || 'US').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                        const initials = (displayCompany || 'US').split(/\s+/).filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase();
                         avatarEl.innerText = initials;
                     }
                 }
@@ -2609,7 +2662,7 @@
 
             async logout() {
                 const user = window.currentUser;
-                let redirectUrl = '/';
+                let redirectUrl = '/mod_login';
                 if (user && user.tenantId && typeof StelaTheme !== 'undefined') {
                     const theme = StelaTheme.getTheme(user.industry || 'general');
                     redirectUrl = `/${encodeURIComponent(theme.slug || 'General')}/${encodeURIComponent(user.tenantId)}`;

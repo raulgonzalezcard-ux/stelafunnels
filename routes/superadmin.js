@@ -85,9 +85,11 @@ function buildClientAccessUrl(baseAppUrl, industry, tenantId, options = {}) {
     const meta = getSectorMeta(industry);
     let url = `${base}/${encodeURIComponent(meta.slug)}/${encodeURIComponent(tenantId)}`;
     if (options.activate) {
-        const qs = new URLSearchParams({ activate: '1' });
+        url += '/mod_activar';
+        const qs = new URLSearchParams();
         if (options.email) qs.set('email', String(options.email).trim().toLowerCase());
-        url += `?${qs.toString()}`;
+        const queryStr = qs.toString();
+        if (queryStr) url += `?${queryStr}`;
     }
     return url;
 }
