@@ -77,11 +77,11 @@ function extractEmailAddress(rawFrom) {
     const str = String(rawFrom || '').trim();
     const angleMatch = str.match(/<([^>]+)>/);
     if (angleMatch && angleMatch[1]) return angleMatch[1].trim();
-    return str || 'onboarding@resend.dev';
+    return str || 'no-reply@stelafunnels.com';
 }
 
 function buildFromHeader(senderName) {
-    const baseFrom = process.env.EMAIL_FROM || 'Stelafunnels CRM <onboarding@resend.dev>';
+    const baseFrom = ((process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes('resend.dev')) ? process.env.EMAIL_FROM : 'StelaFunnels CRM <no-reply@stelafunnels.com>');
     const cleanName = String(senderName || '').replace(/[\r\n<>"]/g, '').trim();
     if (!cleanName) return baseFrom;
     return `${cleanName} <${extractEmailAddress(baseFrom)}>`;

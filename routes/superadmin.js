@@ -312,7 +312,7 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, ten
         };
     }
 
-    const fromAddress = process.env.EMAIL_FROM || 'Stelafunnels CRM <onboarding@resend.dev>';
+    const fromAddress = ((process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes('resend.dev')) ? process.env.EMAIL_FROM : 'StelaFunnels CRM <no-reply@stelafunnels.com>');
     const sector = getSectorMeta(industry);
     const directActivateLink = buildClientAccessUrl(appUrl, industry, tenantId, {
         activate: true,
