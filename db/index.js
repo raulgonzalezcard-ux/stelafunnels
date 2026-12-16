@@ -439,6 +439,13 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            ALTER TABLE crm_ad_campaigns
+            ADD COLUMN IF NOT EXISTS payment_method_label TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS payment_account_name TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS payment_verified_at TIMESTAMPTZ;
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS crm_workflows (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

@@ -201,6 +201,141 @@ async function createVideoCreativeWithFallback({
     });
 }
 
+const META_ACCOUNT_STATUS_LABELS = {
+    1: 'Activa',
+    2: 'Deshabilitada por Meta',
+    3: 'Pago pendiente en Meta',
+    7: 'En revisión de seguridad',
+    8: 'Liquidación pendiente',
+    9: 'Período de gracia por fallo de cobro',
+    100: 'Cierre pendiente',
+    101: 'Cuenta cerrada',
+    201: 'Activa',
+    202: 'Cuenta cerrada'
+};
+
+const META_DISABLE_REASON_LABELS = {
+    0: '',
+    1: 'Incumplimiento de políticas de publicidad de Meta.',
+    2: 'Revisión de seguridad pendiente en Meta.',
+    3: 'Fallo de cobro en el método de pago (tarjeta rechazada o sin fondos).',
+    4: 'Cuenta desactivada por inactividad o solicitud de cierre.',
+    5: 'Verificación pendiente de identidad o cuenta comercial.',
+    6: 'Saldo pendiente de liquidar en Meta.'
+};
+
+function normalizeMetaPaymentInfo(rawAccount, checkedFunding = true) {
+    const rawId = String(rawAccount?.id || '').trim();
+    const numericId = String(rawAccount?.account_id || rawId.replace(/^act_/, '')).trim();
+    const adAccountId = rawId || (numericId ? `act_${numericId}` : '');
+    const accountName = String(rawAccount?.name || adAccountId || 'Cuenta Publicitaria').trim();
+    const currency = String(rawAccount?.currency || 'EUR').toUpperCase();
+    const accountStatus = Number(rawAccount?.account_status || 1);
+    const disableReason = Number(rawAccount?.disable_reason || 0);
+
+    const fundingDisplay = String(rawAccount?.funding_source_details?.display_string || '').trim();
+    const fundingId = String(rawAccount?.funding_source || '').trim();
+    const hasFunding = Boolean(fundingDisplay || fundingId);
+
+    const balanceRaw = Number(rawAccount?.balance || 0);
+    const spendCapRaw = Number(rawAccount?.spend_cap || 0);
+    const amountSpentRaw = Number(rawAccount?.amount_spent || 0);
+
+    const balance = Number.isFinite(balanceRaw) ? Number((balanceRaw / 100).toFixed(2)) : 0;
+    const spendCap = Number.isFinite(spendCapRaw) ? Number((spendCapRaw / 100).toFixed(2)) : 0;
+    const amountSpent = Number.isFinite(amountSpentRaw) ? Number((amountSpentRaw / 100).toFixed(2)) : 0;
+    const spendCapReached = spendCap > 0 && amountSpent >= spendCap;
+
+    const billingUrl = `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(numericId)}`;
+    const invoicesUrl = `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericId)}`;
+    const statusLabel = META_ACCOUNT_STATUS_LABELS[accountStatus] || `Estado ${accountStatus}`;
+    const disableReasonLabel = META_DISABLE_REASON_LABELS[disableReason] || '';
+
+    const isBlockedStatus = [2, 3, 7, 8, 9, 100, 101, 202].includes(accountStatus);
+
+    let severity = 'ok';
+    let blockingMessage = '';
+
+    if (isBlockedStatus) {
+        severity = 'error';
+        blockingMessage = `Tu cuenta publicitaria de Meta está en estado "${statusLabel}".${disableReasonLabel ? ' ' + disableReasonLabel : ''} Resuelve el pago en Meta Billing Hub y vuelve a verificar.`;
+    } else if (checkedFunding && !hasFunding) {
+        severity = 'warning';
+        blockingMessage = 'Tu cuenta publicitaria de Meta aún no tiene una tarjeta o método de pago vinculado. Pulsa "Vincular tarjeta en Meta", añádela y luego pulsa "Verificar tarjeta".';
+    } else if (spendCapReached) {
+        severity = 'warning';
+        blockingMessage = 'Tu cuenta publicitaria alcanzó su límite de gasto configurado en Meta. Amplía o elimina el límite en Meta Billing Hub para lanzar nuevas campañas.';
+    } else if (!checkedFunding) {
+        severity = 'info';
+    }
+
+    const canLaunch = !isBlockedStatus && !spendCapReached && (!checkedFunding || hasFunding);
+    const label = fundingDisplay || (hasFunding ? 'Método de pago activo en Meta' : '');
+
+    return {
+        adAccountId,
+        numericId,
+        accountName,
+        currency,
+        accountStatus,
+        statusLabel,
+        disableReason,
+        disableReasonLabel,
+        checked: checkedFunding,
+        hasFunding,
+        fundingDisplay,
+        label,
+        balance,
+        spendCap,
+        amountSpent,
+        spendCapReached,
+        severity,
+        canLaunch,
+        blockingMessage,
+        billingUrl,
+        invoicesUrl,
+        checkedAt: new Date().toISOString()
+    };
+}
+
+async function inspectMetaAdAccountPayment(adAccountId, accessToken) {
+    const cleanAdAccount = String(adAccountId || '').startsWith('act_')
+        ? String(adAccountId).trim()
+        : `act_${String(adAccountId || '').trim()}`;
+
+    const fullFields = 'id,name,account_id,currency,account_status,disable_reason,funding_source,funding_source_details,balance,spend_cap,amount_spent';
+    const fullResp = await fetch(
+        `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(cleanAdAccount)}` +
+        `?fields=${encodeURIComponent(fullFields)}&access_token=${encodeURIComponent(accessToken)}`
+    );
+    const fullData = await fullResp.json();
+    if (!fullData.error && fullData.id) {
+        return normalizeMetaPaymentInfo(fullData, true);
+    }
+
+    const midFields = 'id,name,account_id,currency,account_status,funding_source_details';
+    const midResp = await fetch(
+        `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(cleanAdAccount)}` +
+        `?fields=${encodeURIComponent(midFields)}&access_token=${encodeURIComponent(accessToken)}`
+    );
+    const midData = await midResp.json();
+    if (!midData.error && midData.id) {
+        return normalizeMetaPaymentInfo(midData, true);
+    }
+
+    const minFields = 'id,name,account_id,currency,account_status';
+    const minResp = await fetch(
+        `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(cleanAdAccount)}` +
+        `?fields=${encodeURIComponent(minFields)}&access_token=${encodeURIComponent(accessToken)}`
+    );
+    const minData = await minResp.json();
+    if (!minData.error && minData.id) {
+        return normalizeMetaPaymentInfo(minData, false);
+    }
+
+    throw new Error(extractMetaError(fullData, 'No se pudo verificar el estado de facturación de la cuenta publicitaria en Meta.'));
+}
+
 // ==========================================
 // 1. OBTENER CUENTAS PUBLICITARIAS, PÁGINAS Y LANDINGS DEL CLIENTE
 // ==========================================
@@ -258,10 +393,11 @@ router.get('/setup', requireClientAuth, async (req, res) => {
             });
         }
 
+        const richAccountFields = "id,name,account_id,currency,account_status,disable_reason,funding_source,funding_source_details,balance,spend_cap,amount_spent";
         const [adAccResp, pagesResp] = await Promise.all([
             fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/adaccounts` +
-                `?fields=id,name,account_id,currency,account_status,funding_source_details&limit=50&access_token=${encodeURIComponent(accessToken)}`
+                `?fields=${encodeURIComponent(richAccountFields)}&limit=50&access_token=${encodeURIComponent(accessToken)}`
             ),
             fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/accounts` +
@@ -270,17 +406,35 @@ router.get('/setup', requireClientAuth, async (req, res) => {
         ]);
 
         let adAccData = await adAccResp.json();
+        let checkedFunding = !adAccData.error;
         if (adAccData.error) {
-            const fallbackResp = await fetch(
+            const midResp = await fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/adaccounts` +
-                `?fields=id,name,account_id,currency,account_status&limit=50&access_token=${encodeURIComponent(accessToken)}`
+                `?fields=id,name,account_id,currency,account_status,funding_source_details&limit=50&access_token=${encodeURIComponent(accessToken)}`
             );
-            const fallbackData = await fallbackResp.json();
-            if (!fallbackData.error) adAccData = fallbackData;
+            const midData = await midResp.json();
+            if (!midData.error) {
+                adAccData = midData;
+                checkedFunding = true;
+            } else {
+                const fallbackResp = await fetch(
+                    `https://graph.facebook.com/${META_API_VERSION}/me/adaccounts` +
+                    `?fields=id,name,account_id,currency,account_status&limit=50&access_token=${encodeURIComponent(accessToken)}`
+                );
+                const fallbackData = await fallbackResp.json();
+                if (!fallbackData.error) {
+                    adAccData = fallbackData;
+                    checkedFunding = false;
+                }
+            }
         }
 
         const pagesData = await pagesResp.json();
-        const adAccounts = Array.isArray(adAccData.data) ? adAccData.data : [];
+        const rawAdAccounts = Array.isArray(adAccData.data) ? adAccData.data : [];
+        const adAccounts = rawAdAccounts.map((acc) => ({
+            ...acc,
+            payment: normalizeMetaPaymentInfo(acc, checkedFunding)
+        }));
         const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
 
         // Resolver y fijar automáticamente la página del cliente si aún no estaba guardada
@@ -348,6 +502,39 @@ router.put('/default-page', requireClientAuth, async (req, res) => {
     } catch (err) {
         console.error('Error guardando página fija:', err);
         res.status(500).json({ success: false, error: 'No se pudo fijar la página del cliente.' });
+    }
+});
+
+// ==========================================
+// 1C. VERIFICAR MÉTODO DE PAGO Y ESTADO DE CUENTA PUBLICITARIA EN VIVO
+// ==========================================
+router.get('/payment-status', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const accessToken = await getTenantMetaToken(tenantId);
+        if (!accessToken) {
+            return res.status(400).json({ success: false, error: 'Conecta tu cuenta de Meta primero.' });
+        }
+
+        const rawAdAccount = String(req.query.adAccountId || '').trim();
+        if (!rawAdAccount) {
+            return res.status(400).json({ success: false, error: 'Selecciona una cuenta publicitaria.' });
+        }
+
+        const payment = await inspectMetaAdAccountPayment(rawAdAccount, accessToken);
+
+        await pool.query(
+            `UPDATE tenants SET default_meta_ad_account_id = $1 WHERE id = $2`,
+            [payment.adAccountId, tenantId]
+        ).catch(() => {});
+
+        res.json({ success: true, payment });
+    } catch (err) {
+        console.error('Error verificando pago en Meta:', err);
+        res.status(400).json({
+            success: false,
+            error: err.message || 'No se pudo consultar el estado de facturación en Meta.'
+        });
     }
 });
 
@@ -459,6 +646,23 @@ router.post(
             const targetStatus = initialStatus === 'ACTIVE' ? 'ACTIVE' : 'PAUSED';
             const cleanCategory = ['HOUSING', 'EMPLOYMENT', 'CREDIT'].includes(specialAdCategory) ? specialAdCategory : 'NONE';
             const specialCategoriesArr = cleanCategory === 'NONE' ? [] : [cleanCategory];
+
+            // VERIFICACIÓN PREVIA DE FACTURACIÓN EN META (EVITA SUBIR VÍDEO SI FALTA TARJETA O HAY BLOQUEO)
+            let paymentInfo = null;
+            try {
+                paymentInfo = await inspectMetaAdAccountPayment(cleanAdAccount, accessToken);
+            } catch (payErr) {
+                console.warn('Aviso verificando pago antes de lanzar:', payErr.message);
+            }
+
+            if (paymentInfo && !paymentInfo.canLaunch) {
+                return res.status(400).json({
+                    success: false,
+                    paymentRequired: true,
+                    payment: paymentInfo,
+                    error: paymentInfo.blockingMessage || 'Verifica el método de pago de tu cuenta publicitaria en Meta antes de lanzar.'
+                });
+            }
 
             // PASO A: Subir el vídeo a la cuenta publicitaria de Meta
             const videoForm = new FormData();
@@ -604,13 +808,15 @@ router.post(
                     meta_campaign_id, meta_adset_id, meta_creative_id, meta_ad_id, meta_video_id,
                     name, objective, special_ad_category, daily_budget, currency, status,
                     landing_url, cta_type, primary_text, headline, description,
-                    location_label, advertiser_name, metrics
+                    location_label, advertiser_name, metrics,
+                    payment_method_label, payment_account_name, payment_verified_at
                  ) VALUES (
                     $1, $2, $3, $4, $5, $6,
                     $7, $8, $9, $10, $11,
                     $12, 'OUTCOME_LEADS', $13, $14, $15, $16,
                     $17, $18, $19, $20, $21,
-                    $22, $23, $24::jsonb
+                    $22, $23, $24::jsonb,
+                    $25, $26, $27
                  ) RETURNING *`,
                 [
                     id,
@@ -636,7 +842,10 @@ router.post(
                     (description || '').trim(),
                     locationLabel || countryCode || 'ES',
                     (advertiserName || '').trim(),
-                    JSON.stringify(initialMetrics)
+                    JSON.stringify(initialMetrics),
+                    paymentInfo?.label || '',
+                    paymentInfo?.accountName || '',
+                    paymentInfo?.checked ? new Date().toISOString() : null
                 ]
             );
 
@@ -1003,6 +1212,7 @@ router.post('/sync-account', requireClientAuth, async (req, res) => {
             return res.status(400).json({ success: false, error: extractMetaError(data, 'No se pudieron consultar las campañas en Meta.') });
         }
 
+        const syncPayment = await inspectMetaAdAccountPayment(cleanAdAccount, accessToken).catch(() => null);
         const metaList = Array.isArray(data.data) ? data.data : [];
         let imported = 0;
         let updated = 0;
@@ -1040,8 +1250,10 @@ router.post('/sync-account', requireClientAuth, async (req, res) => {
                          meta_ad_id = COALESCE(meta_ad_id, $5),
                          meta_creative_id = COALESCE(meta_creative_id, $6),
                          metrics = $7::jsonb,
+                         payment_method_label = COALESCE(NULLIF($8, ''), payment_method_label),
+                         payment_account_name = COALESCE(NULLIF($9, ''), payment_account_name),
                          updated_at = NOW()
-                     WHERE id = $8`,
+                     WHERE id = $10`,
                     [
                         mc.name || 'Campaña Meta',
                         status,
@@ -1050,6 +1262,8 @@ router.post('/sync-account', requireClientAuth, async (req, res) => {
                         firstAd?.id || null,
                         firstAd?.creative?.id || null,
                         JSON.stringify(mergedMetrics),
+                        syncPayment?.label || '',
+                        syncPayment?.accountName || '',
                         row.id
                     ]
                 );
@@ -1073,12 +1287,12 @@ router.post('/sync-account', requireClientAuth, async (req, res) => {
                         id, tenant_id, site_id, ad_account_id, page_id, page_name,
                         meta_campaign_id, meta_adset_id, meta_creative_id, meta_ad_id,
                         name, objective, special_ad_category, daily_budget, currency, status,
-                        landing_url, metrics, created_at, updated_at
+                        landing_url, metrics, payment_method_label, payment_account_name, payment_verified_at, created_at, updated_at
                      ) VALUES (
                         $1, $2, NULL, $3, '', '',
                         $4, $5, $6, $7,
                         $8, $9, 'NONE', $10, $11, $12,
-                        '', $13::jsonb, COALESCE($14::timestamptz, NOW()), NOW()
+                        '', $13::jsonb, $14, $15, $16, COALESCE($17::timestamptz, NOW()), NOW()
                      )`,
                     [
                         id,
@@ -1094,6 +1308,9 @@ router.post('/sync-account', requireClientAuth, async (req, res) => {
                         currency,
                         status,
                         JSON.stringify(metrics),
+                        syncPayment?.label || '',
+                        syncPayment?.accountName || '',
+                        syncPayment?.checked ? new Date().toISOString() : null,
                         mc.created_time || null
                     ]
                 );

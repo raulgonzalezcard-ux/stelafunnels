@@ -156,9 +156,12 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Campaigns</h2>
                     <div class="flex flex-wrap items-center gap-2">
-                        <select id="sync-ad-account-select" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500 max-w-[230px]">
+                        <select id="sync-ad-account-select" onchange="AdsApp.updateDashboardBillingLink()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-blue-500 max-w-[230px]">
                             <option value="">Cuenta publicitaria...</option>
                         </select>
+                        <a id="btn-dashboard-invoices" href="#" target="_blank" rel="noopener noreferrer" class="hidden bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600"></i> Mis Facturas Meta ↗
+                        </a>
                         <button type="button" onclick="AdsApp.importAccountCampaigns()" id="btn-import-account" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
                             <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-blue-600"></i> Importar de Meta
                         </button>
@@ -256,7 +259,6 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Cuenta Publicitaria *</label>
                                 <select id="launch-ad-account" required onchange="AdsApp.onAdAccountChange()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
-                                <div id="launch-payment-status" class="hidden mt-2 p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2"></div>
                             </div>
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-1">
@@ -276,6 +278,9 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- TARJETA PROFESIONAL DE MÉTODO DE PAGO Y FACTURACIÓN EN META -->
+                        <div id="launch-payment-card" class="hidden rounded-2xl border p-4 transition-all"></div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
@@ -722,6 +727,9 @@
             activeDatePreset: 'max',
             autoFilledFlags: { name: false, primary: false, headline: false, description: false },
             lastVideoFile: null,
+            paymentCache: {},
+            currentPayment: null,
+            awaitingBillingReturn: false,
             locationTimer: null,
             toastTimer: null,
 
@@ -795,6 +803,12 @@
 
                 window.addEventListener('scroll', () => this.closeActionMenu(), true);
                 window.addEventListener('resize', () => this.closeActionMenu());
+                window.addEventListener('focus', () => {
+                    if (this.awaitingBillingReturn) {
+                        this.awaitingBillingReturn = false;
+                        this.verifyPaymentStatus(true);
+                    }
+                });
                 document.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape') {
                         this.closeActionMenu();
@@ -869,17 +883,26 @@
                         warnBanner.classList.add('hidden');
                     }
 
+                    // Guardar estado de facturación por cuenta publicitaria
+                    this.paymentCache = {};
+                    (data.adAccounts || []).forEach(a => {
+                        if (a && a.id && a.payment) this.paymentCache[a.id] = a.payment;
+                    });
+
                     // Poblar selectores de cuentas publicitarias
                     const accOptions = (data.adAccounts || []).length
                         ? data.adAccounts.map(a => `<option value="${escHtml(a.id)}" data-currency="${escHtml(a.currency || 'EUR')}" data-account-id="${escHtml(a.account_id || '')}" data-funding="${escHtml(a.funding_source_details?.display_string || '')}">${escHtml(a.name || a.id)} (${escHtml(a.currency || 'EUR')})</option>`).join('')
                         : '<option value="">Sin cuentas publicitarias</option>';
 
-                    document.getElementById('sync-ad-account-select').innerHTML = accOptions;
+                    const syncAccSel = document.getElementById('sync-ad-account-select');
+                    syncAccSel.innerHTML = accOptions;
                     const launchAccSel = document.getElementById('launch-ad-account');
                     launchAccSel.innerHTML = accOptions;
                     if (tenant.default_meta_ad_account_id && (data.adAccounts || []).some(a => a.id === tenant.default_meta_ad_account_id)) {
                         launchAccSel.value = tenant.default_meta_ad_account_id;
+                        syncAccSel.value = tenant.default_meta_ad_account_id;
                     }
+                    this.updateDashboardBillingLink();
                     this.onAdAccountChange();
 
                     // Poblar selector de páginas y fijar la página principal del cliente
@@ -1198,13 +1221,17 @@
 
                     const subtitle = c.site_name ? `Landing Page · ${c.site_name}` : (c.landing_url ? 'Landing Page' : (c.objective || 'Meta Ads'));
 
+                    const numericAct = String(c.ad_account_id || '').replace(/^act_/, '');
+                    const campInvoicesUrl = numericAct ? `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericAct)}` : '';
+                    const payLabel = c.payment_method_label || c.payment_account_name || c.ad_account_id || 'Facturación Meta';
                     const detailRow = isExpanded ? `
                         <tr class="bg-slate-50/90">
                             <td colspan="10" class="px-10 py-3.5 text-[11px] text-slate-600">
-                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
                                     <div><span class="font-bold text-slate-400 uppercase block text-[9px]">Meta Campaign ID</span><span class="font-mono font-semibold">${escHtml(c.meta_campaign_id || '-')}</span></div>
                                     <div><span class="font-bold text-slate-400 uppercase block text-[9px]">Ubicación</span><span class="font-semibold">${escHtml(c.location_label || '-')}</span></div>
                                     <div><span class="font-bold text-slate-400 uppercase block text-[9px]">Título del Anuncio</span><span class="font-semibold">${escHtml(c.headline || '-')}</span></div>
+                                    <div><span class="font-bold text-slate-400 uppercase block text-[9px]">Pago / Facturación Meta</span><span class="font-semibold text-slate-800 block truncate">${escHtml(payLabel)}</span>${campInvoicesUrl ? `<a href="${escHtml(campInvoicesUrl)}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold hover:underline text-[10px]">Ver facturas ↗</a>` : ''}</div>
                                     <div><span class="font-bold text-slate-400 uppercase block text-[9px]">Destino</span>${c.landing_url ? `<a href="${escHtml(c.landing_url)}" target="_blank" class="text-blue-600 font-bold hover:underline truncate block">Abrir Landing ↗</a>` : '<span>-</span>'}</div>
                                 </div>
                             </td>
@@ -1594,49 +1621,212 @@
                 }
             },
 
+            updateDashboardBillingLink() {
+                const sel = document.getElementById('sync-ad-account-select');
+                const btn = document.getElementById('btn-dashboard-invoices');
+                if (!sel || !btn) return;
+                const val = sel.value || '';
+                if (!val) {
+                    btn.classList.add('hidden');
+                    return;
+                }
+                const numericAct = (sel.selectedOptions?.[0]?.dataset?.accountId || val.replace(/^act_/, '')).trim();
+                btn.href = `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericAct)}`;
+                btn.classList.remove('hidden');
+            },
+
+            markBillingReturn() {
+                this.awaitingBillingReturn = true;
+            },
+
             onAdAccountChange() {
                 const sel = document.getElementById('launch-ad-account');
                 const opt = sel?.selectedOptions?.[0];
                 const cur = opt?.dataset?.currency || this.setup?.tenant?.currency || 'EUR';
                 document.getElementById('launch-currency-label').textContent = cur;
-                this.renderPaymentMethodStatus(opt);
-            },
 
-            renderPaymentMethodStatus(opt) {
-                const box = document.getElementById('launch-payment-status');
-                if (!box) return;
-                const accVal = opt?.value || '';
-                if (!accVal) {
-                    box.classList.add('hidden');
+                const accId = opt?.value || '';
+                if (!accId) {
+                    this.currentPayment = null;
+                    document.getElementById('launch-payment-card')?.classList.add('hidden');
                     return;
                 }
-                const funding = (opt?.dataset?.funding || '').trim();
-                const numericAct = (opt?.dataset?.accountId || accVal.replace(/^act_/, '')).trim();
-                const billingUrl = `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(numericAct)}`;
 
-                if (funding) {
-                    box.className = 'mt-2 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-[11px] flex items-center justify-between gap-2';
-                    box.innerHTML = `
-                        <span class="flex items-center gap-1.5 font-semibold truncate">
-                            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                            <span class="truncate">Pago Meta: <strong>${escHtml(funding)}</strong></span>
-                        </span>
-                        <a href="${escHtml(billingUrl)}" target="_blank" class="text-[10px] font-bold text-emerald-700 hover:underline shrink-0">Gestionar ↗</a>
+                const cached = this.paymentCache[accId];
+                if (cached) {
+                    this.currentPayment = cached;
+                    this.renderPaymentCard(cached, false);
+                } else {
+                    this.verifyPaymentStatus(false);
+                }
+            },
+
+            async verifyPaymentStatus(fromFocus = false) {
+                const sel = document.getElementById('launch-ad-account');
+                const accId = sel?.value || '';
+                if (!accId) return;
+
+                if (!fromFocus) {
+                    this.renderPaymentCard(this.currentPayment, true);
+                }
+
+                try {
+                    const res = await fetch(`/api/ads/payment-status?adAccountId=${encodeURIComponent(accId)}`);
+                    const data = await res.json();
+                    if (!data.success || !data.payment) {
+                        if (!fromFocus) this.showToast(data.error || 'No se pudo verificar el estado de pago en Meta');
+                        if (this.currentPayment) this.renderPaymentCard(this.currentPayment, false);
+                        return;
+                    }
+
+                    const prevCanLaunch = this.currentPayment?.canLaunch;
+                    this.paymentCache[accId] = data.payment;
+                    this.currentPayment = data.payment;
+                    this.renderPaymentCard(data.payment, false);
+
+                    if (data.payment.canLaunch) {
+                        document.getElementById('launch-feedback')?.classList.add('hidden');
+                        if (fromFocus && !prevCanLaunch) {
+                            this.showToast('¡Tarjeta verificada en Meta! Ya puedes lanzar tu campaña.');
+                        } else if (!fromFocus) {
+                            this.showToast('Método de pago verificado en Meta');
+                        }
+                    } else if (!fromFocus) {
+                        this.showToast('Estado de facturación actualizado');
+                    }
+                } catch {
+                    if (!fromFocus) this.showToast('Error de conexión verificando el pago en Meta');
+                    if (this.currentPayment) this.renderPaymentCard(this.currentPayment, false);
+                }
+            },
+
+            renderPaymentCard(payment, loading = false) {
+                const card = document.getElementById('launch-payment-card');
+                if (!card) return;
+
+                if (loading) {
+                    card.className = 'rounded-2xl border border-blue-200 bg-blue-50/60 p-4 flex items-center gap-3 text-xs text-blue-900 font-semibold';
+                    card.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-600 shrink-0"></i><span>Verificando tarjeta y estado de facturación en Meta Ads...</span>';
+                    card.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                    return;
+                }
+
+                if (!payment) {
+                    card.classList.add('hidden');
+                    return;
+                }
+
+                const cur = payment.currency || 'EUR';
+                const capText = payment.spendCap > 0
+                    ? `Límite de gasto: ${this.formatCurrency(payment.amountSpent, cur)} / ${this.formatCurrency(payment.spendCap, cur)}`
+                    : '';
+
+                if (payment.severity === 'ok') {
+                    card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5';
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-xs font-extrabold text-emerald-950">Pago Directo en Meta Activo</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">${escHtml(payment.statusLabel)}</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-emerald-900 mt-0.5 truncate">${escHtml(payment.label || 'Tarjeta verificada en Meta')}</p>
+                                    <p class="text-[11px] text-emerald-800/80 mt-0.5">Meta cobrará directamente a tu cuenta (${escHtml(payment.accountName)}) y emitirá las facturas a nombre de tu empresa.${capText ? ' · ' + escHtml(capText) : ''}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="AdsApp.verifyPaymentStatus(false)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition-all">
+                                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Verificar
+                                </button>
+                                <a href="${escHtml(payment.billingUrl)}" target="_blank" rel="noopener noreferrer" onclick="AdsApp.markBillingReturn()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-all">
+                                    Cambiar tarjeta ↗
+                                </a>
+                                <a href="${escHtml(payment.invoicesUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-all">
+                                    Ver mis facturas ↗
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                } else if (payment.severity === 'error') {
+                    const balHtml = payment.balance > 0
+                        ? `<span class="inline-block font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-md">Saldo pendiente: ${escHtml(this.formatCurrency(payment.balance, cur))}</span>`
+                        : '';
+                    card.className = 'rounded-2xl border border-rose-300 bg-rose-50/90 p-4 space-y-2.5';
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                                </div>
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-xs font-extrabold text-rose-950">Cuenta Publicitaria Requiere Atención: ${escHtml(payment.statusLabel)}</span>
+                                        ${balHtml}
+                                    </div>
+                                    <p class="text-[11px] text-rose-900 leading-relaxed">${escHtml(payment.disableReasonLabel || payment.blockingMessage || 'Regulariza la facturación en Meta para volver a lanzar anuncios.')}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <a href="${escHtml(payment.billingUrl)}" target="_blank" rel="noopener noreferrer" onclick="AdsApp.markBillingReturn()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-sm transition-all">
+                                    Resolver pago en Meta ↗
+                                </a>
+                                <a href="${escHtml(payment.invoicesUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-bold transition-all">
+                                    Facturas ↗
+                                </a>
+                                <button type="button" onclick="AdsApp.verifyPaymentStatus(false)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-bold flex items-center gap-1 transition-all">
+                                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Verificar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else if (payment.severity === 'warning') {
+                    const isCap = Boolean(payment.spendCapReached);
+                    card.className = 'rounded-2xl border border-amber-300 bg-amber-50/90 p-4 space-y-2.5';
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                </div>
+                                <div class="space-y-1 min-w-0">
+                                    <span class="text-xs font-extrabold text-amber-950 block">${isCap ? 'Límite de gasto alcanzado en Meta Ads' : 'Falta vincular tu tarjeta en Meta Ads'}</span>
+                                    <p class="text-[11px] text-amber-900 leading-relaxed">${isCap
+                                        ? escHtml(capText + '. Amplía o quita el límite de gasto en Meta para continuar anunciando.')
+                                        : '1. Pulsa <strong>Vincular tarjeta en Meta</strong> · 2. Añade tu tarjeta en la pantalla oficial de Meta (facturas a tu nombre) · 3. Vuelve aquí y pulsa <strong>Verificar tarjeta</strong> sin perder tu vídeo ni tus textos.'
+                                    }</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <a href="${escHtml(payment.billingUrl)}" target="_blank" rel="noopener noreferrer" onclick="AdsApp.markBillingReturn()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold shadow-sm transition-all">
+                                    ${isCap ? 'Ajustar límite en Meta ↗' : 'Vincular tarjeta en Meta ↗'}
+                                </a>
+                                <button type="button" onclick="AdsApp.verifyPaymentStatus(false)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold flex items-center gap-1 transition-all">
+                                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Verificar tarjeta
+                                </button>
+                            </div>
+                        </div>
                     `;
                 } else {
-                    box.className = 'mt-2 p-2.5 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 text-[11px] flex flex-wrap items-center justify-between gap-2';
-                    box.innerHTML = `
-                        <span class="flex items-center gap-1.5 font-semibold">
-                            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
-                            Sin tarjeta detectada en Meta
-                        </span>
-                        <span class="flex items-center gap-2">
-                            <a href="${escHtml(billingUrl)}" target="_blank" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold">Vincular tarjeta ↗</a>
-                            <button type="button" onclick="AdsApp.loadSetup()" class="text-[10px] font-bold text-amber-800 hover:underline">Verificar</button>
-                        </span>
+                    card.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3 text-xs';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <i data-lucide="credit-card" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                            <span class="text-[11px] text-slate-700">Facturación directa en Meta (${escHtml(payment.accountName)}). Gestiona tu tarjeta o descarga tus facturas cuando quieras.</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="${escHtml(payment.billingUrl)}" target="_blank" rel="noopener noreferrer" onclick="AdsApp.markBillingReturn()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">Tarjeta en Meta ↗</a>
+                            <a href="${escHtml(payment.invoicesUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">Facturas ↗</a>
+                            <button type="button" onclick="AdsApp.verifyPaymentStatus(false)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">Verificar</button>
+                        </div>
                     `;
                 }
-                box.classList.remove('hidden');
+
+                card.classList.remove('hidden');
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
@@ -1932,6 +2122,14 @@
                 const feedback = document.getElementById('launch-feedback');
                 feedback.classList.add('hidden');
 
+                if (this.currentPayment && !this.currentPayment.canLaunch) {
+                    feedback.className = 'p-3 rounded-xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300';
+                    feedback.textContent = this.currentPayment.blockingMessage || 'Vincula y verifica tu tarjeta en Meta Ads antes de publicar la campaña.';
+                    feedback.classList.remove('hidden');
+                    document.getElementById('launch-payment-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
                 const videoFile = document.getElementById('launch-video-file').files[0];
                 const thumbFile = document.getElementById('launch-thumb-file').files[0];
                 if (!videoFile) {
@@ -1984,6 +2182,12 @@
                     const res = await fetch('/api/ads/launch', { method: 'POST', body: fd });
                     const data = await res.json();
                     if (!data.success) {
+                        if (data.paymentRequired && data.payment) {
+                            this.paymentCache[data.payment.adAccountId] = data.payment;
+                            this.currentPayment = data.payment;
+                            this.renderPaymentCard(data.payment, false);
+                            document.getElementById('launch-payment-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
                         feedback.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
                         feedback.textContent = data.error || 'No se pudo publicar la campaña.';
                         feedback.classList.remove('hidden');
