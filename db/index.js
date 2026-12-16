@@ -368,6 +368,34 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            ALTER TABLE tenants
+            ADD COLUMN IF NOT EXISTS sites_templates_seeded BOOLEAN DEFAULT FALSE;
+        `);
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS crm_site_catalogs (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                is_default BOOLEAN DEFAULT FALSE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+
+        await client.query(`
+            ALTER TABLE crm_sites
+            ADD COLUMN IF NOT EXISTS catalog_id TEXT REFERENCES crm_site_catalogs(id) ON DELETE SET NULL,
+            ADD COLUMN IF NOT EXISTS template_key TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS is_standard_template BOOLEAN DEFAULT FALSE;
+        `);
+
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_site_catalogs_tenant_id ON crm_site_catalogs(tenant_id);`);
+        await client.query(`CREATE INDEX IF NOT EXISTS idx_crm_sites_catalog_id ON crm_sites(catalog_id);`);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS site_assets (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

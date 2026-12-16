@@ -47,9 +47,32 @@
                 <h2 class="text-lg font-extrabold text-slate-900">Tus Landing Pages y Embudos</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Crea landings clásicas o con botones + formulario en carrusel, listas para conectar a tus vídeos de Meta.</p>
             </div>
-            <button onclick="SitesApp.newSite()" class="stela-btn-primary text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
-                <i data-lucide="plus" class="w-4 h-4"></i> Crear Nueva Landing Page
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="layout-template" class="w-4 h-4"></i> Plantillas Estándar
+                </button>
+                <button onclick="SitesApp.newSite()" class="stela-btn-primary text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Crear Nueva Landing Page
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA DE CATÁLOGOS EDITABLES -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="folder-kanban" class="w-4 h-4 text-slate-500"></i>
+                    <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Catálogos de Landing Pages</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-rename-active-catalog" onclick="SitesApp.renameActiveCatalog()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Renombrar catálogo</button>
+                    <button type="button" id="btn-delete-active-catalog" onclick="SitesApp.deleteActiveCatalog()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Eliminar catálogo</button>
+                    <button type="button" onclick="SitesApp.createCatalog()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1">
+                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Nuevo Catálogo
+                    </button>
+                </div>
+            </div>
+            <div id="catalogs-bar" class="flex flex-wrap items-center gap-2"></div>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
@@ -185,6 +208,10 @@
                             </div>
                         </div>
                         <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Catálogo asignado</label>
+                            <select id="ed-catalog" onchange="SitesApp.syncFromInputs()" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-semibold"></select>
+                        </div>
+                        <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">¿Para qué es esta Landing / Oferta?</label>
                             <input type="text" id="ed-purpose" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Captación de clientes desde Meta Ads"
                                 class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
@@ -248,6 +275,11 @@
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Subtítulo del formulario</label>
                                 <input type="text" id="ed-form-subtitle" oninput="SitesApp.syncFromInputs()"
                                     class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Nota informativa del formulario (aviso visible)</label>
+                                <textarea id="ed-form-info-note" rows="2" oninput="SitesApp.syncFromInputs()" placeholder="Ej. Nota informativa: Tus datos se tratan con total confidencialidad y sin compromiso."
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500"></textarea>
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-500 mb-1">Texto del botón final (CTA)</label>
@@ -428,6 +460,9 @@
                             <button type="button" onclick="SitesApp.addSelectedField()" class="w-full stela-btn-primary font-bold py-2 rounded-lg transition-all">
                                 + Añadir al Formulario
                             </button>
+                            <button type="button" onclick="SitesApp.addInfoNotesField()" class="w-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold py-2 rounded-lg transition-all">
+                                + Añadir campo "Notas Informativas"
+                            </button>
                         </div>
 
                         <div class="space-y-2">
@@ -449,8 +484,25 @@
         </div>
     </div>
 
+    <!-- MODAL GALERÍA DE PLANTILLAS ESTÁNDAR -->
+    <div id="modal-templates" onclick="if(event.target === this) SitesApp.closeTemplatesModal()" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Plantillas Estándar de tu Sector</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Crea una landing nueva preconfigurada con los datos y propiedades de tu empresa. Todo es 100% editable.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="tpl-target-catalog" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700 outline-none"></select>
+                    <button type="button" onclick="SitesApp.closeTemplatesModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 text-xl leading-none font-bold">&times;</button>
+                </div>
+            </div>
+            <div id="templates-grid" class="p-6 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+    </div>
+
     <script>
-        const DEFAULT_PRIVACY_URL = 'https://s3.privyr.com/privacy/privacy-policy.html?d=eyJlbWFpbCI6InZpY3RvcmN1ZXN0b0B4dHVjYXNhLmNvbSIsImNvbXBhbnkiOiJ4dHVjYXNhIHNvbHVjaW9uZXMgaW5tb2JpbGlhcmlhcyBTLkwiLCJnZW5fYXQiOiIyMDI1LTEwLTAyVDExOjM4OjI2LjYwNFoifQ==';
+        const DEFAULT_PRIVACY_URL = '';
         const DEFAULT_FOOTER_TEXT = 'Hecho por Stelafunnels · {{year}} · {{empresa}} | Todos los derechos reservados';
         const DEFAULT_DISCLAIMER = 'Este sitio no forma parte del sitio web de Facebook o Facebook Inc. Además, este sitio NO está respaldado por Facebook de ninguna manera. FACEBOOK es una marca registrada de FACEBOOK, Inc.';
 
@@ -496,6 +548,10 @@
         const SitesApp = {
             user: null,
             sites: [],
+            catalogs: [],
+            templates: [],
+            tenantProfile: {},
+            selectedCatalogId: 'all',
             availableFields: [],
             currentSiteId: null,
             currentDeviceKey: 'desktop',
@@ -543,8 +599,153 @@
                 const data = await res.json();
                 if (data.success) {
                     this.sites = data.sites || [];
+                    this.catalogs = data.catalogs || [];
+                    this.templates = data.templates || [];
+                    this.tenantProfile = data.tenantProfile || {};
+                    if (this.selectedCatalogId !== 'all' && !this.catalogs.some(c => c.id === this.selectedCatalogId)) {
+                        this.selectedCatalogId = 'all';
+                    }
+                    this.renderCatalogsBar();
+                    this.populateCatalogDropdowns();
                     this.renderList();
                 }
+            },
+
+            populateCatalogDropdowns() {
+                const opts = this.catalogs.map(c => '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>').join('');
+                const edCat = document.getElementById('ed-catalog');
+                if (edCat) edCat.innerHTML = opts || '<option value="">Sin catálogo</option>';
+                const tplCat = document.getElementById('tpl-target-catalog');
+                if (tplCat) tplCat.innerHTML = opts || '<option value="">Sin catálogo</option>';
+            },
+
+            selectCatalog(catId) {
+                this.selectedCatalogId = catId;
+                this.renderCatalogsBar();
+                this.renderList();
+            },
+
+            renderCatalogsBar() {
+                const bar = document.getElementById('catalogs-bar');
+                if (!bar) return;
+                const isAll = this.selectedCatalogId === 'all';
+                const totalCount = this.sites.length;
+                let htmlOut = '<button type="button" onclick="SitesApp.selectCatalog(\'all\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-2 ' + (isAll ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100") + '">Todos <span class="px-1.5 py-0.5 rounded-md text-[10px] ' + (isAll ? "bg-white/20 text-white" : "bg-slate-200 text-slate-600") + '">' + totalCount + '</span></button>';
+                for (const c of this.catalogs) {
+                    const active = this.selectedCatalogId === c.id;
+                    const cnt = this.sites.filter(s => s.catalog_id === c.id).length;
+                    htmlOut += '<button type="button" onclick="SitesApp.selectCatalog(\'' + escapeHtml(c.id) + '\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-2 ' + (active ? "stela-btn-primary border-transparent shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100") + '">' + escapeHtml(c.name) + ' <span class="px-1.5 py-0.5 rounded-md text-[10px] ' + (active ? "bg-black/20 text-white" : "bg-slate-200 text-slate-600") + '">' + cnt + '</span></button>';
+                }
+                bar.innerHTML = htmlOut;
+                document.getElementById('btn-rename-active-catalog')?.classList.toggle('hidden', isAll);
+                document.getElementById('btn-delete-active-catalog')?.classList.toggle('hidden', isAll || this.catalogs.length <= 1);
+            },
+
+            async createCatalog() {
+                const name = prompt('Nombre del nuevo catálogo (ej. Captación, Compradores, Promociones):');
+                if (!name || !name.trim()) return;
+                const res = await fetch("/api/sites/catalogs", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: name.trim() })
+                });
+                const data = await res.json();
+                if (!data.success) { alert(data.error || "No se pudo crear el catálogo."); return; }
+                this.selectedCatalogId = data.catalog.id;
+                await this.loadSites();
+            },
+
+            async renameActiveCatalog() {
+                const cat = this.catalogs.find(c => c.id === this.selectedCatalogId);
+                if (!cat) return;
+                const nextName = prompt("Nuevo nombre para el catálogo:", cat.name);
+                if (!nextName || !nextName.trim() || nextName.trim() === cat.name) return;
+                const res = await fetch("/api/sites/catalogs/" + encodeURIComponent(cat.id), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: nextName.trim() })
+                });
+                const data = await res.json();
+                if (!data.success) { alert(data.error || "No se pudo renombrar el catálogo."); return; }
+                await this.loadSites();
+            },
+
+            async deleteActiveCatalog() {
+                const cat = this.catalogs.find(c => c.id === this.selectedCatalogId);
+                if (!cat) return;
+                if (!confirm("¿Eliminar el catálogo \"" + cat.name + "\"? Sus landing pages se moverán automáticamente a otro catálogo.")) return;
+                const res = await fetch("/api/sites/catalogs/" + encodeURIComponent(cat.id), { method: "DELETE" });
+                const data = await res.json();
+                if (!data.success) { alert(data.error || "No se pudo eliminar el catálogo."); return; }
+                this.selectedCatalogId = 'all';
+                await this.loadSites();
+            },
+
+            openTemplatesModal() {
+                this.populateCatalogDropdowns();
+                const sel = document.getElementById("tpl-target-catalog");
+                if (sel && this.selectedCatalogId !== 'all') sel.value = this.selectedCatalogId;
+                const grid = document.getElementById("templates-grid");
+                if (!this.templates.length) {
+                    grid.innerHTML = '<div class="col-span-3 p-8 text-center text-xs text-slate-400">No hay plantillas disponibles para este sector.</div>';
+                } else {
+                    grid.innerHTML = this.templates.map(t => {
+                        const bens = (t.benefits || []).slice(0, 3).map(b => '<li class="flex items-start gap-1.5 text-[11px] text-slate-600"><span class="text-emerald-600 font-black">✓</span><span>' + escapeHtml(b) + '</span></li>').join("");
+                        return '<div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-4 bg-slate-50/50 hover:border-slate-400 transition-all">' +
+                            '<div class="space-y-2">' +
+                                '<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full stela-badge-soft">' + escapeHtml(t.badge || "Plantilla Estándar") + '</span>' +
+                                '<h4 class="text-sm font-extrabold text-slate-900 leading-snug">' + escapeHtml(t.headline || t.name) + '</h4>' +
+                                '<p class="text-[11px] text-slate-500 leading-relaxed">' + escapeHtml(t.subheadline || "") + '</p>' +
+                                '<ul class="space-y-1 pt-1">' + bens + '</ul>' +
+                            '</div>' +
+                            '<button type="button" onclick="SitesApp.createFromTemplate(\'' + escapeHtml(t.template_key) + '\')" class="w-full stela-btn-primary text-xs font-extrabold py-2.5 rounded-xl shadow-sm transition-all">Usar esta plantilla</button>' +
+                        '</div>';
+                    }).join("");
+                }
+                document.getElementById("modal-templates").classList.remove("hidden");
+            },
+
+            closeTemplatesModal() {
+                document.getElementById("modal-templates")?.classList.add("hidden");
+            },
+
+            async createFromTemplate(templateKey) {
+                const catalogId = document.getElementById("tpl-target-catalog")?.value || "";
+                const res = await fetch("/api/sites/from-template", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ templateKey, catalogId })
+                });
+                const data = await res.json();
+                if (!data.success) { alert(data.error || "No se pudo crear la landing."); return; }
+                this.closeTemplatesModal();
+                await this.loadSites();
+                this.openBuilder(data.site.id);
+            },
+
+            async duplicateSite(siteId) {
+                const res = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/duplicate", { method: "POST" });
+                const data = await res.json();
+                if (!data.success) { alert(data.error || "No se pudo duplicar."); return; }
+                await this.loadSites();
+            },
+
+            addInfoNotesField() {
+                if (this.state.form_fields.some(f => f.field_key === "notas_informativas")) {
+                    alert("El campo Notas informativas ya está añadido en este formulario.");
+                    return;
+                }
+                this.state.form_fields.push({
+                    id: "std_notas_" + Date.now(),
+                    name: "Notas informativas",
+                    field_key: "notas_informativas",
+                    field_type: "textarea",
+                    options: [],
+                    is_required: false,
+                    placeholder: "Añade cualquier comentario o información adicional..."
+                });
+                this.renderActiveFields();
+                this.renderPreview();
             },
 
             async loadAvailableFields() {
@@ -570,45 +771,45 @@
 
             renderList() {
                 const tbody = document.getElementById('sites-table-body');
-                if (!this.sites.length) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Aún no has creado ninguna landing page. Pulsa <strong>Crear Nueva Landing Page</strong> para empezar.</td></tr>`;
+                const list = this.selectedCatalogId === 'all'
+                    ? this.sites
+                    : this.sites.filter(s => s.catalog_id === this.selectedCatalogId);
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">No hay landing pages en este catálogo todavía. Usa <strong>Plantillas Estándar</strong> o pulsa <strong>Crear Nueva Landing Page</strong>.</td></tr>';
                     return;
                 }
 
-                tbody.innerHTML = this.sites.map(s => {
-                    const liveUrl = `${window.location.origin}/p/${s.slug}`;
+                tbody.innerHTML = list.map(s => {
+                    const liveUrl = window.location.origin + "/p/" + s.slug;
                     const fieldCount = Array.isArray(s.form_fields) ? s.form_fields.length : 0;
-                    const published = s.status === 'published';
-                    const layoutLabel = s.design_config?.layoutMode === 'buttons_modal' ? 'Botones + Form' : 'Oferta + Form';
-                    const styleLabel = s.design_config?.formStyle === 'carousel' ? 'Carrusel' : 'Clásico';
+                    const published = s.status === "published";
+                    const layoutLabel = s.design_config?.layoutMode === "buttons_modal" ? "Botones + Form" : "Oferta + Form";
+                    const styleLabel = s.design_config?.formStyle === "carousel" ? "Carrusel" : "Clásico";
+                    const catObj = this.catalogs.find(c => c.id === s.catalog_id);
+                    const catLabel = s.catalog_name || catObj?.name || "";
+                    const catBadge = catLabel ? '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">' + escapeHtml(catLabel) + '</span>' : "";
+                    const stdBadge = s.is_standard_template ? '<span class="px-2 py-0.5 rounded stela-badge-soft text-[10px] font-bold">Plantilla fija</span>' : "";
 
-                    return `
-                        <tr class="hover:bg-slate-50">
-                            <td class="p-4">
-                                <div class="font-extrabold text-slate-900 cursor-pointer hover:underline" onclick="SitesApp.openBuilder('${s.id}')">${escapeHtml(s.name)}</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(s.offer_purpose || 'Sin descripción de oferta')}</div>
-                            </td>
-                            <td class="p-4">
-                                <div class="flex items-center gap-1.5">
-                                    <a href="${liveUrl}" target="_blank" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/${escapeHtml(s.slug)}</a>
-                                    <button onclick="SitesApp.copyUrl('${liveUrl}')" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button>
-                                </div>
-                            </td>
-                            <td class="p-4 font-semibold text-slate-600">${layoutLabel} · ${styleLabel} (${fieldCount})</td>
-                            <td class="p-4 font-semibold text-slate-700">${s.views_count || 0} visitas · <span class="text-emerald-600 font-extrabold">${s.leads_count || 0} leads</span></td>
-                            <td class="p-4">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${published ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
-                                    ${published ? 'Publicado' : 'Borrador'}
-                                </span>
-                            </td>
-                            <td class="p-4 text-right space-x-2 whitespace-nowrap">
-                                <button onclick="SitesApp.openBuilder('${s.id}')" class="stela-text-soft font-bold hover:underline">Editar</button>
-                                <a href="${liveUrl}" target="_blank" class="text-slate-600 font-bold hover:underline">Abrir</a>
-                                <button onclick="SitesApp.deleteSite('${s.id}')" class="text-rose-600 font-bold hover:underline">Eliminar</button>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
+                    return '<tr class="hover:bg-slate-50">' +
+                        '<td class="p-4">' +
+                            '<div class="flex items-center gap-2 flex-wrap">' +
+                                '<span class="font-extrabold text-slate-900 cursor-pointer hover:underline" onclick="SitesApp.openBuilder(\'' + s.id + '\')">' + escapeHtml(s.name) + '</span>' +
+                                catBadge + stdBadge +
+                            '</div>' +
+                            '<div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(s.offer_purpose || "Sin descripción de oferta") + '</div>' +
+                        '</td>' +
+                        '<td class="p-4"><div class="flex items-center gap-1.5"><a href="' + liveUrl + '" target="_blank" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/' + escapeHtml(s.slug) + '</a><button onclick="SitesApp.copyUrl(\'' + liveUrl + '\')" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button></div></td>' +
+                        '<td class="p-4 font-semibold text-slate-600">' + layoutLabel + ' · ' + styleLabel + ' (' + fieldCount + ')</td>' +
+                        '<td class="p-4 font-semibold text-slate-700">' + (s.views_count || 0) + ' visitas · <span class="text-emerald-600 font-extrabold">' + (s.leads_count || 0) + ' leads</span></td>' +
+                        '<td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ' + (published ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200") + '">' + (published ? "Publicado" : "Borrador") + '</span></td>' +
+                        '<td class="p-4 text-right space-x-2 whitespace-nowrap">' +
+                            '<button onclick="SitesApp.openBuilder(\'' + s.id + '\')" class="stela-text-soft font-bold hover:underline">Editar</button>' +
+                            '<button onclick="SitesApp.duplicateSite(\'' + s.id + '\')" class="text-indigo-600 font-bold hover:underline">Duplicar</button>' +
+                            '<a href="' + liveUrl + '" target="_blank" class="text-slate-600 font-bold hover:underline">Abrir</a>' +
+                            '<button onclick="SitesApp.deleteSite(\'' + s.id + '\')" class="text-rose-600 font-bold hover:underline">Eliminar</button>' +
+                        '</td>' +
+                    '</tr>';
+                }).join("");
             },
 
             copyUrl(url) {
@@ -632,12 +833,13 @@
                 return {
                     name: 'Nueva Oferta Comercial',
                     slug: 'nueva-oferta-' + Math.floor(100 + Math.random() * 900),
+                    catalog_id: this.selectedCatalogId !== 'all' ? this.selectedCatalogId : (this.catalogs[0]?.id || null),
                     offer_purpose: 'Captación de clientes desde Meta Ads',
                     status: 'published',
                     design_config: {
                         layoutMode: 'hero_form',
                         formStyle: 'carousel',
-                        logoUrl: '',
+                        logoUrl: this.tenantProfile?.logo_url || '',
                         logoWidth: 160,
                         bgType: 'gradient',
                         bgColor: '#0f172a',
@@ -661,9 +863,9 @@
                         headline: 'Solicita tu propuesta sin compromiso',
                         subheadline: 'Déjanos tus datos y un especialista de nuestro equipo te contactará con una solución adaptada a tus necesidades.',
                         benefits: ['Respuesta rápida en menos de 24h', 'Asesoramiento 100% personalizado', 'Sin compromiso'],
-                        headerPhone: '',
-                        contactEmail: this.user?.email || '',
-                        address: '',
+                        headerPhone: this.tenantProfile?.phone || '',
+                        contactEmail: this.tenantProfile?.contact_email || this.user?.email || '',
+                        address: this.tenantProfile?.address || '',
                         buttons: [
                             { title: 'Solicitar Presupuesto / Valoración', subtitle: 'Completa el formulario en 1 minuto', action: 'form', url: '' },
                             { title: 'Ver Catálogo de Servicios', subtitle: 'Descubre nuestras soluciones', action: 'form', url: '' },
@@ -671,6 +873,7 @@
                         ],
                         formTitle: 'Rellena el formulario',
                         formSubtitle: 'Te contactaremos lo antes posible.',
+                        formInfoNote: 'Nota informativa: Tus datos se tratan de forma confidencial y te contactaremos sin compromiso.',
                         ctaText: 'Solicitar información ahora',
                         thankYouMessage: '¡Gracias! Hemos recibido tus datos y ya están registrados en nuestro equipo.',
                         footerText: DEFAULT_FOOTER_TEXT,
@@ -704,6 +907,7 @@
                 this.state = {
                     name: found.name,
                     slug: found.slug,
+                    catalog_id: found.catalog_id || this.catalogs[0]?.id || null,
                     offer_purpose: found.offer_purpose || '',
                     status: found.status || 'published',
                     design_config: { ...def.design_config, ...(found.design_config || {}) },
@@ -738,6 +942,9 @@
                 document.getElementById('ed-form-style').value = d.formStyle || 'carousel';
                 document.getElementById('ed-name').value = s.name;
                 document.getElementById('ed-slug').value = s.slug;
+                this.populateCatalogDropdowns();
+                const edCat = document.getElementById('ed-catalog');
+                if (edCat) edCat.value = s.catalog_id || this.catalogs[0]?.id || '';
                 document.getElementById('ed-purpose').value = s.offer_purpose;
                 document.getElementById('ed-badge').value = c.badge || '';
                 document.getElementById('ed-headline').value = c.headline || '';
@@ -748,6 +955,7 @@
                 document.getElementById('ed-address').value = c.address || '';
                 document.getElementById('ed-form-title').value = c.formTitle || '';
                 document.getElementById('ed-form-subtitle').value = c.formSubtitle || '';
+                document.getElementById('ed-form-info-note').value = c.formInfoNote || '';
                 document.getElementById('ed-cta').value = c.ctaText || '';
                 document.getElementById('ed-thanks').value = c.thankYouMessage || '';
                 document.getElementById('ed-footer-text').value = c.footerText || DEFAULT_FOOTER_TEXT;
@@ -908,6 +1116,7 @@
                 if (!this.state) return;
                 this.state.name = document.getElementById('ed-name').value;
                 this.state.slug = toSlug(document.getElementById('ed-slug').value);
+                this.state.catalog_id = document.getElementById('ed-catalog')?.value || this.state.catalog_id || null;
                 this.state.offer_purpose = document.getElementById('ed-purpose').value;
 
                 const c = this.state.content_config;
@@ -920,6 +1129,7 @@
                 c.address = document.getElementById('ed-address').value;
                 c.formTitle = document.getElementById('ed-form-title').value;
                 c.formSubtitle = document.getElementById('ed-form-subtitle').value;
+                c.formInfoNote = document.getElementById('ed-form-info-note').value;
                 c.ctaText = document.getElementById('ed-cta').value;
                 c.thankYouMessage = document.getElementById('ed-thanks').value;
                 c.footerText = document.getElementById('ed-footer-text').value;
@@ -1114,6 +1324,7 @@
                                 ${this.renderFieldPreviewInput(currentField, effBodySize)}
                             </div>
 
+                            ${c.formInfoNote && c.formInfoNote.trim() ? '<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>' + escapeHtml(c.formInfoNote) + '</span></div>' : ''}
                             <div class="flex items-center gap-2 pt-1">
                                 ${idx > 0 ? `<button type="button" onclick="SitesApp.stepPreviewCarousel(-1)" class="w-1/3 py-3 rounded-xl font-bold border border-slate-300 text-slate-700" style="font-size:${effBodySize}px;">← Atrás</button>` : ''}
                                 <button type="button" onclick="${isLast ? '' : 'SitesApp.stepPreviewCarousel(1)'}" class="flex-1 py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
@@ -1124,8 +1335,12 @@
                     `;
                 }
 
+                const infoNoteHtml = c.formInfoNote && c.formInfoNote.trim()
+                    ? '<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>' + escapeHtml(c.formInfoNote) + '</span></div>'
+                    : '';
                 const fieldsHtml = fields.map((f, i) => {
-                    const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || (i === fields.length - 1 && fields.length % 2 === 1);
+                    const fk = String(f.field_key || '').toLowerCase();
+                    const isWide = ['textarea', 'image', 'select'].includes(f.field_type) || fk.includes('ciudad') || fk.includes('direccion') || fk.includes('notas') || (i === fields.length - 1 && fields.length % 2 === 1);
                     const spanClass = isWide ? 'col-span-2' : 'col-span-1';
                     const req = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
                     return `<div class="${spanClass}"><label class="block font-bold mb-1 truncate" style="font-size:${Math.max(11, effBodySize - 2)}px;">${escapeHtml(f.name)}${req}</label>${this.renderFieldPreviewInput(f, effBodySize)}</div>`;
@@ -1139,6 +1354,7 @@
                             <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">${fieldsHtml}</div>
+                        ${infoNoteHtml}
                         <button type="button" class="w-full py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
                             ${escapeHtml(c.ctaText || 'Enviar')}
                         </button>

@@ -101,6 +101,11 @@
                             <form id="dynamic-lead-form" novalidate onsubmit="PublicLanding.submitForm(event)" class="space-y-4">
                                 <div id="dynamic-fields-slot" class="lp-fields-grid grid grid-cols-2 gap-3"></div>
 
+                                <div id="form-info-note-box" class="hidden p-3 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2">
+                                    <span class="font-extrabold text-slate-500 shrink-0">ℹ</span>
+                                    <span id="form-info-note-text"></span>
+                                </div>
+
                                 <div id="form-error-box" class="hidden p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"></div>
 
                                 <!-- CONTROLES CARRUSEL -->
@@ -151,7 +156,7 @@
     </div>
 
     <script>
-        const DEFAULT_PRIVACY_URL = 'https://s3.privyr.com/privacy/privacy-policy.html?d=eyJlbWFpbCI6InZpY3RvcmN1ZXN0b0B4dHVjYXNhLmNvbSIsImNvbXBhbnkiOiJ4dHVjYXNhIHNvbHVjaW9uZXMgaW5tb2JpbGlhcmlhcyBTLkwiLCJnZW5fYXQiOiIyMDI1LTEwLTAyVDExOjM4OjI2LjYwNFoifQ==';
+        const DEFAULT_PRIVACY_URL = '';
         const DEFAULT_FOOTER_TEXT = 'Hecho por Stelafunnels · {{year}} · {{empresa}} | Todos los derechos reservados';
 
         const GOOGLE_FONTS = {
@@ -370,6 +375,13 @@
                 formSub.textContent = c.formSubtitle || 'Rellena el formulario y nos pondremos en contacto contigo.';
                 formSub.style.fontSize = `${Math.max(12, bodySize - 1)}px`;
 
+                const infoBox = document.getElementById("form-info-note-box");
+                const infoText = document.getElementById("form-info-note-text");
+                if (infoBox && infoText && c.formInfoNote && String(c.formInfoNote).trim()) {
+                    infoText.textContent = String(c.formInfoNote).trim();
+                    infoBox.classList.remove("hidden");
+                }
+
                 // Renderizar campos
                 const slot = document.getElementById('dynamic-fields-slot');
                 if (this.isCarousel) {
@@ -454,7 +466,8 @@
             },
 
             renderFieldInput(f, index, total, bodySize, currency, carouselMode) {
-                const isWide = carouselMode || ['textarea', 'image', 'select'].includes(f.field_type) || (index === total - 1 && total % 2 === 1);
+                const fk = String(f.field_key || '').toLowerCase();
+                const isWide = carouselMode || ['textarea', 'image', 'select'].includes(f.field_type) || fk.includes('ciudad') || fk.includes('direccion') || fk.includes('notas') || (index === total - 1 && total % 2 === 1);
                 const spanClass = carouselMode ? 'carousel-slide' : (isWide ? 'col-span-2' : 'col-span-1');
                 const reqAttr = f.is_required ? 'required' : '';
                 const reqMark = f.is_required ? ' <span class="text-rose-500">*</span>' : '';
