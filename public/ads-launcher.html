@@ -1222,7 +1222,7 @@
                     const subtitle = c.site_name ? `Landing Page · ${c.site_name}` : (c.landing_url ? 'Landing Page' : (c.objective || 'Meta Ads'));
 
                     const numericAct = String(c.ad_account_id || '').replace(/^act_/, '');
-                    const campInvoicesUrl = numericAct ? `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericAct)}` : '';
+                    const campInvoicesUrl = numericAct ? `https://adsmanager.facebook.com/ads/manager/billing/transactions/?act=${encodeURIComponent(numericAct)}` : '';
                     const payLabel = c.payment_method_label || c.payment_account_name || c.ad_account_id || 'Facturación Meta';
                     const detailRow = isExpanded ? `
                         <tr class="bg-slate-50/90">
@@ -1631,7 +1631,7 @@
                     return;
                 }
                 const numericAct = (sel.selectedOptions?.[0]?.dataset?.accountId || val.replace(/^act_/, '')).trim();
-                btn.href = `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericAct)}`;
+                btn.href = `https://adsmanager.facebook.com/ads/manager/billing/transactions/?act=${encodeURIComponent(numericAct)}`;
                 btn.classList.remove('hidden');
             },
 

@@ -246,8 +246,8 @@ function normalizeMetaPaymentInfo(rawAccount, checkedFunding = true) {
     const amountSpent = Number.isFinite(amountSpentRaw) ? Number((amountSpentRaw / 100).toFixed(2)) : 0;
     const spendCapReached = spendCap > 0 && amountSpent >= spendCap;
 
-    const billingUrl = `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(numericId)}`;
-    const invoicesUrl = `https://business.facebook.com/billing_hub/accounts/details?asset_id=${encodeURIComponent(numericId)}`;
+    const billingUrl = `https://adsmanager.facebook.com/ads/manager/account_settings/account_billing/?act=${encodeURIComponent(numericId)}`;
+    const invoicesUrl = `https://adsmanager.facebook.com/ads/manager/billing/transactions/?act=${encodeURIComponent(numericId)}`;
     const statusLabel = META_ACCOUNT_STATUS_LABELS[accountStatus] || `Estado ${accountStatus}`;
     const disableReasonLabel = META_DISABLE_REASON_LABELS[disableReason] || '';
 
