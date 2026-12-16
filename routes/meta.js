@@ -139,6 +139,14 @@ router.post('/select-page', requireAuth, async (req, res) => {
             [pageId, tenantId, finalPageName, encryptToken(finalPageToken)]
         );
 
+        await pool.query(
+            `UPDATE tenants
+             SET default_meta_page_id = $1,
+                 default_meta_page_name = $2
+             WHERE id = $3`,
+            [pageId, finalPageName, tenantId]
+        );
+
         req.session.selectedPageId = pageId;
         res.json({
             success: true,

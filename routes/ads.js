@@ -209,7 +209,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
         const tenantId = req.session.user.tenantId;
         const accessToken = await getTenantMetaToken(tenantId);
 
-        const [sitesRes, tenantRes, lastSyncRes] = await Promise.all([
+        const [sitesRes, tenantRes, lastSyncRes, linkedPageRes] = await Promise.all([
             pool.query(
                 `SELECT id, name, slug, offer_purpose, status
                  FROM crm_sites
@@ -218,18 +218,31 @@ router.get('/setup', requireClientAuth, async (req, res) => {
                 [tenantId]
             ),
             pool.query(`SELECT * FROM tenants WHERE id = $1`, [tenantId]),
-            pool.query(`SELECT MAX(updated_at) AS last_update FROM crm_ad_campaigns WHERE tenant_id = $1`, [tenantId])
+            pool.query(`SELECT MAX(updated_at) AS last_update FROM crm_ad_campaigns WHERE tenant_id = $1`, [tenantId]),
+            pool.query(
+                `SELECT page_id, page_name
+                 FROM meta_pages
+                 WHERE tenant_id = $1
+                 ORDER BY updated_at DESC
+                 LIMIT 1`,
+                [tenantId]
+            )
         ]);
 
         const tRow = tenantRes.rows[0] || {};
+        const linkedPage = linkedPageRes.rows[0] || null;
         const tenant = {
             name: tRow.name || 'Mi Empresa',
             country: tRow.country || 'ES',
+            city: tRow.city || '',
             currency: tRow.currency || 'EUR',
             industry: tRow.industry || 'general',
             legal_name: tRow.legal_name || '',
             dsa_beneficiary: tRow.dsa_beneficiary || '',
-            dsa_payer: tRow.dsa_payer || ''
+            dsa_payer: tRow.dsa_payer || '',
+            default_meta_page_id: tRow.default_meta_page_id || linkedPage?.page_id || '',
+            default_meta_page_name: tRow.default_meta_page_name || linkedPage?.page_name || '',
+            default_meta_ad_account_id: tRow.default_meta_ad_account_id || ''
         };
         const lastUpdate = lastSyncRes.rows[0]?.last_update || null;
 
@@ -248,7 +261,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
         const [adAccResp, pagesResp] = await Promise.all([
             fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/adaccounts` +
-                `?fields=id,name,account_id,currency,account_status&limit=50&access_token=${encodeURIComponent(accessToken)}`
+                `?fields=id,name,account_id,currency,account_status,funding_source_details&limit=50&access_token=${encodeURIComponent(accessToken)}`
             ),
             fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/accounts` +
@@ -256,11 +269,32 @@ router.get('/setup', requireClientAuth, async (req, res) => {
             )
         ]);
 
-        const adAccData = await adAccResp.json();
-        const pagesData = await pagesResp.json();
+        let adAccData = await adAccResp.json();
+        if (adAccData.error) {
+            const fallbackResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/me/adaccounts` +
+                `?fields=id,name,account_id,currency,account_status&limit=50&access_token=${encodeURIComponent(accessToken)}`
+            );
+            const fallbackData = await fallbackResp.json();
+            if (!fallbackData.error) adAccData = fallbackData;
+        }
 
+        const pagesData = await pagesResp.json();
         const adAccounts = Array.isArray(adAccData.data) ? adAccData.data : [];
         const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+
+        // Resolver y fijar automáticamente la página del cliente si aún no estaba guardada
+        const matchedPinned = pages.find((p) => p.id === tenant.default_meta_page_id) || pages[0] || null;
+        if (matchedPinned && (!tRow.default_meta_page_id || tRow.default_meta_page_id !== matchedPinned.id && !pages.some((p) => p.id === tRow.default_meta_page_id))) {
+            tenant.default_meta_page_id = matchedPinned.id;
+            tenant.default_meta_page_name = matchedPinned.name || '';
+            await pool.query(
+                `UPDATE tenants SET default_meta_page_id = $1, default_meta_page_name = $2 WHERE id = $3`,
+                [matchedPinned.id, matchedPinned.name || "", tenantId]
+            ).catch(() => {});
+        } else if (matchedPinned) {
+            tenant.default_meta_page_name = matchedPinned.name || tenant.default_meta_page_name;
+        }
 
         const warning = adAccData.error
             ? extractMetaError(adAccData, 'Reconecta Meta para habilitar permisos de anuncios (ads_management).')
@@ -279,6 +313,41 @@ router.get('/setup', requireClientAuth, async (req, res) => {
     } catch (err) {
         console.error('Error en /api/ads/setup:', err);
         res.status(500).json({ success: false, error: 'Error al consultar la configuración de Meta Ads.' });
+    }
+});
+
+// ==========================================
+// 1B. GUARDAR PÁGINA Y CUENTA PUBLICITARIA FIJA DEL CLIENTE
+// ==========================================
+router.put('/default-page', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const pageId = String(req.body?.pageId || '').trim();
+        const pageName = String(req.body?.pageName || '').trim();
+        const adAccountId = String(req.body?.adAccountId || '').trim();
+
+        if (!pageId) {
+            return res.status(400).json({ success: false, error: 'Selecciona una página de Facebook válida.' });
+        }
+
+        await pool.query(
+            `UPDATE tenants
+             SET default_meta_page_id = $1,
+                 default_meta_page_name = $2,
+                 default_meta_ad_account_id = CASE WHEN $3 <> '' THEN $3 ELSE default_meta_ad_account_id END
+             WHERE id = $4`,
+            [pageId, pageName, adAccountId, tenantId]
+        );
+
+        res.json({
+            success: true,
+            default_meta_page_id: pageId,
+            default_meta_page_name: pageName,
+            default_meta_ad_account_id: adAccountId
+        });
+    } catch (err) {
+        console.error('Error guardando página fija:', err);
+        res.status(500).json({ success: false, error: 'No se pudo fijar la página del cliente.' });
     }
 });
 
@@ -570,6 +639,15 @@ router.post(
                     JSON.stringify(initialMetrics)
                 ]
             );
+
+            await pool.query(
+                `UPDATE tenants
+                 SET default_meta_page_id = CASE WHEN COALESCE(default_meta_page_id, '') = '' THEN $1 ELSE default_meta_page_id END,
+                     default_meta_page_name = CASE WHEN COALESCE(default_meta_page_id, '') = '' THEN $2 ELSE default_meta_page_name END,
+                     default_meta_ad_account_id = CASE WHEN COALESCE(default_meta_ad_account_id, '') = '' THEN $3 ELSE default_meta_ad_account_id END
+                 WHERE id = $4`,
+                [pageId, pageName || '', cleanAdAccount, tenantId]
+            ).catch(() => {});
 
             res.status(201).json({
                 success: true,

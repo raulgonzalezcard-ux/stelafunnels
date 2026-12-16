@@ -172,7 +172,10 @@ async function initDatabase() {
             ADD COLUMN IF NOT EXISTS is_demo BOOLEAN DEFAULT FALSE,
             ADD COLUMN IF NOT EXISTS contract_years INTEGER DEFAULT 1,
             ADD COLUMN IF NOT EXISTS contract_filename TEXT DEFAULT '',
-            ADD COLUMN IF NOT EXISTS contract_uploaded_at TIMESTAMPTZ;
+            ADD COLUMN IF NOT EXISTS contract_uploaded_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS default_meta_page_id TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS default_meta_page_name TEXT DEFAULT '',
+            ADD COLUMN IF NOT EXISTS default_meta_ad_account_id TEXT DEFAULT '';
         `);
 
         await client.query(`

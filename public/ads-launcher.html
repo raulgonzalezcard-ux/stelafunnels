@@ -256,10 +256,24 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Cuenta Publicitaria *</label>
                                 <select id="launch-ad-account" required onchange="AdsApp.onAdAccountChange()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                                <div id="launch-payment-status" class="hidden mt-2 p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2"></div>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Página de Facebook *</label>
-                                <select id="launch-page" required onchange="AdsApp.updateAdPreview()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <label class="block text-[11px] font-bold text-slate-600">Página de Facebook del Cliente *</label>
+                                    <span id="launch-page-pinned-tag" class="hidden text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Fija</span>
+                                </div>
+                                <div id="launch-page-locked-box" class="hidden w-full bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                        <span id="launch-page-locked-name" class="text-xs font-bold text-slate-800 truncate">Página del cliente</span>
+                                    </div>
+                                    <button type="button" id="btn-unlock-page" onclick="AdsApp.unlockDefaultPage()" class="hidden text-[11px] font-bold text-blue-600 hover:underline shrink-0">Cambiar</button>
+                                </div>
+                                <div id="launch-page-edit-box" class="flex items-center gap-2">
+                                    <select id="launch-page" required onchange="AdsApp.updateAdPreview()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                                    <button type="button" id="btn-save-pinned-page" onclick="AdsApp.saveDefaultPage()" class="hidden shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-2.5 rounded-xl transition-all">Fijar</button>
+                                </div>
                             </div>
                         </div>
 
@@ -363,6 +377,19 @@
                                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Portada / Miniatura (Opcional)</label>
                                 <input type="file" id="launch-thumb-file" accept="image/*" onchange="AdsApp.onMediaSelected()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-200 file:text-slate-700">
                             </div>
+                        </div>
+
+                        <div id="launch-video-auto-info" class="hidden p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="sparkles" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                                    <span id="launch-video-meta-title" class="text-xs font-extrabold text-blue-950 truncate">Información detectada del vídeo</span>
+                                </div>
+                                <button type="button" onclick="AdsApp.autoFillFromVideo(true)" class="text-[11px] font-bold text-blue-700 bg-white hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-all shrink-0">
+                                    Regenerar textos automáticos
+                                </button>
+                            </div>
+                            <div id="launch-video-meta-chips" class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-700"></div>
                         </div>
 
                         <div>
@@ -476,7 +503,8 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Archivo de Vídeo (.mp4 / .mov) *</label>
-                            <input type="file" id="organic-video-file" accept="video/mp4,video/quicktime,video/*" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700">
+                            <input type="file" id="organic-video-file" accept="video/mp4,video/quicktime,video/*" onchange="AdsApp.onOrganicVideoSelected()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700">
+                            <div id="organic-video-auto-info" class="hidden mt-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-[11px] text-blue-900 font-semibold"></div>
                         </div>
                     </div>
 
@@ -692,6 +720,8 @@
             editCampaignId: null,
             organicType: 'video',
             activeDatePreset: 'max',
+            autoFilledFlags: { name: false, primary: false, headline: false, description: false },
+            lastVideoFile: null,
             locationTimer: null,
             toastTimer: null,
 
@@ -771,6 +801,17 @@
                     }
                 });
 
+                [
+                    ['launch-name', 'name'],
+                    ['launch-primary-text', 'primary'],
+                    ['launch-headline', 'headline'],
+                    ['launch-description', 'description']
+                ].forEach(([elId, flagKey]) => {
+                    document.getElementById(elId)?.addEventListener("input", (ev) => {
+                        if (ev.isTrusted) this.autoFilledFlags[flagKey] = false;
+                    });
+                });
+
                 await this.loadSetup();
                 await this.loadCampaigns(false);
 
@@ -830,27 +871,37 @@
 
                     // Poblar selectores de cuentas publicitarias
                     const accOptions = (data.adAccounts || []).length
-                        ? data.adAccounts.map(a => `<option value="${escHtml(a.id)}" data-currency="${escHtml(a.currency || 'EUR')}">${escHtml(a.name || a.id)} (${escHtml(a.currency || 'EUR')})</option>`).join('')
+                        ? data.adAccounts.map(a => `<option value="${escHtml(a.id)}" data-currency="${escHtml(a.currency || 'EUR')}" data-account-id="${escHtml(a.account_id || '')}" data-funding="${escHtml(a.funding_source_details?.display_string || '')}">${escHtml(a.name || a.id)} (${escHtml(a.currency || 'EUR')})</option>`).join('')
                         : '<option value="">Sin cuentas publicitarias</option>';
 
                     document.getElementById('sync-ad-account-select').innerHTML = accOptions;
-                    document.getElementById('launch-ad-account').innerHTML = accOptions;
+                    const launchAccSel = document.getElementById('launch-ad-account');
+                    launchAccSel.innerHTML = accOptions;
+                    if (tenant.default_meta_ad_account_id && (data.adAccounts || []).some(a => a.id === tenant.default_meta_ad_account_id)) {
+                        launchAccSel.value = tenant.default_meta_ad_account_id;
+                    }
                     this.onAdAccountChange();
 
-                    // Poblar selector de páginas
+                    // Poblar selector de páginas y fijar la página principal del cliente
                     const pageOptions = (data.pages || []).length
                         ? data.pages.map(p => `<option value="${escHtml(p.id)}" data-name="${escHtml(p.name || '')}" data-ig="${escHtml(p.instagram_business_account?.id || '')}">${escHtml(p.name || p.id)}</option>`).join('')
                         : '<option value="">Sin páginas conectadas</option>';
                     document.getElementById('launch-page').innerHTML = pageOptions;
                     document.getElementById('edit-camp-page').innerHTML = pageOptions;
+                    this.applyPinnedPageUI();
 
                     // Poblar selectores de landings publicadas
                     const siteOptions = (data.sites || []).length
-                        ? data.sites.map(s => `<option value="${escHtml(s.id)}" data-slug="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join('')
+                        ? data.sites.map(s => `<option value="${escHtml(s.id)}" data-slug="${escHtml(s.slug)}" data-name="${escHtml(s.name)}" data-offer="${escHtml(s.offer_purpose || '')}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join('')
                         : '<option value="">Publica primero una landing en Sitios</option>';
                     document.getElementById('launch-site').innerHTML = siteOptions;
                     document.getElementById('edit-camp-site').innerHTML = '<option value="">Mantener destino actual</option>' + ((data.sites || []).map(s => `<option value="${escHtml(s.id)}" data-slug="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join(''));
                     document.getElementById('organic-site').innerHTML = '<option value="">Sin enlace de landing</option>' + ((data.sites || []).map(s => `<option value="${escHtml(s.slug)}">${escHtml(s.name)} (/p/${escHtml(s.slug)})</option>`).join(''));
+
+                    if (tenant.city) {
+                        const locInput = document.getElementById('launch-location-search');
+                        if (locInput) locInput.placeholder = `Ej. ${tenant.city}, provincia o localidad...`;
+                    }
 
                     this.updateAdPreview();
                 } catch (err) {
@@ -867,6 +918,8 @@
                     if (data.success && Array.isArray(data.pages) && data.pages.length > 0) {
                         this.organicPages = data.pages;
                         sel.innerHTML = data.pages.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name || p.id)}</option>`).join('');
+                        const pinnedId = this.setup?.tenant?.default_meta_page_id;
+                        if (pinnedId && data.pages.some(p => p.id === pinnedId)) sel.value = pinnedId;
                         return;
                     }
                 } catch {}
@@ -1475,10 +1528,116 @@
             // ==========================================
             // LÓGICA DEL LANZADOR DE VÍDEO (NIVELES 1-3)
             // ==========================================
+            applyPinnedPageUI() {
+                const pages = this.setup?.pages || [];
+                const pageSel = document.getElementById('launch-page');
+                const lockedBox = document.getElementById('launch-page-locked-box');
+                const lockedName = document.getElementById('launch-page-locked-name');
+                const editBox = document.getElementById('launch-page-edit-box');
+                const pinnedTag = document.getElementById('launch-page-pinned-tag');
+                const unlockBtn = document.getElementById('btn-unlock-page');
+                const saveBtn = document.getElementById('btn-save-pinned-page');
+                if (!pageSel || !lockedBox || !editBox) return;
+
+                const pinnedId = this.setup?.tenant?.default_meta_page_id || pages[0]?.id || '';
+                const matched = pages.find(p => p.id === pinnedId) || pages[0] || null;
+
+                if (matched) {
+                    pageSel.value = matched.id;
+                    lockedName.textContent = matched.name || matched.id;
+                    lockedBox.classList.remove('hidden');
+                    editBox.classList.add('hidden');
+                    pinnedTag?.classList.remove('hidden');
+                    unlockBtn?.classList.toggle('hidden', pages.length <= 1);
+                    saveBtn?.classList.add('hidden');
+                } else {
+                    lockedBox.classList.add('hidden');
+                    editBox.classList.remove('hidden');
+                    pinnedTag?.classList.add('hidden');
+                    saveBtn?.classList.add('hidden');
+                }
+                this.updateAdPreview();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            unlockDefaultPage() {
+                document.getElementById('launch-page-locked-box')?.classList.add('hidden');
+                document.getElementById('launch-page-edit-box')?.classList.remove('hidden');
+                document.getElementById('btn-save-pinned-page')?.classList.remove('hidden');
+            },
+
+            async saveDefaultPage() {
+                const pageSel = document.getElementById('launch-page');
+                const accSel = document.getElementById('launch-ad-account');
+                const pageId = pageSel?.value;
+                const pageName = pageSel?.selectedOptions?.[0]?.dataset?.name || '';
+                if (!pageId) return;
+                try {
+                    const res = await fetch('/api/ads/default-page', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ pageId, pageName, adAccountId: accSel?.value || '' })
+                    });
+                    const data = await res.json();
+                    if (!data.success) {
+                        alert(data.error || 'No se pudo fijar la página.');
+                        return;
+                    }
+                    if (this.setup?.tenant) {
+                        this.setup.tenant.default_meta_page_id = pageId;
+                        this.setup.tenant.default_meta_page_name = pageName;
+                    }
+                    this.applyPinnedPageUI();
+                    this.showToast(`Página fija guardada: ${pageName || pageId}`);
+                } catch {
+                    alert('Error de conexión al guardar la página fija.');
+                }
+            },
+
             onAdAccountChange() {
                 const sel = document.getElementById('launch-ad-account');
-                const cur = sel?.selectedOptions?.[0]?.dataset?.currency || this.setup?.tenant?.currency || 'EUR';
+                const opt = sel?.selectedOptions?.[0];
+                const cur = opt?.dataset?.currency || this.setup?.tenant?.currency || 'EUR';
                 document.getElementById('launch-currency-label').textContent = cur;
+                this.renderPaymentMethodStatus(opt);
+            },
+
+            renderPaymentMethodStatus(opt) {
+                const box = document.getElementById('launch-payment-status');
+                if (!box) return;
+                const accVal = opt?.value || '';
+                if (!accVal) {
+                    box.classList.add('hidden');
+                    return;
+                }
+                const funding = (opt?.dataset?.funding || '').trim();
+                const numericAct = (opt?.dataset?.accountId || accVal.replace(/^act_/, '')).trim();
+                const billingUrl = `https://business.facebook.com/billing_hub/payment_settings?asset_id=${encodeURIComponent(numericAct)}`;
+
+                if (funding) {
+                    box.className = 'mt-2 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-[11px] flex items-center justify-between gap-2';
+                    box.innerHTML = `
+                        <span class="flex items-center gap-1.5 font-semibold truncate">
+                            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                            <span class="truncate">Pago Meta: <strong>${escHtml(funding)}</strong></span>
+                        </span>
+                        <a href="${escHtml(billingUrl)}" target="_blank" class="text-[10px] font-bold text-emerald-700 hover:underline shrink-0">Gestionar ↗</a>
+                    `;
+                } else {
+                    box.className = 'mt-2 p-2.5 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 text-[11px] flex flex-wrap items-center justify-between gap-2';
+                    box.innerHTML = `
+                        <span class="flex items-center gap-1.5 font-semibold">
+                            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                            Sin tarjeta detectada en Meta
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <a href="${escHtml(billingUrl)}" target="_blank" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold">Vincular tarjeta ↗</a>
+                            <button type="button" onclick="AdsApp.loadSetup()" class="text-[10px] font-bold text-amber-800 hover:underline">Verificar</button>
+                        </span>
+                    `;
+                }
+                box.classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             applyQuickTemplate(type) {
@@ -1547,24 +1706,209 @@
                 window.open(`/p/${encodeURIComponent(slug)}`, '_blank');
             },
 
+            cleanVideoTitle(filename) {
+                let base = String(filename || '').replace(/\.[^.]+$/, '');
+                base = base.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+                const cleaned = base.replace(/^(vid|img|mov|video|whatsapp video)\s*\d*[\s_-]*/i, '').trim();
+                const finalStr = cleaned.length >= 3 ? cleaned : base;
+                if (!finalStr) return 'Campaña de Vídeo';
+                return finalStr.charAt(0).toUpperCase() + finalStr.slice(1);
+            },
+
+            formatVideoDuration(sec) {
+                if (!Number.isFinite(sec) || sec <= 0) return '';
+                const total = Math.round(sec);
+                const m = Math.floor(total / 60);
+                const s = String(total % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            },
+
+            buildVideoCopyPreset(videoTitle) {
+                const tenant = this.setup?.tenant || {};
+                const sector = tenant.industry || 'general';
+                const company = tenant.name || 'Nuestro equipo';
+                const cityText = tenant.city ? ` en ${tenant.city}` : '';
+                const siteOpt = document.getElementById('launch-site')?.selectedOptions?.[0];
+                const siteName = (siteOpt?.dataset?.name || '').trim();
+                const siteOffer = (siteOpt?.dataset?.offer || '').trim();
+
+                const sectorDefaults = {
+                    real_estate: {
+                        primary: `¿Quieres vender o valorar tu vivienda${cityText} al mejor precio y sin complicaciones?\n\nMira este vídeo de ${company} y pulsa abajo para solicitar tu valoración gratuita sin compromiso.`,
+                        headline: siteOffer || 'Valoración gratuita de tu vivienda en 24h',
+                        description: `${company} · Atención personalizada`,
+                        cta: 'GET_QUOTE'
+                    },
+                    health_clinic: {
+                        primary: `Cuida tu sonrisa con el equipo de ${company}${cityText}.\n\nDescubre en este vídeo cómo trabajamos y reserva tu primera cita de valoración haciendo clic abajo.`,
+                        headline: siteOffer || 'Reserva tu primera cita de valoración',
+                        description: `${company} · Cita rápida y sin compromiso`,
+                        cta: 'CONTACT_US'
+                    },
+                    legal_consulting: {
+                        primary: `¿Necesitas asesoramiento jurídico claro y directo${cityText}?\n\nEn este vídeo te explicamos cómo te ayudamos desde ${company}. Pulsa abajo para estudiar tu caso.`,
+                        headline: siteOffer || 'Solicita estudio gratuito de tu caso',
+                        description: `${company} · Respuesta confidencial en 24h`,
+                        cta: 'CONTACT_US'
+                    },
+                    aesthetic_beauty: {
+                        primary: `Descubre nuestro tratamiento destacado en ${company}${cityText}.\n\nMira el vídeo completo y reserva tu plaza promocional haciendo clic abajo.`,
+                        headline: siteOffer || 'Reserva tu cita con oferta especial',
+                        description: `${company} · Plazas limitadas esta semana`,
+                        cta: 'LEARN_MORE'
+                    },
+                    education_coaching: {
+                        primary: `Impulsa tu formación con ${company}${cityText}.\n\nMira este breve vídeo informativo y solicita el temario y disponibilidad pulsando abajo.`,
+                        headline: siteOffer || 'Solicita información e inscripción',
+                        description: `${company} · Plazas abiertas`,
+                        cta: 'SIGN_UP'
+                    },
+                    local_services: {
+                        primary: `¿Pensando en reformar o construir${cityText}?\n\nMira nuestro trabajo en este vídeo y solicita tu presupuesto a medida con ${company}.`,
+                        headline: siteOffer || 'Pide tu presupuesto sin compromiso',
+                        description: `${company} · Presupuesto rápido en 24h`,
+                        cta: 'GET_QUOTE'
+                    },
+                    general: {
+                        primary: `Descubre cómo ${company} puede ayudarte${cityText}.\n\nMira este vídeo y haz clic abajo para recibir tu propuesta personalizada.`,
+                        headline: siteOffer || (siteName ? `Información · ${siteName}` : 'Solicita información ahora'),
+                        description: `${company} · Respuesta en menos de 24 horas`,
+                        cta: 'LEARN_MORE'
+                    }
+                };
+
+                const tpl = sectorDefaults[sector] || sectorDefaults.general;
+                const shortDate = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+                return {
+                    campaignName: `${videoTitle} (${shortDate})`,
+                    primaryText: tpl.primary,
+                    headline: tpl.headline,
+                    description: tpl.description,
+                    cta: tpl.cta
+                };
+            },
+
+            renderVideoMetaChips(file, extra = {}) {
+                const box = document.getElementById('launch-video-auto-info');
+                const titleEl = document.getElementById('launch-video-meta-title');
+                const chipsEl = document.getElementById('launch-video-meta-chips');
+                if (!box || !file) return;
+
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+                const chips = [`Archivo: ${file.name}`, `Peso: ${sizeMb} MB`];
+                if (extra.duration) chips.push(`Duración: ${extra.duration}`);
+                if (extra.width && extra.height) {
+                    const ratio = extra.width / extra.height;
+                    const orient = ratio < 0.85 ? 'Vertical 9:16 (Reels/Feed)' : (ratio > 1.2 ? 'Horizontal 16:9' : 'Cuadrado 1:1');
+                    chips.push(`${extra.width}×${extra.height} · ${orient}`);
+                }
+                chips.push('Campos predefinidos aplicados ✓');
+
+                if (titleEl) titleEl.textContent = `Vídeo cargado: ${this.cleanVideoTitle(file.name)}`;
+                if (chipsEl) {
+                    chipsEl.innerHTML = chips.map((c, idx) => {
+                        const cls = idx === chips.length - 1
+                            ? 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'px-2 py-0.5 rounded-md bg-white text-slate-700 border border-blue-200/80';
+                        return `<span class="${cls}">${escHtml(c)}</span>`;
+                    }).join('');
+                }
+                box.classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            autoFillFromVideo(forceOverwrite = false) {
+                const file = this.lastVideoFile || document.getElementById('launch-video-file')?.files?.[0];
+                if (!file) return;
+                const cleanTitle = this.cleanVideoTitle(file.name);
+                const preset = this.buildVideoCopyPreset(cleanTitle);
+
+                const setIfAllowed = (elId, flagKey, val) => {
+                    const el = document.getElementById(elId);
+                    if (!el) return;
+                    if (forceOverwrite || !el.value.trim() || this.autoFilledFlags[flagKey]) {
+                        el.value = val;
+                        this.autoFilledFlags[flagKey] = true;
+                    }
+                };
+
+                setIfAllowed('launch-name', 'name', preset.campaignName);
+                setIfAllowed('launch-primary-text', 'primary', preset.primaryText);
+                setIfAllowed('launch-headline', 'headline', preset.headline);
+                setIfAllowed('launch-description', 'description', preset.description);
+
+                const ctaSel = document.getElementById('launch-cta');
+                if (ctaSel && (forceOverwrite || this.autoFilledFlags.primary)) {
+                    ctaSel.value = preset.cta;
+                }
+
+                this.updateAdPreview();
+                if (forceOverwrite) this.showToast('Textos regenerados desde el vídeo');
+            },
+
             onMediaSelected() {
                 const videoInput = document.getElementById('launch-video-file');
                 const thumbInput = document.getElementById('launch-thumb-file');
                 const videoEl = document.getElementById('preview-video-el');
                 const thumbEl = document.getElementById('preview-thumb-img');
                 const placeholder = document.getElementById('preview-media-placeholder');
+                const videoFile = videoInput?.files?.[0] || null;
+
+                if (videoFile) {
+                    this.lastVideoFile = videoFile;
+                    this.renderVideoMetaChips(videoFile);
+                    this.autoFillFromVideo(false);
+                }
 
                 if (thumbInput.files && thumbInput.files[0]) {
                     thumbEl.src = URL.createObjectURL(thumbInput.files[0]);
                     thumbEl.classList.remove('hidden');
                     videoEl.classList.add('hidden');
                     placeholder.classList.add('hidden');
-                } else if (videoInput.files && videoInput.files[0]) {
-                    videoEl.src = URL.createObjectURL(videoInput.files[0]);
+                } else if (videoFile) {
+                    videoEl.onloadedmetadata = () => {
+                        this.renderVideoMetaChips(videoFile, {
+                            duration: this.formatVideoDuration(videoEl.duration),
+                            width: videoEl.videoWidth,
+                            height: videoEl.videoHeight
+                        });
+                    };
+                    videoEl.src = URL.createObjectURL(videoFile);
                     videoEl.classList.remove('hidden');
                     thumbEl.classList.add('hidden');
                     placeholder.classList.add('hidden');
                 }
+            },
+
+            onOrganicVideoSelected() {
+                const file = document.getElementById('organic-video-file')?.files?.[0];
+                const infoBox = document.getElementById('organic-video-auto-info');
+                if (!file) {
+                    infoBox?.classList.add('hidden');
+                    return;
+                }
+                const cleanTitle = this.cleanVideoTitle(file.name);
+                const preset = this.buildVideoCopyPreset(cleanTitle);
+                const titleInput = document.getElementById('organic-video-title');
+                const msgInput = document.getElementById('organic-message');
+                if (titleInput && !titleInput.value.trim()) titleInput.value = cleanTitle;
+                if (msgInput && !msgInput.value.trim()) msgInput.value = preset.primaryText;
+
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+                if (infoBox) {
+                    infoBox.textContent = `✓ Vídeo detectado (${sizeMb} MB) · Título y descripción predefinidos automáticamente.`;
+                    infoBox.classList.remove('hidden');
+                }
+                const tempVid = document.createElement('video');
+                tempVid.preload = 'metadata';
+                tempVid.onloadedmetadata = () => {
+                    const dur = this.formatVideoDuration(tempVid.duration);
+                    if (infoBox) {
+                        infoBox.textContent = `✓ Vídeo detectado (${sizeMb} MB${dur ? ` · ${dur}` : ''}${tempVid.videoWidth ? ` · ${tempVid.videoWidth}×${tempVid.videoHeight}` : ''}) · Campos completados automáticamente.`;
+                    }
+                    URL.revokeObjectURL(tempVid.src);
+                };
+                tempVid.src = URL.createObjectURL(file);
             },
 
             updateAdPreview() {
@@ -1647,6 +1991,16 @@
                     }
                     this.showToast(data.message || 'Campaña creada en Meta Ads');
                     document.getElementById('campaign-launch-form').reset();
+                    this.lastVideoFile = null;
+                    this.autoFilledFlags = { name: false, primary: false, headline: false, description: false };
+                    document.getElementById('launch-video-auto-info')?.classList.add('hidden');
+                    if (this.setup?.tenant) {
+                        document.getElementById('launch-advertiser').value = this.setup.tenant.dsa_beneficiary || this.setup.tenant.legal_name || this.setup.tenant.name || '';
+                        document.getElementById('launch-country').value = (this.setup.tenant.country || 'ES').toUpperCase();
+                        if (this.setup.tenant.industry === 'real_estate') document.getElementById('launch-special-cat').value = 'HOUSING';
+                    }
+                    this.applyPinnedPageUI();
+                    this.onAdAccountChange();
                     this.selectedLocation = null;
                     document.getElementById('launch-location-selected').classList.add('hidden');
                     await this.loadCampaigns(false);
