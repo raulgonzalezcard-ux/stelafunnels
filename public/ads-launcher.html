@@ -365,8 +365,11 @@
 
                         <div class="flex flex-wrap items-end gap-2">
                             <div class="flex-1 min-w-[220px]">
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Landing Page de Destino (Sitios Publicados) *</label>
-                                <select id="launch-site" required onchange="AdsApp.updateAdPreview()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <label class="block text-[11px] font-bold text-slate-600">Landing Page de Destino (Sitios Publicados) *</label>
+                                    <button type="button" onclick="AdsApp.autoFillFromLanding(true)" class="text-[10px] font-bold text-blue-600 hover:underline">Autorellenar textos</button>
+                                </div>
+                                <select id="launch-site" required onchange="AdsApp.onLandingSiteChange()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-blue-500"></select>
                             </div>
                             <button type="button" onclick="AdsApp.testSelectedLanding('launch-site')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all shrink-0">
                                 Probar Enlace ↗
@@ -444,7 +447,10 @@
                         </div>
                         <div class="p-4 space-y-3">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">FB</div>
+                                <div id="preview-page-avatar-wrap" class="w-9 h-9 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center overflow-hidden border border-slate-200 shrink-0">
+                                    <img id="preview-page-avatar-img" class="hidden w-full h-full object-cover" alt="Foto de página" referrerpolicy="no-referrer" onerror="AdsApp.onPreviewAvatarError()">
+                                    <span id="preview-page-avatar-fallback">FB</span>
+                                </div>
                                 <div>
                                     <p id="preview-page-name" class="text-xs font-extrabold text-slate-900">Tu Página de Facebook</p>
                                     <p class="text-[10px] text-slate-400">Publicidad · 🌍</p>
@@ -907,7 +913,7 @@
 
                     // Poblar selector de páginas y fijar la página principal del cliente
                     const pageOptions = (data.pages || []).length
-                        ? data.pages.map(p => `<option value="${escHtml(p.id)}" data-name="${escHtml(p.name || '')}" data-ig="${escHtml(p.instagram_business_account?.id || '')}">${escHtml(p.name || p.id)}</option>`).join('')
+                        ? data.pages.map(p => `<option value="${escHtml(p.id)}" data-name="${escHtml(p.name || '')}" data-picture="${escHtml(p.picture_url || p.picture?.data?.url || '')}" data-ig="${escHtml(p.instagram_business_account?.id || '')}">${escHtml(p.name || p.id)}</option>`).join('')
                         : '<option value="">Sin páginas conectadas</option>';
                     document.getElementById('launch-page').innerHTML = pageOptions;
                     document.getElementById('edit-camp-page').innerHTML = pageOptions;
@@ -926,6 +932,7 @@
                         if (locInput) locInput.placeholder = `Ej. ${tenant.city}, provincia o localidad...`;
                     }
 
+                    this.autoFillFromLanding(false);
                     this.updateAdPreview();
                 } catch (err) {
                     console.error('Error cargando setup:', err);
@@ -2007,11 +2014,98 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
+            getSelectedSiteObj() {
+                const siteId = document.getElementById('launch-site')?.value || '';
+                if (!siteId || !Array.isArray(this.setup?.sites)) return null;
+                return this.setup.sites.find(s => s.id === siteId) || null;
+            },
+
+            inferCtaFromLanding(text) {
+                const t = String(text || '').toLowerCase();
+                if (/(calcula|presupuesto|oferta|valoraci|precio|neto|cotiza|contado)/.test(t)) return 'GET_QUOTE';
+                if (/(registr|inscrib|temario|plaza|acceso|beca|masterclass)/.test(t)) return 'SIGN_UP';
+                if (/(contact|llamada|cita|reserv|consulta|estudio)/.test(t)) return 'CONTACT_US';
+                return 'LEARN_MORE';
+            },
+
+            buildCopyFromLanding(site) {
+                if (!site) return null;
+                const tenant = this.setup?.tenant || {};
+                const company = tenant.name || 'Nuestro equipo';
+                const c = site.content_config && typeof site.content_config === 'object' ? site.content_config : {};
+                const headlineMain = String(c.headline || site.name || '').trim();
+                const subheadline = String(c.subheadline || '').trim();
+                const benefits = Array.isArray(c.benefits) ? c.benefits.map(b => String(b || '').trim()).filter(Boolean) : [];
+                const formTitle = String(c.formTitle || '').trim();
+                const formSubtitle = String(c.formSubtitle || '').trim();
+                const ctaText = String(c.ctaText || '').trim();
+                const badge = String(c.badge || '').trim();
+
+                const parts = [];
+                if (headlineMain) parts.push(headlineMain);
+                if (subheadline) parts.push(subheadline);
+                if (benefits.length > 0) {
+                    parts.push(benefits.slice(0, 4).map(b => '✅ ' + b).join('\n'));
+                }
+                const actionLine = ctaText
+                    ? '👇 Pulsa abajo para ' + ctaText.charAt(0).toLowerCase() + ctaText.slice(1) + '.'
+                    : '👇 Pulsa abajo para solicitar más información sin compromiso.';
+                parts.push(actionLine);
+
+                const shortDate = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+                return {
+                    campaignName: (site.name || headlineMain || 'Campaña') + ' (' + shortDate + ')',
+                    primaryText: parts.join('\n\n'),
+                    headline: formTitle || ctaText || headlineMain || site.name || 'Solicita información ahora',
+                    description: formSubtitle || badge || (company + ' · Respuesta en menos de 24 horas'),
+                    cta: this.inferCtaFromLanding([site.name, site.offer_purpose, formTitle, ctaText].join(' '))
+                };
+            },
+
+            autoFillFromLanding(forceOverwrite = false) {
+                const site = this.getSelectedSiteObj();
+                const preset = this.buildCopyFromLanding(site);
+                if (!preset) return;
+
+                const setIfAllowed = (elId, flagKey, val) => {
+                    const el = document.getElementById(elId);
+                    if (!el || !val) return;
+                    if (forceOverwrite || !el.value.trim() || this.autoFilledFlags[flagKey]) {
+                        el.value = val;
+                        this.autoFilledFlags[flagKey] = true;
+                    }
+                };
+
+                setIfAllowed('launch-primary-text', 'primary', preset.primaryText);
+                setIfAllowed('launch-headline', 'headline', preset.headline);
+                setIfAllowed('launch-description', 'description', preset.description);
+                if (!this.lastVideoFile) {
+                    setIfAllowed('launch-name', 'name', preset.campaignName);
+                }
+
+                const ctaSel = document.getElementById('launch-cta');
+                if (ctaSel && (forceOverwrite || this.autoFilledFlags.primary)) {
+                    ctaSel.value = preset.cta;
+                }
+
+                this.updateAdPreview();
+                if (forceOverwrite) this.showToast('Textos cargados desde la Landing Page');
+            },
+
+            onLandingSiteChange() {
+                this.autoFillFromLanding(false);
+                this.updateAdPreview();
+            },
+
             autoFillFromVideo(forceOverwrite = false) {
                 const file = this.lastVideoFile || document.getElementById('launch-video-file')?.files?.[0];
                 if (!file) return;
                 const cleanTitle = this.cleanVideoTitle(file.name);
-                const preset = this.buildVideoCopyPreset(cleanTitle);
+                const videoPreset = this.buildVideoCopyPreset(cleanTitle);
+                const landingPreset = this.buildCopyFromLanding(this.getSelectedSiteObj());
+                const preset = landingPreset
+                    ? { ...landingPreset, campaignName: videoPreset.campaignName }
+                    : videoPreset;
 
                 const setIfAllowed = (elId, flagKey, val) => {
                     const el = document.getElementById(elId);
@@ -2033,7 +2127,7 @@
                 }
 
                 this.updateAdPreview();
-                if (forceOverwrite) this.showToast('Textos regenerados desde el vídeo');
+                if (forceOverwrite) this.showToast('Textos regenerados desde el vídeo y la landing');
             },
 
             onMediaSelected() {
@@ -2101,13 +2195,40 @@
                 tempVid.src = URL.createObjectURL(file);
             },
 
+            onPreviewAvatarError() {
+                const img = document.getElementById('preview-page-avatar-img');
+                const fb = document.getElementById('preview-page-avatar-fallback');
+                const wrap = document.getElementById('preview-page-avatar-wrap');
+                img?.classList.add('hidden');
+                fb?.classList.remove('hidden');
+                wrap?.classList.add('bg-blue-600');
+                wrap?.classList.remove('bg-slate-100');
+            },
+
             updateAdPreview() {
                 const pageSel = document.getElementById('launch-page');
-                const pageName = pageSel?.selectedOptions?.[0]?.dataset?.name || 'Tu Página de Facebook';
+                const opt = pageSel?.selectedOptions?.[0];
+                const pageName = opt?.dataset?.name || 'Tu Página de Facebook';
+                const pagePic = (opt?.dataset?.picture || '').trim();
                 const primary = document.getElementById('launch-primary-text')?.value || 'Tu texto principal aparecerá aquí encima del vídeo...';
                 const headline = document.getElementById('launch-headline')?.value || 'Título de tu anuncio';
                 const desc = document.getElementById('launch-description')?.value || 'Descripción corta';
                 const cta = document.getElementById('launch-cta')?.value || 'LEARN_MORE';
+
+                const avatarImg = document.getElementById('preview-page-avatar-img');
+                const avatarFb = document.getElementById('preview-page-avatar-fallback');
+                const avatarWrap = document.getElementById('preview-page-avatar-wrap');
+                if (avatarImg && avatarFb && avatarWrap) {
+                    if (pagePic) {
+                        if (avatarImg.getAttribute("src") !== pagePic) avatarImg.src = pagePic;
+                        avatarImg.classList.remove('hidden');
+                        avatarFb.classList.add('hidden');
+                        avatarWrap.classList.remove('bg-blue-600');
+                        avatarWrap.classList.add('bg-slate-100');
+                    } else {
+                        this.onPreviewAvatarError();
+                    }
+                }
 
                 document.getElementById('preview-page-name').textContent = pageName;
                 document.getElementById('preview-primary-text').textContent = primary;
@@ -2205,6 +2326,7 @@
                     }
                     this.applyPinnedPageUI();
                     this.onAdAccountChange();
+                    this.autoFillFromLanding(true);
                     this.selectedLocation = null;
                     document.getElementById('launch-location-selected').classList.add('hidden');
                     await this.loadCampaigns(false);

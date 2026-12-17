@@ -346,7 +346,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
 
         const [sitesRes, tenantRes, lastSyncRes, linkedPageRes] = await Promise.all([
             pool.query(
-                `SELECT id, name, slug, offer_purpose, status
+                `SELECT id, name, slug, offer_purpose, status, content_config
                  FROM crm_sites
                  WHERE tenant_id = $1 AND status = 'published'
                  ORDER BY updated_at DESC`,
@@ -401,7 +401,7 @@ router.get('/setup', requireClientAuth, async (req, res) => {
             ),
             fetch(
                 `https://graph.facebook.com/${META_API_VERSION}/me/accounts` +
-                `?fields=id,name,category,instagram_business_account{id,username}&limit=50&access_token=${encodeURIComponent(accessToken)}`
+                `?fields=id,name,category,picture.type(large){url},instagram_business_account{id,username}&limit=50&access_token=${encodeURIComponent(accessToken)}`
             )
         ]);
 
@@ -435,7 +435,19 @@ router.get('/setup', requireClientAuth, async (req, res) => {
             ...acc,
             payment: normalizeMetaPaymentInfo(acc, checkedFunding)
         }));
-        const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+        let finalPagesData = pagesData;
+        if (finalPagesData.error) {
+            const fallbackPagesResp = await fetch(
+                `https://graph.facebook.com/${META_API_VERSION}/me/accounts` +
+                `?fields=id,name,category,instagram_business_account{id,username}&limit=50&access_token=${encodeURIComponent(accessToken)}`
+            );
+            const fbPages = await fallbackPagesResp.json();
+            if (!fbPages.error) finalPagesData = fbPages;
+        }
+        const pages = (Array.isArray(finalPagesData.data) ? finalPagesData.data : []).map((p) => ({
+            ...p,
+            picture_url: p?.picture?.data?.url || ''
+        }));
 
         // Resolver y fijar automáticamente la página del cliente si aún no estaba guardada
         const matchedPinned = pages.find((p) => p.id === tenant.default_meta_page_id) || pages[0] || null;
