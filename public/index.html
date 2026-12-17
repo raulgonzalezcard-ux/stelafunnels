@@ -12,6 +12,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <script src="/js/stela-theme.js"></script>
     <script src="/js/stela-i18n.js"></script>
+    <script src="/js/calendar-ui.js"></script>
     <script src="/js/workflows-ui.js"></script>
     <script src="/js/conversations-ui.js"></script>
     <script src="/js/company-ui.js"></script>
@@ -710,6 +711,10 @@
                 <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
                 <span class="sidebar-hide-collapsed truncate">Contactos / CRM</span>
             </button>
+            <button onclick="App.navigate('calendar')" id="nav-calendar" title="Calendario / Citas" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Calendario / Citas</span>
+            </button>
 
             <p class="sidebar-hide-collapsed pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing &amp; Tráfico</p>
             <div class="hidden sidebar-divider border-t border-slate-800 my-2"></div>
@@ -738,6 +743,10 @@
             <button onclick="App.openExternalModule('/objects.html', 'mod_objects')" id="nav-objects" title="Objetos y Campos" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
                 <span class="sidebar-hide-collapsed truncate">Objetos y Campos</span>
+            </button>
+            <button type="button" onclick="CalendarUI.openSupportBooking()" id="nav-support-booking" title="Agendar Soporte" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-amber-300/90 hover:bg-slate-800/50 hover:text-amber-200">
+                <i data-lucide="headphones" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Agendar Soporte</span>
             </button>
         </div>
 
@@ -845,6 +854,9 @@
         </header>
 
         <div class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-[#f8fafc]" id="main-view-router">
+
+            <!-- CALENDARIO Y CITAS (HIBRIDO NATIVO + CALENDLY) -->
+            <section id="view-calendar" class="hidden space-y-6"></section>
 
             <!-- LAUNCHPAD -->
             <section id="view-launchpad" class="hidden space-y-6">
@@ -1891,6 +1903,7 @@
             'ads-manager': 'mod_ads',
             automations: 'mod_automations',
             funnels: 'mod_funnels',
+            calendar: 'mod_calendar',
             company: 'mod_company'
         };
 
@@ -1903,6 +1916,7 @@
             'ads-manager': 'Lanzar Anuncios',
             automations: 'Workflow Builder',
             funnels: 'Sitios',
+            calendar: 'Calendario / Citas',
             company: 'Mi Empresa'
         };
 
@@ -2269,6 +2283,11 @@
 
                 if (item.category === 'account' || item.target_view === 'company') {
                     await App.navigate('company');
+                    return;
+                }
+
+                if (item.target_view === 'calendar') {
+                    await App.navigate('calendar');
                     return;
                 }
 
@@ -3162,6 +3181,7 @@
                 if (Store.currentView === 'contacts') this.renderContactsTable();
                 if (Store.currentView === 'conversations') await ChatEngine.render();
                 if (Store.currentView === 'company' && typeof CompanyUI !== 'undefined') await CompanyUI.load();
+                if (Store.currentView === 'calendar' && typeof CalendarUI !== 'undefined') await CalendarUI.load();
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
@@ -3378,7 +3398,7 @@
 
             async navigate(viewId, opts = {}) {
                 Store.currentView = viewId;
-                const views = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'ads-manager', 'automations', 'funnels', 'company'];
+                const views = ['launchpad', 'dashboard', 'conversations', 'pipeline', 'contacts', 'calendar', 'ads-manager', 'automations', 'funnels', 'company'];
 
                 if (!opts.keepDetailModal) {
                     document.getElementById('modal-lead-detail')?.classList.add('hidden');
@@ -3444,6 +3464,9 @@
                 if (viewId === 'funnels') PageBuilder.renderList();
                 if (viewId === 'company' && typeof CompanyUI !== 'undefined') {
                     await CompanyUI.load();
+                }
+                if (viewId === 'calendar' && typeof CalendarUI !== 'undefined') {
+                    await CalendarUI.load();
                 }
 
                 if (typeof lucide !== 'undefined') lucide.createIcons();

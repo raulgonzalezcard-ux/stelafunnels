@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar Cita | StelaFunnels</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/js/stela-theme.js"></script>
+    <script src="/js/stela-i18n.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
+
+    <!-- LOADER -->
+    <div id="cal-loader" class="flex-1 flex flex-col items-center justify-center gap-3 p-8">
+        <div class="w-10 h-10 border-4 border-slate-200 rounded-full animate-spin stela-spinner"></div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Cargando agenda...</p>
+    </div>
+
+    <!-- ERROR -->
+    <div id="cal-error" class="hidden flex-1 flex items-center justify-center p-6">
+        <div class="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="calendar-x" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-lg font-extrabold text-slate-900">Calendario no disponible</h1>
+            <p id="cal-error-msg" class="text-xs text-slate-500">El enlace de reserva no existe o está desactivado.</p>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main id="cal-root" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10">
+        <div id="cal-shell" class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
+
+            <!-- MODO 1: CALENDLY EXTERNO EMBEBIDO -->
+            <div id="cal-external-mode" class="hidden">
+                <div class="p-5 sm:p-6 stela-login-visual text-white flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="ext-brand-slot" class="shrink-0"></div>
+                        <div class="min-w-0">
+                            <p id="ext-brand-name" class="text-[11px] font-bold uppercase tracking-wider text-white/75 truncate">StelaFunnels</p>
+                            <h1 id="ext-cal-name" class="text-base sm:text-lg font-extrabold truncate">Agendar Cita</h1>
+                        </div>
+                    </div>
+                    <a id="ext-direct-link" href="#" target="_blank" rel="noopener noreferrer"
+                        class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition-all">
+                        Abrir en ventana nueva ↗
+                    </a>
+                </div>
+                <div id="calendly-widget-mount" class="w-full min-h-[680px] bg-white"></div>
+            </div>
+
+            <!-- MODO 2: CALENDARIO NATIVO STELAFUNNELS -->
+            <div id="cal-native-mode" class="grid grid-cols-1 lg:grid-cols-12">
+
+                <!-- COLUMNA IZQUIERDA: INFO DEL EVENTO -->
+                <aside class="lg:col-span-4 p-6 sm:p-8 stela-login-visual text-white flex flex-col justify-between gap-6">
+                    <div class="space-y-5">
+                        <div id="native-brand-slot" class="flex items-center gap-3"></div>
+
+                        <div class="space-y-2">
+                            <span id="native-scope-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-wider text-white/90">
+                                Reserva Online
+                            </span>
+                            <h1 id="native-cal-name" class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">Cita</h1>
+                            <p id="native-cal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <div class="space-y-2.5 pt-2 border-t border-white/10 text-xs text-slate-200">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="clock" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                                <span id="native-cal-duration">30 minutos</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="video" class="w-4 h-4 text-sky-300 shrink-0"></i>
+                                <span id="native-cal-modality">Videollamada</span>
+                            </div>
+                            <div id="native-host-row" class="flex items-center gap-2.5">
+                                <i data-lucide="user-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                                <span id="native-cal-host">Equipo</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="globe" class="w-4 h-4 text-slate-300 shrink-0"></i>
+                                <span id="native-cal-tz">Europe/Madrid</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/10 text-[11px] text-white/60">
+                        Confirmación instantánea con enlace para Google Calendar y archivo .ICS.
+                    </div>
+                </aside>
+
+                <!-- COLUMNA DERECHA: SELECTOR FECHA/HORA + FORMULARIO -->
+                <section class="lg:col-span-8 p-6 sm:p-8 bg-white">
+
+                    <!-- PASO 1: SELECCIONAR DÍA Y HORA -->
+                    <div id="step-datetime" class="space-y-5">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">1. Elige día y hora</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Solo se muestran los horarios disponibles en tiempo real.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                            <!-- Calendario mensual -->
+                            <div class="md:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 id="pub-month-label" class="text-sm font-extrabold text-slate-900 capitalize">Mes Año</h3>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="PublicCalendar.changeMonth(-1)" class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors">
+                                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                        </button>
+                                        <button type="button" onclick="PublicCalendar.changeMonth(1)" class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors">
+                                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-slate-400 uppercase mb-2">
+                                    <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+                                </div>
+                                <div id="pub-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+                            </div>
+
+                            <!-- Franjas horarias -->
+                            <div class="md:col-span-5 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h3 id="pub-selected-date-label" class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Horarios</h3>
+                                    <span id="pub-slots-count" class="text-[10px] font-bold text-slate-400"></span>
+                                </div>
+                                <div id="pub-slots-grid" class="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto custom-scrollbar pr-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASO 2: DATOS DEL INVITADO -->
+                    <div id="step-details" class="hidden space-y-5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">2. Completa tus datos</h2>
+                                <p id="chosen-slot-summary" class="text-xs font-bold stela-text-soft mt-0.5"></p>
+                            </div>
+                            <button type="button" onclick="PublicCalendar.backToDateTime()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                                ← Cambiar hora
+                            </button>
+                        </div>
+
+                        <form id="pub-book-form" onsubmit="PublicCalendar.submitBooking(event)" class="space-y-4 text-xs">
+                            <div id="modality-picker-wrap" class="hidden">
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1.5">Modalidad preferida *</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" data-mod="video" onclick="PublicCalendar.setModality('video')" class="pub-mod-btn py-2.5 px-3 rounded-xl border-2 font-bold text-center transition-all">Videollamada</button>
+                                    <button type="button" data-mod="phone" onclick="PublicCalendar.setModality('phone')" class="pub-mod-btn py-2.5 px-3 rounded-xl border font-bold text-center transition-all">Teléfono</button>
+                                    <button type="button" data-mod="in_person" onclick="PublicCalendar.setModality('in_person')" class="pub-mod-btn py-2.5 px-3 rounded-xl border font-bold text-center transition-all">Presencial</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nombre completo *</label>
+                                    <input type="text" id="bk-name" required placeholder="Ej. Laura Martínez" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-700">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Correo electrónico *</label>
+                                    <input type="email" id="bk-email" required placeholder="laura@empresa.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-700">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teléfono / WhatsApp *</label>
+                                    <input type="tel" id="bk-phone" required placeholder="+34 600 000 000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-700">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Empresa (opcional)</label>
+                                    <input type="text" id="bk-company" placeholder="Nombre de tu empresa" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-700">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">¿Sobre qué te gustaría hablar? (opcional)</label>
+                                <textarea id="bk-notes" rows="3" placeholder="Cuéntanos brevemente tu consulta o necesidad..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none focus:bg-white focus:border-slate-700"></textarea>
+                            </div>
+
+                            <div id="bk-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold"></div>
+
+                            <button type="submit" id="btn-bk-submit" class="w-full stela-btn-primary py-3.5 px-5 rounded-xl text-xs font-extrabold shadow-lg transition-all">
+                                Confirmar Cita
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- PASO 3: CONFIRMACIÓN -->
+                    <div id="step-confirmed" class="hidden text-center py-6 space-y-5">
+                        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
+                        </div>
+                        <div class="space-y-1.5">
+                            <h2 class="text-2xl font-extrabold text-slate-900">¡Cita Confirmada!</h2>
+                            <p id="conf-subtitle" class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed"></p>
+                        </div>
+
+                        <div id="conf-details-card" class="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left text-xs space-y-1.5 text-slate-700"></div>
+
+                        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                            <a id="conf-gcal-link" href="#" target="_blank" rel="noopener noreferrer"
+                                class="stela-btn-primary px-5 py-3 rounded-xl text-xs font-extrabold shadow-md inline-flex items-center gap-2">
+                                <i data-lucide="calendar-plus" class="w-4 h-4"></i> Añadir a Google Calendar
+                            </a>
+                            <a id="conf-ics-link" href="#" target="_blank" rel="noopener noreferrer"
+                                class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 px-4 py-3 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors">
+                                <i data-lucide="download" class="w-4 h-4"></i> Descargar .ICS
+                            </a>
+                        </div>
+
+                        <div>
+                            <button type="button" onclick="PublicCalendar.resetForNew()" class="text-xs font-bold text-slate-500 hover:text-slate-800 hover:underline">
+                                Agendar otra cita
+                            </button>
+                        </div>
+                    </div>
+
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toYMD(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        const PublicCalendar = {
+            slug: '',
+            calendar: null,
+            viewYear: new Date().getFullYear(),
+            viewMonth: new Date().getMonth(),
+            selectedDate: '',
+            selectedTime: '',
+            selectedModality: 'video',
+            prefill: {},
+
+            async init() {
+                const parts = window.location.pathname.split('/').filter(Boolean);
+                const params = new URLSearchParams(window.location.search);
+                this.slug = params.get('slug') || (parts[0] === 'c' ? decodeURIComponent(parts[1] || '') : '');
+
+                this.prefill = {
+                    name: params.get('name') || '',
+                    email: params.get('email') || '',
+                    phone: params.get('phone') || '',
+                    company: params.get('company') || '',
+                    leadId: params.get('leadId') || '',
+                    source: params.get('source') || 'public_link',
+                    embed: params.get('embed') === '1'
+                };
+
+                if (this.prefill.embed) {
+                    document.body.classList.remove('bg-slate-100');
+                    document.body.classList.add('bg-white');
+                    document.getElementById('cal-root')?.classList.remove('p-4', 'sm:p-6', 'lg:p-10');
+                    document.getElementById('cal-shell')?.classList.remove('shadow-2xl', 'rounded-3xl', 'border');
+                }
+
+                if (!this.slug) {
+                    this.showError('No se especificó ningún enlace de calendario.');
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/api/calendar/public/${encodeURIComponent(this.slug)}`);
+                    const data = await res.json();
+                    if (!data.success || !data.calendar) {
+                        this.showError(data.error || 'Calendario no encontrado.');
+                        return;
+                    }
+                    this.calendar = data.calendar;
+                    this.renderCalendarPage();
+                } catch (err) {
+                    this.showError('Error de conexión al cargar la agenda.');
+                }
+            },
+
+            showError(msg) {
+                document.getElementById('cal-loader').classList.add('hidden');
+                document.getElementById('cal-error-msg').textContent = msg;
+                document.getElementById('cal-error').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            renderBrandHtml(cal) {
+                if (cal.brand_logo) {
+                    return `<img src="${escHtml(cal.brand_logo)}" alt="${escHtml(cal.brand_name)}" class="max-h-10 max-w-[160px] object-contain">`;
+                }
+                const icon = typeof StelaTheme !== 'undefined'
+                    ? StelaTheme.getIconSvg(StelaTheme.getTheme(cal.brand_industry || 'general').primary, 36, '#ffffff')
+                    : '';
+                return `<div class="flex items-center gap-2.5">${icon}<span class="font-extrabold text-base tracking-tight text-white">${escHtml(cal.brand_name || 'StelaFunnels')}</span></div>`;
+            },
+
+            renderCalendarPage() {
+                const cal = this.calendar;
+                if (typeof StelaTheme !== 'undefined') {
+                    StelaTheme.apply(cal.brand_industry || 'general');
+                }
+                document.title = `${cal.name} | ${cal.brand_name || 'StelaFunnels'}`;
+
+                // Si tiene Calendly externo configurado -> incrustar widget oficial
+                if (cal.calendly_url) {
+                    document.getElementById('cal-native-mode').classList.add('hidden');
+                    document.getElementById('cal-external-mode').classList.remove('hidden');
+                    document.getElementById('ext-brand-slot').innerHTML = this.renderBrandHtml(cal);
+                    document.getElementById('ext-brand-name').textContent = cal.brand_name || 'StelaFunnels';
+                    document.getElementById('ext-cal-name').textContent = cal.name;
+
+                    let finalUrl = cal.calendly_url;
+                    try {
+                        const u = new URL(cal.calendly_url);
+                        if (this.prefill.name && !u.searchParams.has('name')) u.searchParams.set('name', this.prefill.name);
+                        if (this.prefill.email && !u.searchParams.has('email')) u.searchParams.set('email', this.prefill.email);
+                        finalUrl = u.toString();
+                    } catch {}
+
+                    document.getElementById('ext-direct-link').href = finalUrl;
+                    const mount = document.getElementById('calendly-widget-mount');
+                    mount.innerHTML = `<div class="calendly-inline-widget" data-url="${escHtml(finalUrl)}" style="min-width:320px;height:700px;"></div>`;
+
+                    const script = document.createElement('script');
+                    script.src = 'https://assets.calendly.com/assets/external/widget.js';
+                    script.async = true;
+                    document.body.appendChild(script);
+
+                    document.getElementById('cal-loader').classList.add('hidden');
+                    document.getElementById('cal-root').classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                    return;
+                }
+
+                // Modo Nativo StelaFunnels
+                document.getElementById('native-brand-slot').innerHTML = this.renderBrandHtml(cal);
+                document.getElementById('native-cal-name').textContent = cal.name;
+                document.getElementById('native-cal-desc').textContent = cal.description || 'Elige el día y la hora que mejor se adapten a tu agenda.';
+                document.getElementById('native-cal-duration').textContent = `${cal.duration_minutes || 30} minutos`;
+
+                const modLabels = {
+                    video: 'Videollamada (Google Meet / Zoom)',
+                    phone: 'Llamada Telefónica',
+                    in_person: cal.location ? `Presencial · ${cal.location}` : 'Reunión Presencial',
+                    choice: 'Videollamada, Teléfono o Presencial'
+                };
+                document.getElementById('native-cal-modality').textContent = modLabels[cal.modality] || modLabels.video;
+                document.getElementById('native-cal-host').textContent = cal.host_name || cal.brand_name || 'Equipo';
+                document.getElementById('native-cal-tz').textContent = cal.timezone || 'Europe/Madrid';
+
+                if (cal.global_key === 'soporte') {
+                    document.getElementById('native-scope-pill').textContent = 'Soporte Técnico';
+                } else if (cal.global_key === 'ventas') {
+                    document.getElementById('native-scope-pill').textContent = 'Closer de Ventas';
+                }
+
+                // Prefill inputs
+                if (this.prefill.name) document.getElementById('bk-name').value = this.prefill.name;
+                if (this.prefill.email) document.getElementById('bk-email').value = this.prefill.email;
+                if (this.prefill.phone) document.getElementById('bk-phone').value = this.prefill.phone;
+                if (this.prefill.company) document.getElementById('bk-company').value = this.prefill.company;
+
+                if (cal.modality === 'choice') {
+                    document.getElementById('modality-picker-wrap').classList.remove('hidden');
+                    this.setModality('video');
+                } else {
+                    this.selectedModality = cal.modality || 'video';
+                }
+
+                // Seleccionar primer día laborable disponible
+                const workingDays = Array.isArray(cal.working_days) ? cal.working_days.map(Number) : [1, 2, 3, 4, 5];
+                const d = new Date();
+                d.setHours(12, 0, 0, 0);
+                for (let i = 0; i < 31; i++) {
+                    if (workingDays.includes(d.getDay())) break;
+                    d.setDate(d.getDate() + 1);
+                }
+                this.viewYear = d.getFullYear();
+                this.viewMonth = d.getMonth();
+                this.selectedDate = toYMD(d);
+
+                this.renderMonthGrid();
+                this.loadSlotsForDate(this.selectedDate);
+
+                document.getElementById('cal-loader').classList.add('hidden');
+                document.getElementById('cal-root').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            changeMonth(delta) {
+                this.viewMonth += delta;
+                if (this.viewMonth < 0) {
+                    this.viewMonth = 11;
+                    this.viewYear--;
+                } else if (this.viewMonth > 11) {
+                    this.viewMonth = 0;
+                    this.viewYear++;
+                }
+                this.renderMonthGrid();
+            },
+
+            renderMonthGrid() {
+                const labelEl = document.getElementById('pub-month-label');
+                const gridEl = document.getElementById('pub-days-grid');
+                if (!labelEl || !gridEl || !this.calendar) return;
+
+                const firstDay = new Date(this.viewYear, this.viewMonth, 1);
+                labelEl.textContent = firstDay.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+                const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+                const daysInMonth = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+                const workingDays = Array.isArray(this.calendar.working_days) ? this.calendar.working_days.map(Number) : [1, 2, 3, 4, 5];
+                const todayYmd = toYMD(new Date());
+
+                let html = '';
+                for (let i = 0; i < startOffset; i++) {
+                    html += '<div></div>';
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const cellDate = new Date(this.viewYear, this.viewMonth, day, 12, 0, 0);
+                    const ymd = toYMD(cellDate);
+                    const isPast = ymd < todayYmd;
+                    const isWorking = workingDays.includes(cellDate.getDay());
+                    const disabled = isPast || !isWorking;
+                    const isSelected = ymd === this.selectedDate;
+
+                    if (disabled) {
+                        html += `<button type="button" disabled class="h-10 rounded-xl text-xs font-medium text-slate-300 cursor-not-allowed">${day}</button>`;
+                    } else {
+                        html += `<button type="button" onclick="PublicCalendar.selectDate('${ymd}')"
+                            class="h-10 rounded-xl text-xs font-extrabold transition-all ${isSelected ? 'stela-btn-primary shadow-md' : 'bg-white hover:bg-slate-200/70 text-slate-700 border border-slate-200'}">
+                            ${day}
+                        </button>`;
+                    }
+                }
+
+                gridEl.innerHTML = html;
+            },
+
+            selectDate(ymd) {
+                this.selectedDate = ymd;
+                this.selectedTime = '';
+                this.renderMonthGrid();
+                this.loadSlotsForDate(ymd);
+            },
+
+            async loadSlotsForDate(ymd) {
+                const grid = document.getElementById('pub-slots-grid');
+                const label = document.getElementById('pub-selected-date-label');
+                const countEl = document.getElementById('pub-slots-count');
+
+                const [y, m, d] = ymd.split('-').map(Number);
+                const prettyDate = new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+                if (label) label.textContent = prettyDate;
+                if (countEl) countEl.textContent = '';
+                if (grid) grid.innerHTML = '<div class="col-span-2 py-8 text-center text-xs text-slate-400">Consultando huecos...</div>';
+
+                try {
+                    const res = await fetch(`/api/calendar/public/${encodeURIComponent(this.slug)}/slots?date=${encodeURIComponent(ymd)}`);
+                    const data = await res.json();
+                    const slots = Array.isArray(data.slots) ? data.slots : [];
+
+                    if (countEl) countEl.textContent = `${slots.length} disponibles`;
+
+                    if (slots.length === 0) {
+                        grid.innerHTML = `<div class="col-span-2 py-8 px-3 text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
+                            No quedan horarios libres para este día. Elige otra fecha en el calendario.
+                        </div>`;
+                        return;
+                    }
+
+                    grid.innerHTML = slots.map(time => `
+                        <button type="button" onclick="PublicCalendar.selectSlot('${time}')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-extrabold border border-slate-200 bg-white hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700 text-slate-800 transition-all">
+                            ${time}
+                        </button>
+                    `).join('');
+                } catch (err) {
+                    grid.innerHTML = '<div class="col-span-2 py-6 text-center text-xs text-rose-600 font-semibold">Error consultando disponibilidad.</div>';
+                }
+            },
+
+            selectSlot(time) {
+                this.selectedTime = time;
+                const [y, m, d] = this.selectedDate.split('-').map(Number);
+                const prettyDate = new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                document.getElementById('chosen-slot-summary').textContent = `${prettyDate} · ${time} (${this.calendar.timezone || 'Europe/Madrid'})`;
+                document.getElementById('bk-error').classList.add('hidden');
+                document.getElementById('step-datetime').classList.add('hidden');
+                document.getElementById('step-details').classList.remove('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            backToDateTime() {
+                document.getElementById('step-details').classList.add('hidden');
+                document.getElementById('step-datetime').classList.remove('hidden');
+            },
+
+            setModality(mod) {
+                this.selectedModality = mod;
+                document.querySelectorAll('.pub-mod-btn').forEach(btn => {
+                    const active = btn.dataset.mod === mod;
+                    btn.className = active
+                        ? 'pub-mod-btn py-2.5 px-3 rounded-xl border-2 stela-border-accent stela-badge-soft font-extrabold text-center transition-all'
+                        : 'pub-mod-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-bold text-center transition-all';
+                });
+            },
+
+            async submitBooking(e) {
+                e.preventDefault();
+                const errBox = document.getElementById('bk-error');
+                errBox.classList.add('hidden');
+
+                const name = document.getElementById('bk-name').value.trim();
+                const email = document.getElementById('bk-email').value.trim();
+                const phone = document.getElementById('bk-phone').value.trim();
+                const company = document.getElementById('bk-company').value.trim();
+                const notes = document.getElementById('bk-notes').value.trim();
+
+                if (!name || !email || !phone) {
+                    errBox.textContent = 'Completa nombre, correo y teléfono para confirmar.';
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-bk-submit');
+                btn.disabled = true;
+                btn.textContent = 'Confirmando cita...';
+
+                try {
+                    const res = await fetch(`/api/calendar/public/${encodeURIComponent(this.slug)}/book`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name,
+                            email,
+                            phone,
+                            company,
+                            notes,
+                            date: this.selectedDate,
+                            time: this.selectedTime,
+                            modality: this.selectedModality,
+                            leadId: this.prefill.leadId,
+                            source: this.prefill.source
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        errBox.textContent = data.error || 'No se pudo completar la reserva.';
+                        errBox.classList.remove('hidden');
+                        if (res.status === 409) {
+                            this.loadSlotsForDate(this.selectedDate);
+                        }
+                        return;
+                    }
+
+                    const modMap = { video: 'Videollamada', phone: 'Llamada Telefónica', in_person: 'Presencial' };
+                    document.getElementById('conf-subtitle').textContent = `Hemos enviado los detalles de tu reserva a ${email}.`;
+                    document.getElementById('conf-details-card').innerHTML = `
+                        <div><strong>Calendario:</strong> ${escHtml(this.calendar.name)}</div>
+                        <div><strong>Fecha:</strong> ${escHtml(this.selectedDate)} a las ${escHtml(this.selectedTime)} (${escHtml(this.calendar.timezone || 'Europe/Madrid')})</div>
+                        <div><strong>Duración:</strong> ${this.calendar.duration_minutes || 30} min</div>
+                        <div><strong>Modalidad:</strong> ${escHtml(modMap[this.selectedModality] || this.selectedModality)}</div>
+                        <div><strong>Participante:</strong> ${escHtml(name)} · ${escHtml(phone)}</div>
+                    `;
+                    document.getElementById('conf-gcal-link').href = data.googleCalendarUrl || '#';
+                    document.getElementById('conf-ics-link').href = data.icsUrl || '#';
+
+                    document.getElementById('step-details').classList.add('hidden');
+                    document.getElementById('step-confirmed').classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                } catch (err) {
+                    errBox.textContent = 'Error de conexión al confirmar la cita.';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirmar Cita';
+                }
+            },
+
+            resetForNew() {
+                document.getElementById('step-confirmed').classList.add('hidden');
+                document.getElementById('step-datetime').classList.remove('hidden');
+                this.loadSlotsForDate(this.selectedDate);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => PublicCalendar.init());
+    </script>
+</body>
+</html>

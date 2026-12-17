@@ -124,6 +124,10 @@
             </div>
 
             <div class="flex items-center gap-2.5">
+                <button type="button" onclick="SuperAdminApp.openGlobalCalendarsModal()"
+                    class="bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 text-xs font-extrabold px-3.5 py-2 rounded-xl transition-all">
+                    Calendarios (Ventas / Soporte)
+                </button>
                 <button type="button" id="btn-toggle-create" onclick="SuperAdminApp.toggleCreatePanel()"
                     class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
                     + Nueva Empresa
@@ -822,6 +826,46 @@
             </div>
         </div>
     </div>
+    <!-- MODAL CALENDARIOS GLOBALES (CLOSER DE VENTAS Y SOPORTE) -->
+    <div id="global-calendars-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="shrink-0 px-6 py-4 border-b border-slate-800 flex items-start justify-between gap-4">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">Agenda Global StelaFunnels</span>
+                    <h3 class="text-base font-extrabold text-white mt-1.5">Calendarios de Closer de Ventas y Soporte Técnico</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Si dejas el campo Calendly vacío, funciona el motor nativo de StelaFunnels (0 €/mes). Si pegas una URL de Calendly, la web y el botón Soporte incrustarán Calendly automáticamente.</p>
+                </div>
+                <button type="button" onclick="SuperAdminApp.closeGlobalCalendarsModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-y-auto sa-scroll p-6 space-y-6 text-xs">
+                <div id="gc-feedback" class="hidden p-3 rounded-xl border text-xs font-semibold"></div>
+                <div id="gc-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Citas Globales Recientes (Ventas &amp; Soporte)</h4>
+                        <button type="button" onclick="SuperAdminApp.loadGlobalCalendars()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px]">Actualizar</button>
+                    </div>
+                    <div class="overflow-x-auto sa-scroll">
+                        <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                            <thead>
+                                <tr class="bg-slate-900 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                                    <th class="p-3">Fecha / Hora</th>
+                                    <th class="p-3">Agenda</th>
+                                    <th class="p-3">Contacto</th>
+                                    <th class="p-3">Estado</th>
+                                    <th class="p-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gc-apts-tbody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const SECTORS = {
             real_estate: { slug: 'Inmobiliaria', label: 'Inmobiliaria', color: '#60ac7c' },

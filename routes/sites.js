@@ -228,7 +228,8 @@ router.get('/public/:slug', async (req, res) => {
                 tenant_currency: site.tenant_currency || 'EUR',
                 design_config: site.design_config || {},
                 content_config: site.content_config || {},
-                form_fields: Array.isArray(site.form_fields) ? site.form_fields : []
+                form_fields: Array.isArray(site.form_fields) ? site.form_fields : [],
+                calendar_slug: String(site.content_config?.calendarSlug || site.design_config?.calendarSlug || '').trim()
             }
         });
     } catch (err) {
@@ -378,9 +379,11 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
             });
         }
 
+        const linkedCalSlug = String(site.content_config?.calendarSlug || site.design_config?.calendarSlug || '').trim();
         res.status(201).json({
             success: true,
             leadId,
+            calendarSlug: linkedCalSlug,
             message: 'Datos enviados correctamente.'
         });
     } catch (err) {

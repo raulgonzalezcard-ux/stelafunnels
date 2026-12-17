@@ -1517,6 +1517,7 @@ const salesforceRoutes = require('./routes/salesforce');
 const automationsRoutes = require('./routes/automations');
 const conversationsRoutes = require('./routes/conversations');
 const dashboardRoutes = require('./routes/dashboard');
+const calendarRoutes = require('./routes/calendar');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -1531,6 +1532,7 @@ app.use('/api/automations', automationsRoutes);
 app.use('/api/conversations', conversationsRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 // Página principal pública corporativa en https://www.stelafunnels.com/
 app.get('/', (req, res) => {
@@ -1543,6 +1545,10 @@ app.get('/p/:slug', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'p.html'));
 });
 
+app.get('/c/:slug', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'c.html'));
+});
+
 // Rutas del CRM (/mod_solicitar_acceso, /mod_activar, /mod_login, /{Sector}/{tenantId}/...)
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -1550,6 +1556,7 @@ app.get('*', (req, res) => {
 
 initDatabase()
     .then(() => {
+        calendarRoutes.ensureCalendarSchema().catch((err) => console.warn('Aviso inicializando calendario:', err.message));
         app.listen(PORT, () => {
             console.log(`STELAFUNNELS PRODUCCION ACTIVO EN PUERTO ${PORT}`);
         });

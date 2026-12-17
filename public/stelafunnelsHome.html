@@ -1613,6 +1613,7 @@
                 </div>
 
                 <div class="max-w-6xl mx-auto bg-slate-50 rounded-3xl border border-slate-200/90 shadow-executive p-5 sm:p-8 lg:p-10 reveal-item">
+                    <div id="home-calendly-embed" class="hidden w-full min-h-[700px] bg-white rounded-2xl overflow-hidden border border-slate-200"></div>
                     <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
 
                         <!-- Columna Izquierda: Modalidad + Asesor + Calendario Mensual -->
@@ -5062,6 +5063,193 @@ Puntos clave:
             aiIsSending = false;
             if (submitBtn) submitBtn.disabled = false;
         }
+    </script>
+
+    <script>
+        (function () {
+            var homeRealSlots = null;
+
+            function toLocalYmd(dt) {
+                if (!dt) return '';
+                var y = dt.getFullYear();
+                var m = String(dt.getMonth() + 1).padStart(2, '0');
+                var d = String(dt.getDate()).padStart(2, '0');
+                return y + '-' + m + '-' + d;
+            }
+
+            async function loadHomeRealSlots() {
+                if (!bookingState || !bookingState.selectedDate) return;
+                var ymd = toLocalYmd(bookingState.selectedDate);
+                var grid = document.getElementById('time-slots-grid');
+                if (grid) {
+                    grid.innerHTML = '<div class="col-span-3 py-3 text-center text-xs text-slate-400">Consultando disponibilidad...</div>';
+                }
+                try {
+                    var res = await fetch('/api/calendar/public/ventas/slots?date=' + encodeURIComponent(ymd));
+                    var data = await res.json();
+                    if (data && data.success && Array.isArray(data.slots)) {
+                        homeRealSlots = data.slots;
+                        if (homeRealSlots.length > 0 && homeRealSlots.indexOf(bookingState.selectedTime) === -1) {
+                            bookingState.selectedTime = homeRealSlots[0];
+                        } else if (homeRealSlots.length === 0) {
+                            bookingState.selectedTime = '';
+                        }
+                    } else {
+                        homeRealSlots = null;
+                    }
+                } catch (_) {
+                    homeRealSlots = null;
+                }
+                window.renderTimeSlots();
+            }
+
+            window.renderTimeSlots = function () {
+                var grid = document.getElementById('time-slots-grid');
+                if (!grid) return;
+                var list = homeRealSlots !== null ? homeRealSlots : TIME_SLOTS;
+                if (list.length === 0) {
+                    grid.innerHTML = '<div class="col-span-3 py-3 px-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Sin horarios disponibles este día. Elige otra fecha.</div>';
+                    updateBookingSummary();
+                    return;
+                }
+                grid.innerHTML = list.map(function (slot) {
+                    var active = bookingState.selectedTime === slot;
+                    return '<button type="button" onclick="selectTimeSlot('' + slot + '')" class="py-2.5 rounded-xl text-xs font-bold tabular-nums transition-all ' +
+                        (active ? 'bg-stela-600 text-white shadow-md shadow-stela-600/25' : 'bg-slate-50 hover:bg-stela-50 text-slate-700 border border-slate-200') +
+                        '">' + slot + '</button>';
+                }).join('');
+                updateBookingSummary();
+            };
+
+            window.selectCalendarDate = function (y, m, d) {
+                bookingState.selectedDate = new Date(y, m, d);
+                renderCalendarMonth();
+                loadHomeRealSlots();
+            };
+
+            window.handleBookingSubmit = async function (e) {
+                e.preventDefault();
+                var fb = document.getElementById('booking-feedback');
+
+                if (!bookingState.advisor) {
+                    var errEl = document.getElementById('advisor-error-msg');
+                    var advGrid = document.getElementById('advisors-grid');
+                    var wrapper = document.getElementById('advisor-step-wrapper');
+                    if (errEl) errEl.classList.remove('hidden');
+                    if (advGrid) {
+                        advGrid.classList.remove('advisor-alert-shake');
+                        void advGrid.offsetWidth;
+                        advGrid.classList.add('advisor-alert-shake');
+                    }
+                    if (wrapper) wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
+                if (!bookingState.selectedDate || !bookingState.selectedTime) {
+                    if (fb) {
+                        fb.className = 'rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-900 font-semibold';
+                        fb.textContent = 'Selecciona un día y una franja horaria disponible antes de confirmar.';
+                        fb.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                var submitBtn = document.querySelector('#booking-form button[type="submit"]');
+                var originalBtnText = submitBtn ? submitBtn.textContent : '';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Confirmando reserva...';
+                }
+
+                var dateLocal = toLocalYmd(bookingState.selectedDate);
+                var payload = {
+                    name: document.getElementById('book-name').value.trim(),
+                    company: document.getElementById('book-company').value.trim(),
+                    email: document.getElementById('book-email').value.trim(),
+                    phone: document.getElementById('book-phone').value.trim(),
+                    date: dateLocal,
+                    time: bookingState.selectedTime,
+                    modality: bookingState.modalityKey === 'phone' ? 'phone' : 'video',
+                    advisor: bookingState.advisor.name,
+                    source: 'stelafunnels_home'
+                };
+
+                try {
+                    var res = await fetch('/api/calendar/public/ventas/book', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    var data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        if (fb) {
+                            fb.className = 'rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs sm:text-sm text-rose-800 font-semibold';
+                            fb.textContent = data.error || 'No se pudo confirmar la reunión. Inténtalo de nuevo.';
+                            fb.classList.remove('hidden');
+                        }
+                        if (res.status === 409) loadHomeRealSlots();
+                        return;
+                    }
+
+                    if (fb) {
+                        var msgFn = (I18N_DICT[currentLang] || I18N_DICT.es)['feedback.booking'];
+                        fb.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs sm:text-sm text-emerald-900 space-y-3';
+                        fb.innerHTML = '<div class="font-bold">' + msgFn(escapeHtml(payload.advisor), dateLocal, payload.time, escapeHtml(getBookingModalityLabel())) + '</div>' +
+                            '<div class="flex flex-wrap gap-2">' +
+                                '<a href="' + escapeHtml(data.googleCalendarUrl || '#') + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3.5 py-2 rounded-xl bg-stela-600 hover:bg-stela-700 text-white text-xs font-bold">Añadir a Google Calendar ↗</a>' +
+                                '<a href="' + escapeHtml(data.icsUrl || '#') + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-900 text-xs font-bold">Descargar .ICS</a>' +
+                            '</div>';
+                        fb.classList.remove('hidden');
+                    }
+
+                    document.getElementById('booking-form').reset();
+                    bookingState.advisor = null;
+                    renderAdvisors();
+                    await loadHomeRealSlots();
+                } catch (err) {
+                    if (fb) {
+                        fb.className = 'rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs sm:text-sm text-rose-800 font-semibold';
+                        fb.textContent = 'Error de conexión al guardar la cita. Inténtalo de nuevo.';
+                        fb.classList.remove('hidden');
+                    }
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = originalBtnText;
+                    }
+                }
+            };
+
+            async function initHomeRealCalendar() {
+                try {
+                    var res = await fetch('/api/calendar/public/ventas');
+                    var data = await res.json();
+                    if (data && data.success && data.calendar && data.calendar.calendly_url) {
+                        var form = document.getElementById('booking-form');
+                        var embed = document.getElementById('home-calendly-embed');
+                        if (form && embed) {
+                            form.classList.add('hidden');
+                            embed.classList.remove('hidden');
+                            embed.innerHTML = '<div class="calendly-inline-widget" data-url="' + escapeHtml(data.calendar.calendly_url) + '" style="min-width:320px;height:700px;"></div>';
+                            var sc = document.createElement('script');
+                            sc.src = 'https://assets.calendly.com/assets/external/widget.js';
+                            sc.async = true;
+                            document.body.appendChild(sc);
+                        }
+                        return;
+                    }
+                } catch (_) {}
+
+                setTimeout(loadHomeRealSlots, 350);
+            }
+
+            if (document.readyState === 'complete') {
+                initHomeRealCalendar();
+            } else {
+                window.addEventListener('load', initHomeRealCalendar);
+            }
+        })();
     </script>
 </body>
 </html>
