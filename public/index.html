@@ -11,6 +11,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <script src="/js/stela-theme.js"></script>
+    <script src="/js/stela-i18n.js"></script>
     <script src="/js/workflows-ui.js"></script>
     <script src="/js/conversations-ui.js"></script>
     <script src="/js/company-ui.js"></script>
@@ -60,6 +61,57 @@
             outline: 2px dashed var(--stela-primary, #2563eb);
             background-color: var(--stela-soft-bg, #eff6ff) !important;
         }
+
+        /* Animación y estado activo de la campana de notificaciones */
+        @keyframes stelaBellRing {
+            0%, 100% { transform: rotate(0deg); }
+            15% { transform: rotate(18deg); }
+            30% { transform: rotate(-16deg); }
+            45% { transform: rotate(12deg); }
+            60% { transform: rotate(-9deg); }
+            75% { transform: rotate(5deg); }
+        }
+        .notif-bell-ring {
+            animation: stelaBellRing 0.9s ease-in-out;
+            transform-origin: top center;
+        }
+        .notif-bell-active {
+            background-color: #fef3c7 !important;
+            border-color: #f59e0b !important;
+            color: #b45309 !important;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+        .notif-bell-active:hover {
+            background-color: #fde68a !important;
+        }
+
+        /* Menú lateral colapsable a modo solo iconos */
+        #crm-sidebar {
+            transition: width 0.22s ease;
+        }
+        #crm-sidebar.sidebar-collapsed {
+            width: 4.75rem !important;
+        }
+        #crm-sidebar.sidebar-collapsed .sidebar-hide-collapsed {
+            display: none !important;
+        }
+        #crm-sidebar.sidebar-collapsed .sidebar-center-collapsed {
+            justify-content: center !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        #crm-sidebar.sidebar-collapsed .sidebar-brand-row {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        #crm-sidebar.sidebar-collapsed .sidebar-footer-box {
+            flex-direction: column;
+            padding: 0.75rem 0.5rem;
+            gap: 0.65rem;
+        }
+        #crm-sidebar.sidebar-collapsed #sidebar-collapse-icon {
+            transform: rotate(180deg);
+        }
     </style>
 </head>
 <body class="h-screen flex overflow-hidden text-slate-800 selection:bg-slate-900 selection:text-white">
@@ -86,11 +138,36 @@
         <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Cargando StelaFunnels...</span>
     </div>
 
-    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN (ADAPTABLE POR SECTOR) -->
+    <!-- PANTALLA DE AUTENTICACIÓN SPLIT-SCREEN (ADAPTABLE POR SECTOR E IDIOMA) -->
     <div id="view-login" class="fixed inset-0 bg-slate-950 z-50 flex items-center justify-center hidden">
         <div class="w-full h-full grid grid-cols-1 md:grid-cols-2 bg-white">
             <!-- COLUMNA IZQUIERDA: FORMULARIO -->
             <div class="p-8 md:p-14 lg:p-16 flex flex-col justify-between bg-white text-left overflow-y-auto custom-scrollbar">
+                <!-- SELECTOR DE IDIOMA EN PANTALLA DE ENTRADA -->
+                <div class="max-w-md w-full mx-auto flex justify-end pb-2">
+                    <div class="relative inline-block" data-stela-lang-wrap data-no-i18n>
+                        <button type="button" onclick="StelaI18n.toggleMenu('login-lang-menu', event)" title="Idioma / Language"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-all">
+                            <svg class="w-3.5 h-3.5 opacity-80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+                            <span data-stela-lang-code>ES</span>
+                        </button>
+                        <div id="login-lang-menu" data-stela-lang-menu class="hidden absolute right-0 top-full mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-2xl p-1 z-[140] text-left text-slate-700">
+                            <button type="button" data-stela-lang-opt="es" onclick="StelaI18n.setLang('es')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                                <span><strong class="text-slate-400 mr-1.5">ES</strong>Español (España)</span>
+                                <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                            </button>
+                            <button type="button" data-stela-lang-opt="en" onclick="StelaI18n.setLang('en')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                                <span><strong class="text-slate-400 mr-1.5">EN</strong>English</span>
+                                <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                            </button>
+                            <button type="button" data-stela-lang-opt="ca" onclick="StelaI18n.setLang('ca')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                                <span><strong class="text-slate-400 mr-1.5">CA</strong>Català</span>
+                                <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="max-w-md w-full mx-auto my-auto space-y-6">
                     <!-- LOGOTIPO SVG DINÁMICO POR SECTOR -->
                     <div id="login-brand-logo" class="flex items-center gap-3 mb-5 min-h-[58px]"></div>
@@ -125,11 +202,11 @@
 
                         <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
-                                ¿Es nuevo por aquí? 
+                                <span>¿Es nuevo por aquí?</span> 
                                 <button type="button" onclick="App.switchAuthMode('signup')" class="stela-text-soft font-bold hover:underline">Crear cuenta</button>
                             </p>
                             <p class="text-[11px] text-slate-400">
-                                ¿Ya recibiste tu código de activación? 
+                                <span>¿Ya recibiste tu código de activación?</span> 
                                 <button type="button" onclick="App.switchAuthMode('activate')" class="text-emerald-600 font-bold hover:underline">Activar cuenta</button>
                             </p>
                         </div>
@@ -177,11 +254,11 @@
 
                         <div class="text-center pt-1 space-y-1.5">
                             <p class="text-xs text-slate-500">
-                                ¿Ya tiene una cuenta? 
+                                <span>¿Ya tiene una cuenta?</span> 
                                 <button type="button" onclick="App.switchAuthMode('login')" class="stela-text-soft font-bold hover:underline">Inicie sesión</button>
                             </p>
                             <p class="text-[11px] text-slate-400">
-                                ¿Ya recibiste tu código? 
+                                <span>¿Ya recibiste tu código?</span> 
                                 <button type="button" onclick="App.switchAuthMode('activate')" class="text-emerald-600 font-bold hover:underline">Activar cuenta</button>
                             </p>
                         </div>
@@ -259,7 +336,7 @@
                         </div>
                     </div>
 
-                    <!-- ACCESO SOCIAL: SOLO GOOGLE A ANCHO COMPLETO CON ICONO OFICIAL DINÁMICO -->
+                    <!-- ACCESO SOCIAL: GOOGLE -->
                     <div id="auth-social-block" class="space-y-4">
                         <div class="relative flex py-2 items-center">
                             <div class="flex-grow border-t border-slate-200"></div>
@@ -281,12 +358,10 @@
                     </div>
                 </div>
 
-                <!-- PIE DE PÁGINA CON DISPARADOR DE MODAL DE SOPORTE -->
+                <!-- PIE DE PÁGINA CON AÑO AUTOMÁTICO Y CRÉDITO RAGC -->
                 <div class="max-w-md w-full mx-auto pt-8 flex justify-between items-center text-xs text-slate-400">
-                    <span>© Stelafunnels CRM</span>
-                    <button type="button" onclick="SupportModal.open()" class="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-900 font-semibold transition-colors">
-                        <i data-lucide="headphones" class="w-3.5 h-3.5"></i> Soporte técnico
-                    </button>
+                    <span data-no-i18n>© <span id="login-footer-year">2026</span> Stelafunnels CRM</span>
+                    <span class="text-slate-500 font-semibold">Desarrollado por: RAGC</span>
                 </div>
             </div>
 
@@ -397,7 +472,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE SOPORTE TÉCNICO -->
+    <!-- MODAL DE SOPORTE (SOLO PARA PANTALLA PENDIENTE DE CONTRATACIÓN) -->
     <div id="modal-support-dom" onclick="if(event.target === this) SupportModal.close()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
         <div class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden text-left transform transition-all">
             <div class="p-5 stela-login-visual text-white flex items-center justify-between">
@@ -406,7 +481,7 @@
                         <i data-lucide="headphones" class="w-5 h-5 text-emerald-300"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-extrabold tracking-tight">Soporte Técnico</h3>
+                        <h3 class="text-sm font-extrabold tracking-tight">Contratación y Soporte</h3>
                         <p class="text-[11px] text-white/75">Atención directa para clientes</p>
                     </div>
                 </div>
@@ -472,7 +547,6 @@
             </div>
 
             <form onsubmit="SalesforceUI.saveConfig(event)" class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-xs flex-1">
-                <!-- PEGADO INTELIGENTE DEL HTML DE SALESFORCE -->
                 <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label class="text-[11px] font-extrabold text-sky-950 uppercase tracking-wider">1. Pega aquí tu código HTML Web-to-Lead de Salesforce (Opcional)</label>
@@ -486,7 +560,6 @@
                     </p>
                 </div>
 
-                <!-- CAMPOS EXTRAÍDOS / MANUALES -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">ID de Organización Salesforce (oid) *</label>
@@ -515,7 +588,6 @@
                     </div>
                 </div>
 
-                <!-- MAPEO FIJO EXPLICADO -->
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                     <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Mapeo automático al objeto Candidato (Lead)</p>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-slate-700">
@@ -528,7 +600,6 @@
                     </div>
                 </div>
 
-                <!-- OPCIONES DE DISPARO -->
                 <div class="space-y-2.5 pt-1">
                     <label class="flex items-start gap-2.5 cursor-pointer">
                         <input type="checkbox" id="sf-auto-send" checked class="mt-0.5 w-4 h-4 rounded text-[#0176d3]">
@@ -576,17 +647,26 @@
         <span id="crm-toast-text">Copiado</span>
     </div>
 
-    <!-- SIDEBAR DE NAVEGACIÓN -->
-    <aside class="w-64 bg-[#0f172a] text-slate-400 flex flex-col z-20 shadow-2xl border-r border-slate-800 shrink-0">
-        <div class="p-4 border-b border-slate-800 bg-[#0b1322] flex flex-col gap-2">
-            <div class="flex items-center gap-2.5">
-                <div id="sidebar-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
-                <div class="min-w-0">
-                    <h1 class="text-white font-extrabold text-sm tracking-wide">STELAFUNNELS</h1>
-                    <p id="sidebar-brand-sector" class="text-[10px] font-bold tracking-wider uppercase truncate">CRM SALES</p>
+    <!-- SIDEBAR DE NAVEGACIÓN DINÁMICO (PLEGABLE A SOLO ICONOS) -->
+    <aside id="crm-sidebar" class="w-64 bg-[#0f172a] text-slate-400 flex flex-col z-20 shadow-2xl border-r border-slate-800 shrink-0">
+        <div class="p-3.5 border-b border-slate-800 bg-[#0b1322] flex flex-col gap-2">
+            <div class="sidebar-brand-row flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="sidebar-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
+                    <div class="min-w-0 sidebar-hide-collapsed">
+                        <h1 class="text-white font-extrabold text-sm tracking-wide">STELAFUNNELS</h1>
+                        <p id="sidebar-brand-sector" class="text-[10px] font-bold tracking-wider uppercase truncate">CRM SALES</p>
+                    </div>
                 </div>
+                <button type="button" id="btn-toggle-sidebar" onclick="App.toggleSidebar()" title="Contraer menú"
+                    class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-all shrink-0">
+                    <svg id="sidebar-collapse-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                    </svg>
+                </button>
             </div>
-            <div class="mt-2 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 space-y-1.5">
+
+            <div class="sidebar-hide-collapsed mt-1.5 bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[10px] text-slate-500 font-bold uppercase">Sub-Cuenta</p>
                     <div id="sidebar-sector-pill"></div>
@@ -597,96 +677,136 @@
                         <span class="text-[9px] text-slate-500 font-bold uppercase block">ID del CRM</span>
                         <span id="sidebar-tenant-id" class="font-mono text-[10px] text-slate-300 font-semibold truncate block">ten_...</span>
                     </div>
-                    <button type="button" onclick="App.copyText(window.currentUser?.tenantId, 'ID del CRM copiado')" title="Copiar ID del CRM" class="shrink-0 p-1.5 rounded-md bg-slate-900/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
+                    <button type="button" onclick="App.copyText(window.currentUser?.tenantId, 'ID del CRM copiado')" title="Copiar" class="shrink-0 p-1.5 rounded-md bg-slate-900/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
                         <i data-lucide="copy" class="w-3 h-3"></i>
                     </button>
                 </div>
             </div>
         </div>
         
-        <nav class="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
-            <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Ecosistema Base</p>
+        <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto custom-scrollbar">
+            <p class="sidebar-hide-collapsed px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Ecosistema Base</p>
             
-            <button onclick="App.navigate('launchpad')" id="nav-launchpad" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="rocket" class="w-4 h-4"></i> Launchpad
+            <button onclick="App.navigate('launchpad')" id="nav-launchpad" title="Launchpad" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="rocket" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Launchpad</span>
             </button>
-            <button onclick="App.navigate('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Tablero de Control
+            <button onclick="App.navigate('dashboard')" id="nav-dashboard" title="Tablero de Control" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Tablero de Control</span>
             </button>
-            <button onclick="App.navigate('conversations')" id="nav-conversations" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
-                <span class="flex items-center gap-3"><i data-lucide="message-square" class="w-4 h-4"></i> Conversaciones</span>
-                <span id="nav-conversations-unread" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
+            <button onclick="App.navigate('conversations')" id="nav-conversations" title="Conversaciones" class="sidebar-center-collapsed relative w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
+                <span class="flex items-center gap-3 min-w-0">
+                    <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
+                    <span class="sidebar-hide-collapsed truncate">Conversaciones</span>
+                </span>
+                <span id="nav-conversations-unread" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shrink-0">0</span>
             </button>
-            <button onclick="App.navigate('pipeline')" id="nav-pipeline" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="kanban-square" class="w-4 h-4"></i> Oportunidades (Opps)
+            <button onclick="App.navigate('pipeline')" id="nav-pipeline" title="Oportunidades (Opps)" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="kanban-square" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Oportunidades (Opps)</span>
             </button>
-            <button onclick="App.navigate('contacts')" id="nav-contacts" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="users" class="w-4 h-4"></i> Contactos / CRM
+            <button onclick="App.navigate('contacts')" id="nav-contacts" title="Contactos / CRM" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Contactos / CRM</span>
             </button>
 
-            <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing &amp; Tráfico</p>
-            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
-                <i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios
+            <p class="sidebar-hide-collapsed pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing &amp; Tráfico</p>
+            <div class="hidden sidebar-divider border-t border-slate-800 my-2"></div>
+            <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" id="nav-ads-manager" title="Lanzar Anuncios" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+                <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Lanzar Anuncios</span>
             </button>
-            <button onclick="App.openExternalModule('/sites.html', 'mod_sites')" id="nav-funnels" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
-                <i data-lucide="layers" class="w-4 h-4"></i> Sitios
+            <button onclick="App.openExternalModule('/sites.html', 'mod_sites')" id="nav-funnels" title="Sitios" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+                <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Sitios</span>
             </button>
 
-            <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Automatización</p>
-            <button onclick="App.navigate('automations')" id="nav-automations" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="git-branch" class="w-4 h-4"></i> Workflow Builder
+            <p class="sidebar-hide-collapsed pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Automatización</p>
+            <button onclick="App.navigate('automations')" id="nav-automations" title="Workflow Builder" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Workflow Builder</span>
             </button>
         </nav>
 
-        <div class="px-3 pb-2 space-y-1">
-            <p class="pt-2 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Configuración</p>
-            <button onclick="App.navigate('company')" id="nav-company" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
-                <i data-lucide="building-2" class="w-4 h-4"></i> Mi Empresa
+        <div class="px-2.5 pb-2 space-y-1">
+            <p class="sidebar-hide-collapsed pt-2 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Configuración</p>
+            <button onclick="App.navigate('company')" id="nav-company" title="Mi Empresa" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+                <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Mi Empresa</span>
             </button>
-            <button onclick="App.openExternalModule('/objects.html', 'mod_objects')" id="nav-objects" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
-                <i data-lucide="database" class="w-4 h-4"></i> Objetos y Campos
+            <button onclick="App.openExternalModule('/objects.html', 'mod_objects')" id="nav-objects" title="Objetos y Campos" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
+                <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Objetos y Campos</span>
             </button>
         </div>
 
         <!-- PERFIL DE USUARIO DINÁMICO -->
-        <div class="p-4 border-t border-slate-800 bg-[#0b1322] flex items-center gap-3">
+        <div class="sidebar-footer-box p-4 border-t border-slate-800 bg-[#0b1322] flex items-center gap-3">
             <div id="user-avatar-container" class="w-9 h-9 stela-avatar-primary rounded-xl flex items-center justify-center font-bold text-xs shadow-md overflow-hidden shrink-0">
                 US
             </div>
-            <div class="flex-1 overflow-hidden">
+            <div class="flex-1 overflow-hidden sidebar-hide-collapsed">
                 <h4 id="user-name-display" class="text-xs font-bold text-white truncate">Usuario</h4>
                 <p id="user-email-display" class="text-[10px] text-slate-500 truncate">cliente@empresa.com</p>
             </div>
-            <button onclick="App.logout()" title="Cerrar Sesión" class="text-slate-500 hover:text-white transition-colors">
+            <button onclick="App.logout()" title="Cerrar Sesión" class="text-slate-500 hover:text-white transition-colors shrink-0">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
             </button>
         </div>
     </aside>
 
-    <main class="flex-1 flex flex-col overflow-hidden">
-        <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 z-20 shrink-0">
+    <main class="flex-1 flex flex-col overflow-hidden min-w-0">
+        <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-4 sm:px-6 z-20 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border stela-badge-soft shrink-0">Suite Comercial Activa</span>
                 <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block truncate">Tablero de Control</h2>
                 <span id="current-module-id-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border stela-badge-soft">mod_launchpad</span>
             </div>
-            <div class="flex items-center gap-3">
-                <!-- CAMPANA DE NOTIFICACIONES UNIFICADAS (META + MESSENGER + GOOGLE) -->
+            <div class="flex items-center gap-2.5">
+                <!-- SELECTOR DE IDIOMA DEL CRM (ESPAÑOL · ENGLISH · CATALÀ) -->
+                <div class="relative inline-block" data-stela-lang-wrap data-no-i18n>
+                    <button type="button" onclick="StelaI18n.toggleMenu('crm-lang-menu', event)" title="Idioma / Language"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-all">
+                        <svg class="w-3.5 h-3.5 opacity-80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+                        <span data-stela-lang-code>ES</span>
+                    </button>
+                    <div id="crm-lang-menu" data-stela-lang-menu class="hidden absolute right-0 top-full mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-2xl p-1 z-[140] text-left text-slate-700">
+                        <button type="button" data-stela-lang-opt="es" onclick="StelaI18n.setLang('es')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                            <span><strong class="text-slate-400 mr-1.5">ES</strong>Español (España)</span>
+                            <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                        </button>
+                        <button type="button" data-stela-lang-opt="en" onclick="StelaI18n.setLang('en')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                            <span><strong class="text-slate-400 mr-1.5">EN</strong>English</span>
+                            <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                        </button>
+                        <button type="button" data-stela-lang-opt="ca" onclick="StelaI18n.setLang('ca')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs hover:bg-slate-50 transition-colors">
+                            <span><strong class="text-slate-400 mr-1.5">CA</strong>Català</span>
+                            <span data-lang-check class="text-emerald-600 font-black hidden">✓</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CAMPANA DE NOTIFICACIONES (SVG FIJO + ANIMACIÓN + COLOR ACTIVO) -->
                 <div class="relative" id="notif-bell-wrapper">
-                    <button type="button" id="btn-notif-bell" onclick="NotificationsUI.toggle()" title="Notificaciones (Meta, Messenger y Google)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center">
-                        <i data-lucide="bell" class="w-4 h-4"></i>
-                        <span id="notif-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+                    <button type="button" id="btn-notif-bell" onclick="NotificationsUI.toggle(event)" title="Centro de Notificaciones"
+                        class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center">
+                        <svg id="notif-bell-svg" class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span id="notif-bell-ping" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 opacity-75 animate-ping pointer-events-none"></span>
+                        <span id="notif-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm pointer-events-none">0</span>
                     </button>
 
-                    <div id="notif-dropdown" class="hidden absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-[95] overflow-hidden text-left">
+                    <div id="notif-dropdown" onclick="event.stopPropagation()" class="hidden absolute right-0 top-full mt-2 w-80 sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 z-[95] overflow-hidden text-left">
                         <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/90 flex items-center justify-between gap-2">
                             <div>
                                 <h3 class="text-xs font-extrabold text-slate-900">Centro de Notificaciones</h3>
-                                <p class="text-[10px] text-slate-500">Oportunidades Meta, Messenger y Google</p>
+                                <p class="text-[10px] text-slate-500">Oportunidades Meta, Messenger, Google y Cuenta</p>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="NotificationsUI.load(true)" title="Actualizar" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition-colors">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                 </button>
                                 <button type="button" onclick="NotificationsUI.markAllRead()" class="text-[10px] font-bold text-blue-600 hover:bg-blue-50 px-2 py-1 rounded-lg transition-colors">
                                     Marcar leídas
@@ -696,16 +816,19 @@
 
                         <div class="px-3 py-2 border-b border-slate-100 flex items-center gap-1.5 bg-white overflow-x-auto">
                             <button type="button" id="notif-tab-all" onclick="NotificationsUI.setFilter('all')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-900 text-white whitespace-nowrap">
-                                Todas <span id="notif-cnt-all" class="ml-1 opacity-80">0</span>
+                                <span>Todas</span> <span id="notif-cnt-all" class="ml-1 opacity-80">0</span>
                             </button>
                             <button type="button" id="notif-tab-meta_lead" onclick="NotificationsUI.setFilter('meta_lead')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-                                Meta <span id="notif-cnt-meta_lead" class="ml-1 opacity-80">0</span>
+                                <span>Meta</span> <span id="notif-cnt-meta_lead" class="ml-1 opacity-80">0</span>
                             </button>
                             <button type="button" id="notif-tab-messenger" onclick="NotificationsUI.setFilter('messenger')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-                                Messenger <span id="notif-cnt-messenger" class="ml-1 opacity-80">0</span>
+                                <span>Messenger</span> <span id="notif-cnt-messenger" class="ml-1 opacity-80">0</span>
                             </button>
                             <button type="button" id="notif-tab-google" onclick="NotificationsUI.setFilter('google')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
-                                Google <span id="notif-cnt-google" class="ml-1 opacity-80">0</span>
+                                <span>Google</span> <span id="notif-cnt-google" class="ml-1 opacity-80">0</span>
+                            </button>
+                            <button type="button" id="notif-tab-account" onclick="NotificationsUI.setFilter('account')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+                                <span>Cuenta</span> <span id="notif-cnt-account" class="ml-1 opacity-80">0</span>
                             </button>
                         </div>
 
@@ -715,8 +838,8 @@
                     </div>
                 </div>
 
-                <button onclick="App.openCreateModal()" class="stela-btn-primary text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Oportunidad
+                <button onclick="App.openCreateModal()" class="stela-btn-primary text-xs font-bold px-3.5 sm:px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Crear Oportunidad</span>
                 </button>
             </div>
         </header>
@@ -767,7 +890,6 @@
                         </div>
                     </div>
 
-                    <!-- TARJETA SALESFORCE WEB-TO-LEAD -->
                     <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all">
                         <div class="flex items-start gap-4">
                             <div class="p-3 bg-[#00a1e0] text-white rounded-2xl shrink-0 shadow-sm flex items-center justify-center">
@@ -846,7 +968,7 @@
                         <div>
                             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                                 <i data-lucide="megaphone" class="w-4 h-4 text-blue-600"></i>
-                                Publicidad Meta Ads · Resumen Mensual
+                                <span>Publicidad Meta Ads · Resumen Mensual</span>
                             </h3>
                             <p id="dash-ads-month-subtitle" class="text-[11px] text-slate-500 mt-0.5">Costo por Lead (CPL), gasto total del mes y rendimiento por cada vídeo.</p>
                         </div>
@@ -859,7 +981,6 @@
                     </div>
 
                     <div class="p-5 space-y-5">
-                        <!-- 3 KPI DE PUBLICIDAD DEL MES -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-3">
                                 <div>
@@ -889,7 +1010,6 @@
                             </div>
                         </div>
 
-                        <!-- RESULTADO DEL MES POR CADA VÍDEO -->
                         <div class="border border-slate-200 rounded-xl overflow-hidden">
                             <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                                 <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Resultado Mensual por Cada Vídeo / Campaña</h4>
@@ -949,12 +1069,11 @@
 
             <!-- CONVERSACIONES OMNICANAL (MESSENGER + EMAIL + WHATSAPP + NOTAS) -->
             <section id="view-conversations" class="hidden h-[calc(100vh-115px)] bg-white border border-slate-200 rounded-2xl shadow-sm flex overflow-hidden">
-                <!-- COLUMNA IZQUIERDA: BANDEJA DE ENTRADA -->
                 <div class="w-80 border-r border-slate-200 flex flex-col bg-slate-50/70 shrink-0">
                     <div class="p-3 border-b border-slate-200 bg-white space-y-2.5">
                         <div class="flex items-center gap-2">
                             <input type="text" id="conv-search-input" oninput="ConversationsUI.renderList()" placeholder="Buscar contacto o mensaje..." class="w-full text-xs bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl outline-none focus:border-slate-500 focus:bg-white transition-all">
-                            <button type="button" onclick="ConversationsUI.load()" title="Actualizar bandeja" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">
+                            <button type="button" onclick="ConversationsUI.load()" title="Actualizar" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -968,7 +1087,6 @@
                     <div class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100" id="conv-list-dom"></div>
                 </div>
 
-                <!-- COLUMNA DERECHA: HILO + COMPOSITOR OMNICANAL -->
                 <div class="flex-1 flex flex-col bg-slate-100/80 min-w-0">
                     <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
@@ -991,7 +1109,6 @@
                     <div class="flex-1 overflow-y-auto p-5 space-y-3 custom-scrollbar flex flex-col" id="conv-messages-box"></div>
 
                     <div class="p-3.5 bg-white border-t border-slate-200 shrink-0 space-y-2.5">
-                        <!-- SELECTOR DE CANAL -->
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" id="conv-ch-messenger" onclick="ConversationsUI.setChannel('messenger')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-600 flex items-center gap-1.5">
                                 <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Messenger
@@ -1136,12 +1253,10 @@
                     </button>
                 </div>
 
-                <!-- ESTADO DE RESEND -->
                 <div id="wf-resend-banner" class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-xs text-slate-500">
                     Verificando motor de correo Resend...
                 </div>
 
-                <!-- DIAGRAMA VISUAL DEL FLUJO -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Flujo Activo de Captación</h3>
@@ -1150,15 +1265,12 @@
                     <div id="wf-visual-flow" class="py-2"></div>
                 </div>
 
-                <!-- REGLAS (IZQUIERDA) + EDITOR Y VISTA PREVIA (DERECHA) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- LISTA DE REGLAS CON INTERRUPTOR -->
                     <div class="lg:col-span-4 space-y-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Reglas Disponibles</h3>
                         <div id="wf-rules-list" class="space-y-3"></div>
                     </div>
 
-                    <!-- EDITOR DE LA REGLA SELECCIONADA -->
                     <div id="wf-editor-card" class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                         <div class="p-5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
                             <div>
@@ -1183,7 +1295,6 @@
                                 </div>
                             </div>
 
-                            <!-- SOLO VISIBLE EN REGLA DE AVISO AL EQUIPO -->
                             <div id="wf-edit-recipient-wrap" class="hidden">
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Correo del Equipo / Destinatario del Aviso *</label>
                                 <input type="email" id="wf-edit-recipient" placeholder="ventas@tuempresa.com" class="w-full text-xs bg-indigo-50/40 border border-indigo-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-indigo-500">
@@ -1200,7 +1311,6 @@
                                 </div>
                             </div>
 
-                            <!-- VARIABLES DINÁMICAS -->
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Insertar variable:</span>
                                 <button type="button" onclick="WorkflowsUI.insertVariable('{{nombre}}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[10px] font-mono font-bold transition-colors">{{nombre}}</button>
@@ -1226,7 +1336,6 @@
                                 </div>
                             </div>
 
-                            <!-- VISTA PREVIA EN VIVO DEL CORREO -->
                             <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                                 <div class="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                                     <span>Vista previa del correo</span>
@@ -1246,7 +1355,6 @@
 
                             <div id="wf-editor-feedback" class="hidden"></div>
 
-                            <!-- ACCIONES: ENVIAR PRUEBA + GUARDAR -->
                             <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex items-center gap-2 flex-1 min-w-[240px]">
                                     <input type="email" id="wf-test-email" placeholder="Correo para prueba..." class="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:bg-white focus:border-blue-500">
@@ -1262,7 +1370,6 @@
                     </div>
                 </div>
 
-                <!-- HISTORIAL DE ENVÍOS -->
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Historial Reciente de Envíos Automáticos</h3>
@@ -1341,7 +1448,7 @@
                 </div>
             </section>
 
-            <!-- PERFIL Y DATOS DE EMPRESA -->
+            <!-- PERFIL Y DATOS DE EMPRESA + SEGURIDAD Y CONTRASEÑA -->
             <section id="view-company" class="hidden space-y-6 max-w-5xl">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1495,6 +1602,41 @@
                         </button>
                     </div>
                 </form>
+
+                <!-- BLOQUE 4: SEGURIDAD Y CAMBIO DE CONTRASEÑA DEL CLIENTE -->
+                <form onsubmit="CompanyUI.changePassword(event)" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="p-4 px-5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">4. Seguridad y Contraseña de Acceso</h3>
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                    </div>
+                    <div class="p-5 space-y-4">
+                        <p class="text-[11px] text-slate-500">
+                            Cambia la contraseña de acceso a tu cuenta del CRM. Al actualizarla recibirás un aviso en tu campana de notificaciones.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Contraseña actual *</label>
+                                <input type="password" id="comp-pass-current" required autocomplete="current-password" placeholder="••••••••" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-slate-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nueva contraseña *</label>
+                                <input type="password" id="comp-pass-new" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-slate-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Confirmar nueva contraseña *</label>
+                                <input type="password" id="comp-pass-confirm" required minlength="6" autocomplete="new-password" placeholder="Repite la nueva contraseña" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:bg-white focus:border-slate-600">
+                            </div>
+                        </div>
+
+                        <div id="comp-pass-feedback" class="hidden"></div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" id="btn-comp-pass-save" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                                Actualizar contraseña
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </section>
 
         </div>
@@ -1535,7 +1677,6 @@
                     </div>
                 </div>
 
-                <!-- BARRA DE ESTADO Y ENVÍO A SALESFORCE WEB-TO-LEAD -->
                 <div id="detail-sf-bar" class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-8 h-8 rounded-lg bg-[#00a1e0] text-white flex items-center justify-center shrink-0">
@@ -1568,10 +1709,10 @@
                     </div>
                 </div>
 
-                <!-- BLOQUE DATOS DE LA VIVIENDA (INMOBILIARIA) -->
+                <!-- BLOQUE DATOS DE LA VIVIENDA -->
                 <div id="detail-property-block" class="hidden p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-2.5">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> Datos de la Vivienda
+                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> <span>Datos de la Vivienda</span>
                     </h4>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div class="bg-white border border-emerald-200/70 rounded-xl p-2.5">
@@ -1591,14 +1732,14 @@
 
                 <div class="space-y-2">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5 stela-text-soft"></i> Respuestas del Formulario / Campos Dinámicos
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 stela-text-soft"></i> <span>Respuestas del Formulario / Campos Dinámicos</span>
                     </h4>
                     <div id="detail-custom-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </div>
 
                 <div id="detail-attribution-block" class="space-y-2 hidden">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i> Atribución de Campaña / Landing
+                        <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i> <span>Atribución de Campaña / Landing</span>
                     </h4>
                     <div id="detail-attribution-grid" class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
                 </div>
@@ -1606,7 +1747,7 @@
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                            <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500"></i> Notas Comerciales
+                            <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500"></i> <span>Notas Comerciales</span>
                         </h4>
                         <span id="detail-note-saved" class="hidden text-[10px] font-bold text-emerald-600">✓ Nota guardada</span>
                     </div>
@@ -1680,7 +1821,7 @@
                 <!-- CAMPOS DE VIVIENDA / INMUEBLE EN OPORTUNIDADES -->
                 <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2.5">
                     <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> Datos de Vivienda / Inmueble
+                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> <span>Datos de Vivienda / Inmueble</span>
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -1751,6 +1892,18 @@
             automations: 'mod_automations',
             funnels: 'mod_funnels',
             company: 'mod_company'
+        };
+
+        const VIEW_TITLES = {
+            launchpad: 'Launchpad',
+            dashboard: 'Tablero de Control',
+            conversations: 'Conversaciones',
+            pipeline: 'Oportunidades (Opps)',
+            contacts: 'Contactos / CRM',
+            'ads-manager': 'Lanzar Anuncios',
+            automations: 'Workflow Builder',
+            funnels: 'Sitios',
+            company: 'Mi Empresa'
         };
 
         const MODULE_ID_TO_VIEW = Object.entries(MODULE_IDS).reduce((acc, [view, modId]) => {
@@ -1895,14 +2048,16 @@
         }
 
         // =========================================================
-        // CENTRO DE NOTIFICACIONES (META + MESSENGER + GOOGLE)
+        // CENTRO DE NOTIFICACIONES (META + MESSENGER + GOOGLE + CUENTA)
         // =========================================================
         const NotificationsUI = {
             items: [],
-            counts: { all: 0, meta_lead: 0, messenger: 0, google: 0 },
+            counts: { all: 0, meta_lead: 0, messenger: 0, google: 0, account: 0 },
             activeFilter: 'all',
             isOpen: false,
             pollTimer: null,
+            lastUnreadCount: null,
+            ringTimeout: null,
 
             initListeners() {
                 document.addEventListener('click', (e) => {
@@ -1922,7 +2077,7 @@
                     if (window.currentUser && window.currentUser.tenantId) {
                         this.load(false);
                     }
-                }, 45000);
+                }, 30000);
             },
 
             stopPolling() {
@@ -1932,7 +2087,18 @@
                 }
             },
 
-            toggle() {
+            triggerBellAnimation() {
+                const svg = document.getElementById('notif-bell-svg');
+                if (!svg) return;
+                svg.classList.remove('notif-bell-ring');
+                void svg.offsetWidth;
+                svg.classList.add('notif-bell-ring');
+                clearTimeout(this.ringTimeout);
+                this.ringTimeout = setTimeout(() => svg.classList.remove('notif-bell-ring'), 1000);
+            },
+
+            toggle(event) {
+                if (event) event.stopPropagation();
                 if (this.isOpen) {
                     this.close();
                 } else {
@@ -1943,8 +2109,8 @@
             open() {
                 this.isOpen = true;
                 document.getElementById('notif-dropdown')?.classList.remove('hidden');
+                this.renderList();
                 this.load(false);
-                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             close() {
@@ -1954,7 +2120,7 @@
 
             setFilter(cat) {
                 this.activeFilter = cat;
-                ['all', 'meta_lead', 'messenger', 'google'].forEach(key => {
+                ['all', 'meta_lead', 'messenger', 'google', 'account'].forEach(key => {
                     const btn = document.getElementById(`notif-tab-${key}`);
                     if (!btn) return;
                     btn.className = key === cat
@@ -1972,16 +2138,29 @@
                     if (!data.success) return;
 
                     this.items = Array.isArray(data.notifications) ? data.notifications : [];
-                    this.counts = data.counts || { all: 0, meta_lead: 0, messenger: 0, google: 0 };
+                    this.counts = data.counts || { all: 0, meta_lead: 0, messenger: 0, google: 0, account: 0 };
+
+                    const nextUnread = Number(this.counts.all || 0);
+                    const hasNewArrival = (this.lastUnreadCount !== null && nextUnread > this.lastUnreadCount) ||
+                        (this.lastUnreadCount === null && nextUnread > 0);
+                    this.lastUnreadCount = nextUnread;
+
                     this.renderBadges();
+                    if (hasNewArrival) this.triggerBellAnimation();
                     this.renderList();
+
                     if (showFeedback) App.showToast('Notificaciones actualizadas');
                 } catch (err) {}
             },
 
             renderBadges() {
                 const total = Number(this.counts.all || 0);
+                const btn = document.getElementById('btn-notif-bell');
                 const badge = document.getElementById('notif-bell-badge');
+                const ping = document.getElementById('notif-bell-ping');
+
+                if (btn) btn.classList.toggle('notif-bell-active', total > 0);
+                if (ping) ping.classList.toggle('hidden', total <= 0);
                 if (badge) {
                     badge.textContent = total > 99 ? '99+' : String(total);
                     badge.classList.toggle('hidden', total <= 0);
@@ -1994,7 +2173,7 @@
                     navConvBadge.classList.toggle('hidden', msgUnread <= 0);
                 }
 
-                ['all', 'meta_lead', 'messenger', 'google'].forEach(k => {
+                ['all', 'meta_lead', 'messenger', 'google', 'account'].forEach(k => {
                     const el = document.getElementById(`notif-cnt-${k}`);
                     if (el) el.textContent = String(this.counts[k] || 0);
                 });
@@ -2003,20 +2182,27 @@
             getCategoryStyle(category) {
                 if (category === 'messenger') {
                     return {
-                        icon: 'message-circle',
+                        svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>',
                         boxCls: 'bg-sky-50 text-[#0084ff] border-sky-200',
                         tag: 'Messenger'
                     };
                 }
                 if (category === 'google') {
                     return {
-                        icon: 'globe',
+                        svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>',
                         boxCls: 'bg-amber-50 text-amber-600 border-amber-200',
                         tag: 'Google'
                     };
                 }
+                if (category === 'account') {
+                    return {
+                        svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>',
+                        boxCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        tag: 'Cuenta'
+                    };
+                }
                 return {
-                    icon: 'sparkles',
+                    svg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>',
                     boxCls: 'bg-blue-50 text-blue-600 border-blue-200',
                     tag: 'Meta / Leads'
                 };
@@ -2037,12 +2223,12 @@
 
                 container.innerHTML = filtered.map(n => {
                     const st = this.getCategoryStyle(n.category);
-                    const unreadCls = n.is_read ? 'bg-white' : 'bg-blue-50/40';
-                    const dot = n.is_read ? '' : '<span class="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1"></span>';
+                    const unreadCls = n.is_read ? 'bg-white' : 'bg-amber-50/40';
+                    const dot = n.is_read ? '' : '<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1"></span>';
                     return `
                         <button type="button" onclick="NotificationsUI.openNotification('${escHtml(n.id)}')" class="w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-3 ${unreadCls}">
                             <div class="w-8 h-8 rounded-xl border ${st.boxCls} flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="${st.icon}" class="w-4 h-4"></i>
+                                ${st.svg}
                             </div>
                             <div class="min-w-0 flex-1 space-y-0.5">
                                 <div class="flex items-start justify-between gap-2">
@@ -2059,8 +2245,6 @@
                         </button>
                     `;
                 }).join('');
-
-                if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
             async openNotification(id) {
@@ -2083,6 +2267,11 @@
                     return;
                 }
 
+                if (item.category === 'account' || item.target_view === 'company') {
+                    await App.navigate('company');
+                    return;
+                }
+
                 if (item.target_id && (item.target_view === 'pipeline' || item.target_view === 'contacts')) {
                     await App.navigate(item.target_view);
                     await App.fetchLeads();
@@ -2099,7 +2288,8 @@
                 try {
                     await fetch('/api/notifications/read-all', { method: 'POST' });
                     this.items.forEach(n => { n.is_read = true; });
-                    this.counts = { all: 0, meta_lead: 0, messenger: 0, google: 0 };
+                    this.counts = { all: 0, meta_lead: 0, messenger: 0, google: 0, account: 0 };
+                    this.lastUnreadCount = 0;
                     this.renderBadges();
                     this.renderList();
                     App.showToast('Notificaciones marcadas como leídas');
@@ -2565,6 +2755,26 @@
             pendingEmail: '',
             pendingTenantId: '',
             toastTimer: null,
+            sidebarCollapsed: false,
+
+            applySidebarState(collapsed) {
+                this.sidebarCollapsed = Boolean(collapsed);
+                const sidebar = document.getElementById('crm-sidebar');
+                const btn = document.getElementById('btn-toggle-sidebar');
+                if (sidebar) sidebar.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
+                if (btn) {
+                    const label = this.sidebarCollapsed ? 'Expandir menú' : 'Contraer menú';
+                    btn.title = typeof StelaI18n !== 'undefined' ? StelaI18n.t(label) : label;
+                }
+            },
+
+            toggleSidebar() {
+                const next = !this.sidebarCollapsed;
+                this.applySidebarState(next);
+                try {
+                    localStorage.setItem('stelafunnels_sidebar_collapsed', next ? '1' : '0');
+                } catch {}
+            },
 
             applyBrandTheme(industryKey) {
                 if (typeof StelaTheme === 'undefined') return null;
@@ -2955,10 +3165,31 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
+            updateCurrentViewTitle(viewId) {
+                const titleEl = document.getElementById('current-view-title');
+                if (!titleEl) return;
+                const rawTitle = VIEW_TITLES[viewId] || 'Tablero de Control';
+                titleEl.innerText = typeof StelaI18n !== 'undefined' ? StelaI18n.t(rawTitle) : rawTitle;
+            },
+
             async init() {
                 Store.init();
                 this.populateStageSelectors();
                 NotificationsUI.initListeners();
+
+                // Año automático en la pantalla de entrada del CRM
+                const loginYearEl = document.getElementById('login-footer-year');
+                if (loginYearEl) loginYearEl.textContent = String(new Date().getFullYear());
+
+                // Restaurar estado plegado/expandido del menú lateral
+                try {
+                    this.applySidebarState(localStorage.getItem('stelafunnels_sidebar_collapsed') === '1');
+                } catch {}
+
+                window.addEventListener('stela:lang-changed', () => {
+                    this.updateCurrentViewTitle(Store.currentView);
+                    this.applySidebarState(this.sidebarCollapsed);
+                });
 
                 const monthInput = document.getElementById('dash-ads-month');
                 if (monthInput && !monthInput.value) {
@@ -3071,6 +3302,7 @@
                 } finally {
                     hideLoader();
                     if (typeof lucide !== 'undefined') lucide.createIcons();
+                    if (typeof StelaI18n !== 'undefined') StelaI18n.apply(document.body);
                 }
             },
 
@@ -3156,7 +3388,9 @@
                     if (el) el.classList.add('hidden');
                     
                     const nav = document.getElementById(`nav-${v}`);
-                    if (nav) nav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white" + (v === 'conversations' ? ' justify-between' : '');
+                    if (nav) {
+                        nav.className = "sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white" + (v === 'conversations' ? ' relative justify-between' : '');
+                    }
                 });
 
                 const targetView = document.getElementById(`view-${viewId}`);
@@ -3164,10 +3398,10 @@
                 
                 const targetNav = document.getElementById(`nav-${viewId}`);
                 if (targetNav) {
-                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all stela-nav-active" + (viewId === 'conversations' ? ' justify-between' : '');
-                    const titleEl = document.getElementById('current-view-title');
-                    if (titleEl) titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
+                    targetNav.className = "sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all stela-nav-active" + (viewId === 'conversations' ? ' relative justify-between' : '');
                 }
+
+                this.updateCurrentViewTitle(viewId);
 
                 const modBadge = document.getElementById('current-module-id-badge');
                 if (modBadge) {
@@ -3211,6 +3445,7 @@
                 }
 
                 if (typeof lucide !== 'undefined') lucide.createIcons();
+                if (typeof StelaI18n !== 'undefined') StelaI18n.apply(document.body);
             },
 
             populateStageSelectors() {
@@ -3396,7 +3631,7 @@
                     this.chartInstance = new Chart(ctx, {
                         type: 'bar',
                         data: {
-                            labels: Object.keys(STAGES).map(k => STAGES[k].name),
+                            labels: Object.keys(STAGES).map(k => typeof StelaI18n !== 'undefined' ? StelaI18n.t(STAGES[k].name) : STAGES[k].name),
                             datasets: [{
                                 label: 'Valor en fase',
                                 data: stageTotals,
@@ -3771,7 +4006,6 @@
                     ? lead.tags.map(t => `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">${escHtml(t)}</span>`).join('')
                     : '<span class="text-[11px] text-slate-400">Sin etiquetas</span>';
 
-                // Bloque de datos de vivienda
                 const prop = extractPropertyInfo(lead);
                 const propBlock = document.getElementById('detail-property-block');
                 if (propBlock) {

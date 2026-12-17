@@ -88,7 +88,7 @@ async function createNotification(
 async function syncRecentTenantNotifications(tenantId) {
     await ensureNotificationsSchema();
 
-    // 1. Sincronizar oportunidades recientes de Meta / Landings / Google
+    // 1. Oportunidades recientes de Meta / Landings / Google
     const leadsRes = await pool.query(
         `SELECT id, name, phone, email, source, attribution, meta_leadgen_id, created_at
          FROM leads
@@ -100,8 +100,7 @@ async function syncRecentTenantNotifications(tenantId) {
 
     for (const l of leadsRes.rows) {
         const src = String(l.source || '').toLowerCase();
-        const isMessengerOnly = src.includes('messenger');
-        if (isMessengerOnly) continue;
+        if (src.includes('messenger')) continue;
 
         const isGoogle = src.includes('google');
         const isMeta = Boolean(
@@ -130,7 +129,7 @@ async function syncRecentTenantNotifications(tenantId) {
         });
     }
 
-    // 2. Sincronizar mensajes entrantes recientes de Facebook Messenger
+    // 2. Mensajes entrantes recientes de Facebook Messenger
     const msgRes = await pool.query(
         `SELECT m.id, m.lead_id, m.sender_name, m.body, m.created_at, l.name AS lead_name
          FROM crm_messages m
@@ -155,7 +154,7 @@ async function syncRecentTenantNotifications(tenantId) {
         });
     }
 
-    // 3. Sincronizar estado de conexión de Google Account si existe
+    // 3. Estado de conexión de Google Account
     const gRes = await pool.query(
         `SELECT metadata, updated_at
          FROM tenant_integrations
@@ -190,7 +189,7 @@ const requireClientAuth = (req, res, next) => {
 };
 
 // ==========================================
-// 1. LISTAR NOTIFICACIONES UNIFICADAS (META + MESSENGER + GOOGLE)
+// 1. LISTAR NOTIFICACIONES UNIFICADAS (META + MESSENGER + GOOGLE + CUENTA)
 // ==========================================
 router.get('/', requireClientAuth, async (req, res) => {
     try {
@@ -201,7 +200,7 @@ router.get('/', requireClientAuth, async (req, res) => {
             `SELECT * FROM crm_notifications
              WHERE tenant_id = $1
              ORDER BY created_at DESC
-             LIMIT 40`,
+             LIMIT 50`,
             [tenantId]
         );
 
@@ -211,7 +210,8 @@ router.get('/', requireClientAuth, async (req, res) => {
             all: unreadItems.length,
             meta_lead: unreadItems.filter((n) => n.category === 'meta_lead').length,
             messenger: unreadItems.filter((n) => n.category === 'messenger').length,
-            google: unreadItems.filter((n) => n.category === 'google').length
+            google: unreadItems.filter((n) => n.category === 'google').length,
+            account: unreadItems.filter((n) => n.category === 'account').length
         };
 
         res.json({

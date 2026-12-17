@@ -11,6 +11,8 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 
 const { pool, initDatabase, encryptToken, logTenantAudit } = require('./db');
+const notificationsRoutes = require('./routes/notifications');
+const { createNotification } = notificationsRoutes;
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -637,6 +639,14 @@ app.post('/api/company/logo', requireAuth, (req, res) => {
                 changes: [{ field: 'logo_url', label: 'Archivo Logotipo', oldValue: '', newValue: filename }]
             });
 
+            await createNotification(tenantId, {
+                category: 'account',
+                title: 'Logotipo de empresa actualizado',
+                body: `Se cargó el archivo "${filename}" en Mi Empresa.`,
+                targetView: 'company',
+                targetId: ''
+            });
+
             return res.json({
                 success: true,
                 assetId,
@@ -727,7 +737,6 @@ app.get('/api/company/profile', requireAuth, async (req, res) => {
         res.status(500).json({ success: false, error: 'Error al cargar los datos de la empresa.' });
     }
 });
-
 app.put('/api/company/profile', requireAuth, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
@@ -886,6 +895,14 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
                 summary: `Cliente actualizó: ${changedLabels}.`,
                 changes
             });
+
+            await createNotification(tenantId, {
+                category: 'account',
+                title: 'Datos de empresa actualizados',
+                body: `Cambios guardados en Mi Empresa: ${changedLabels}.`,
+                targetView: 'company',
+                targetId: ''
+            });
         }
 
         const companyResp = {
@@ -912,6 +929,69 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
             error: 'Error interno al guardar los datos de la empresa.',
             detail: err.message || ''
         });
+    }
+});
+
+app.put('/api/company/password', requireAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const userId = req.session.user.id;
+        const currentPassword = String(req.body?.currentPassword || '');
+        const newPassword = String(req.body?.newPassword || '');
+        const confirmPassword = String(req.body?.confirmPassword || '');
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            return res.status(400).json({ success: false, error: 'Completa todos los campos de contraseña.' });
+        }
+        if (newPassword.length < 6) {
+            return res.status(400).json({ success: false, error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+        }
+        if (newPassword !== confirmPassword) {
+            return res.status(400).json({ success: false, error: 'La nueva contraseña y su confirmación no coinciden.' });
+        }
+
+        const userRes = await pool.query(
+            `SELECT id, email, password FROM users WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+            [userId, tenantId]
+        );
+        if (userRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Usuario no encontrado.' });
+        }
+
+        const user = userRes.rows[0];
+        const validCurrent = await bcrypt.compare(currentPassword, user.password);
+        if (!validCurrent) {
+            return res.status(400).json({
+                success: false,
+                error: 'La contraseña actual no es correcta. Si no la recuerdas, solicítala a administración.'
+            });
+        }
+
+        const hashedNext = await bcrypt.hash(newPassword, 12);
+        await pool.query(`UPDATE users SET password = $1 WHERE id = $2`, [hashedNext, user.id]);
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'client',
+            actorEmail: user.email || req.session.user.email || '',
+            action: 'password_changed',
+            summary: 'Cliente actualizó su contraseña de acceso desde Mi Empresa.'
+        });
+
+        await createNotification(tenantId, {
+            category: 'account',
+            title: 'Contraseña de acceso actualizada',
+            body: `Se cambió correctamente la contraseña de ${user.email || 'tu cuenta'}.`,
+            targetView: 'company',
+            targetId: ''
+        });
+
+        res.json({
+            success: true,
+            message: 'Contraseña actualizada correctamente.'
+        });
+    } catch (err) {
+        console.error('Error cambiando contraseña del cliente:', err);
+        res.status(500).json({ success: false, error: 'Error interno al cambiar la contraseña.' });
     }
 });
 
@@ -1247,7 +1327,6 @@ app.get('/auth/google/callback', async (req, res) => {
             picture: userData.picture || ''
         };
 
-        // Si el cliente ya estaba dentro del CRM y conectó Google Account desde Launchpad
         if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
             await client.query(
                 `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
@@ -1265,7 +1344,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 ]
             );
 
-            await notificationsRoutes.createNotification(verifiedState.tenantId, {
+            await createNotification(verifiedState.tenantId, {
                 category: 'google',
                 title: 'Google Account conectado',
                 body: `Se vinculó correctamente la cuenta ${normalizedEmail}.`,
@@ -1319,7 +1398,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 ]
             );
 
-            await notificationsRoutes.createNotification(u.tenant_id, {
+            await createNotification(u.tenant_id, {
                 category: 'google',
                 title: 'Acceso con Google Account',
                 body: `Sesión sincronizada con ${normalizedEmail}.`,
@@ -1395,7 +1474,6 @@ const adsRoutes = require('./routes/ads');
 const salesforceRoutes = require('./routes/salesforce');
 const automationsRoutes = require('./routes/automations');
 const conversationsRoutes = require('./routes/conversations');
-const notificationsRoutes = require('./routes/notifications');
 const dashboardRoutes = require('./routes/dashboard');
 
 app.use('/api/webhooks', webhookRoutes);

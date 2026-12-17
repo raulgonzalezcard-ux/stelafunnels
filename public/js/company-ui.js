@@ -28,7 +28,18 @@ const CompanyUI = {
         document.getElementById('comp-feedback')?.classList.add('hidden');
     },
 
-    // Opción A: mantiene sincronizado el pie inferior izquierdo con el Nombre Comercial de la empresa
+    showPasswordFeedback(msg, type = 'success') {
+        const box = document.getElementById('comp-pass-feedback');
+        if (!box) return;
+        const styles = {
+            success: 'p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200',
+            error: 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200'
+        };
+        box.className = styles[type] || styles.success;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+    },
+
     applyUserFooterName(companyName) {
         const cleanName = String(companyName || window.currentUser?.companyName || window.currentUser?.name || 'Mi Empresa').trim();
         const nameEl = document.getElementById('user-name-display');
@@ -49,7 +60,6 @@ const CompanyUI = {
         }
     },
 
-    // Muestra el logotipo PNG transparente (sin fondo blanco) bien ajustado en SUB-CUENTA
     applySidebarBrand(companyName, logoUrl) {
         const tenantEl = document.getElementById('sidebar-tenant-name');
         if (!tenantEl) return;
@@ -78,7 +88,6 @@ const CompanyUI = {
         }
     },
 
-    // Bloquea Razón Social y CIF/NIF como solo lectura cuando ya existe un contrato PDF subido
     applyFiscalLock(isLocked) {
         const locked = Boolean(isLocked);
         const legalInput = document.getElementById('comp-legal-name');
@@ -152,6 +161,7 @@ const CompanyUI = {
 
     async load() {
         this.hideFeedback();
+        document.getElementById('comp-pass-feedback')?.classList.add('hidden');
         try {
             const res = await fetch('/api/company/profile');
             const data = await res.json();
@@ -257,6 +267,7 @@ const CompanyUI = {
             if (typeof App !== 'undefined' && App.showToast) {
                 App.showToast('Logotipo cargado. Pulsa Guardar cambios.');
             }
+            if (typeof NotificationsUI !== 'undefined') NotificationsUI.load(false);
         } catch (err) {
             this.showFeedback('Error de conexión al subir la imagen.', 'error');
         } finally {
@@ -319,7 +330,6 @@ const CompanyUI = {
 
             this.data = { ...(this.data || {}), ...data.company };
 
-            // Reflejar valores definitivos (por si Razón Social/CIF estaban bloqueados)
             const legalEl = document.getElementById('comp-legal-name');
             const taxEl = document.getElementById('comp-tax-id');
             if (legalEl) legalEl.value = data.company.legal_name || '';
@@ -343,12 +353,73 @@ const CompanyUI = {
             if (typeof App !== 'undefined' && App.showToast) {
                 App.showToast('Datos de empresa guardados');
             }
+            if (typeof NotificationsUI !== 'undefined') NotificationsUI.load(false);
         } catch (err) {
             this.showFeedback('Error de conexión al guardar los datos de la empresa.', 'error');
         } finally {
             if (btn) {
                 btn.disabled = false;
                 btn.textContent = 'Guardar cambios de empresa';
+            }
+        }
+    },
+
+    async changePassword(e) {
+        if (e) e.preventDefault();
+        const box = document.getElementById('comp-pass-feedback');
+        if (box) box.classList.add('hidden');
+
+        const currentPassword = document.getElementById('comp-pass-current')?.value || '';
+        const newPassword = document.getElementById('comp-pass-new')?.value || '';
+        const confirmPassword = document.getElementById('comp-pass-confirm')?.value || '';
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            this.showPasswordFeedback('Completa los tres campos de contraseña.', 'error');
+            return;
+        }
+        if (newPassword.length < 6) {
+            this.showPasswordFeedback('La nueva contraseña debe tener al menos 6 caracteres.', 'error');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            this.showPasswordFeedback('La nueva contraseña y su confirmación no coinciden.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('btn-comp-pass-save');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Actualizando...';
+        }
+
+        try {
+            const res = await fetch('/api/company/password', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                this.showPasswordFeedback(data.error || 'No se pudo cambiar la contraseña.', 'error');
+                return;
+            }
+
+            document.getElementById('comp-pass-current').value = '';
+            document.getElementById('comp-pass-new').value = '';
+            document.getElementById('comp-pass-confirm').value = '';
+
+            this.showPasswordFeedback(data.message || 'Contraseña actualizada correctamente.', 'success');
+            if (typeof App !== 'undefined' && App.showToast) {
+                App.showToast('Contraseña actualizada');
+            }
+            if (typeof NotificationsUI !== 'undefined') NotificationsUI.load(false);
+        } catch (err) {
+            this.showPasswordFeedback('Error de conexión al cambiar la contraseña.', 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Actualizar contraseña';
             }
         }
     },
@@ -368,9 +439,7 @@ const CompanyUI = {
                 this.applySidebarBrand(name, data.user.logoUrl || '');
                 this.applyUserFooterName(name);
             }
-        } catch {
-            // Silencioso si no hay sesión activa
-        }
+        } catch {}
     }
 };
 

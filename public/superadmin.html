@@ -57,7 +57,7 @@
                     <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
                         Consola Maestra SuperAdmin
                     </span>
-                    <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF, datos fiscales y auditoría.</p>
+                    <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF, datos fiscales, contraseñas y auditoría.</p>
                 </div>
             </div>
 
@@ -355,7 +355,7 @@
         </main>
     </div>
 
-    <!-- MODAL EXPEDIENTE INTEGRAL (3 PESTAÑAS: CONTRATO PDF | DATOS EMPRESA | HISTORIAL AUDITORÍA) -->
+    <!-- MODAL EXPEDIENTE INTEGRAL (3 PESTAÑAS: CONTRATO PDF | DATOS EMPRESA & ACCESO | HISTORIAL AUDITORÍA) -->
     <div id="contract-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <!-- Cabecera del Modal -->
@@ -385,7 +385,7 @@
                     </button>
                     <button type="button" id="cm-tab-btn-profile" onclick="SuperAdminApp.setModalTab('profile')"
                         class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all">
-                        2. Datos de Empresa y Logo
+                        2. Datos de Empresa, Logo y Acceso
                     </button>
                     <button type="button" id="cm-tab-btn-audit" onclick="SuperAdminApp.setModalTab('audit')"
                         class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5">
@@ -510,8 +510,8 @@
                 </div>
             </div>
 
-            <!-- PESTAÑA 2: DATOS DE EMPRESA Y LOGOTIPO (SINCRONIZADO CON MI EMPRESA) -->
-            <div id="cm-pane-profile" class="hidden flex-1 min-h-0 overflow-y-auto sa-scroll p-6">
+            <!-- PESTAÑA 2: DATOS DE EMPRESA, LOGO Y CONTRASEÑA DEL CLIENTE -->
+            <div id="cm-pane-profile" class="hidden flex-1 min-h-0 overflow-y-auto sa-scroll p-6 space-y-6">
                 <form id="sa-profile-form" onsubmit="SuperAdminApp.saveCompanyProfile(event)" class="space-y-5 text-xs max-w-4xl mx-auto">
                     <div id="sa-prof-lock-banner" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-[11px] flex items-center justify-between gap-2">
                         <span><strong>🔒 Protección Fiscal Activa:</strong> El cliente tiene contrato PDF cargado; <strong>Razón Social Legal</strong> y <strong>CIF/NIF</strong> están en solo lectura en su CRM. Solo SuperAdmin puede editarlos aquí.</span>
@@ -651,6 +651,52 @@
                         </button>
                     </div>
                 </form>
+
+                <!-- BLOQUE SEGURIDAD Y RESTABLECIMIENTO DE CONTRASEÑA DEL CLIENTE -->
+                <div class="max-w-4xl mx-auto p-5 rounded-2xl bg-slate-950 border border-sky-500/30 space-y-4 text-xs">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                Acceso y Seguridad
+                            </span>
+                            <h4 class="text-sm font-extrabold text-white mt-1.5">Cambiar / Generar Contraseña del Cliente</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                                Por seguridad (cifrado bcrypt), las contraseñas guardadas no se pueden leer. Si el cliente la perdió, asigna una nueva o genera una segura en 1 clic para entregársela.
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-[10px] uppercase font-bold text-slate-500">Cuenta de acceso</span>
+                            <span id="sa-pass-email" class="font-mono text-[11px] font-bold text-sky-300">-</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-6">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nueva contraseña manual (mín. 6 caracteres)</label>
+                            <input type="text" id="sa-pass-input" placeholder="Ej. AccesoCliente2026!"
+                                class="w-full font-mono bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-sky-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="button" id="sa-btn-set-pass" onclick="SuperAdminApp.resetClientPassword(false)"
+                                class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold transition-all">
+                                Guardar contraseña
+                            </button>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="button" id="sa-btn-gen-pass" onclick="SuperAdminApp.resetClientPassword(true)"
+                                class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold transition-all">
+                                Generar en 1 clic
+                            </button>
+                        </div>
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-300">
+                        <input type="checkbox" id="sa-pass-send-email" checked class="accent-sky-500">
+                        <span>Enviar también la nueva contraseña al correo del cliente (Resend)</span>
+                    </label>
+
+                    <div id="sa-pass-result" class="hidden p-3.5 rounded-xl border text-xs"></div>
+                </div>
             </div>
 
             <!-- PESTAÑA 3: HISTORIAL DE CAMBIOS Y AUDITORÍA -->
@@ -659,7 +705,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="text-sm font-extrabold text-white">Registro de Auditoría y Cambios</h4>
-                            <p class="text-[11px] text-slate-400">Muestra con fecha y hora exacta cada cambio hecho por el cliente o por SuperAdmin (incluyendo subidas de logotipo y contrato PDF).</p>
+                            <p class="text-[11px] text-slate-400">Muestra con fecha y hora exacta cada cambio hecho por el cliente o por SuperAdmin (incluyendo contraseñas, logotipo y contrato PDF).</p>
                         </div>
                         <button type="button" onclick="SuperAdminApp.loadAuditLogs()"
                             class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">
@@ -776,7 +822,6 @@
             </div>
         </div>
     </div>
-
     <script>
         const SECTORS = {
             real_estate: { slug: 'Inmobiliaria', label: 'Inmobiliaria', color: '#60ac7c' },
@@ -830,6 +875,7 @@
             modalSelectedYears: 1,
             pendingSuspendId: null,
             pendingDeleteId: null,
+            lastResetPassword: '',
 
             async init() {
                 try {
@@ -960,6 +1006,11 @@
 
             copyCode(code) {
                 this.copyText(code, 'Código de activación copiado');
+            },
+
+            copyLastResetPassword() {
+                if (!this.lastResetPassword) return;
+                this.copyText(this.lastResetPassword, 'Nueva contraseña copiada');
             },
 
             showNotice(type, html) {
@@ -1269,9 +1320,14 @@
                 const t = this.tenantsMap[tenantId];
                 if (!t) return;
                 this.activeContractTenantId = tenantId;
+                this.lastResetPassword = '';
                 this.modalSelectedYears = Math.min(MAX_YEARS, Math.max(1, parseInt(t.contract_years, 10) || 1));
                 document.getElementById('cm-feedback').classList.add('hidden');
                 document.getElementById('sa-prof-feedback').classList.add('hidden');
+                document.getElementById('sa-pass-result').classList.add('hidden');
+                document.getElementById('sa-pass-input').value = '';
+                document.getElementById('sa-pass-email').textContent = t.admin_email || '-';
+                document.getElementById('sa-pass-send-email').checked = true;
                 document.getElementById('cm-allow-demo').checked = Boolean(t.is_demo && !t.has_contract);
                 this.renderContractModalContent();
                 this.populateProfileForm(t);
@@ -1281,6 +1337,7 @@
 
             closeContractModal() {
                 this.activeContractTenantId = null;
+                this.lastResetPassword = '';
                 document.getElementById('cm-pdf-iframe').src = 'about:blank';
                 document.getElementById('contract-modal').classList.add('hidden');
             },
@@ -1381,7 +1438,7 @@
                 }
             },
 
-            // --- PESTAÑA 2: DATOS DE EMPRESA Y LOGO ---
+            // --- PESTAÑA 2: DATOS DE EMPRESA, LOGO Y CONTRASEÑA ---
             populateProfileForm(t) {
                 const setV = (id, val) => {
                     const el = document.getElementById(id);
@@ -1534,6 +1591,73 @@
                 }
             },
 
+            async resetClientPassword(generateRandom = false) {
+                if (!this.activeContractTenantId) return;
+                const resultBox = document.getElementById('sa-pass-result');
+                const input = document.getElementById('sa-pass-input');
+                const sendEmail = Boolean(document.getElementById('sa-pass-send-email')?.checked);
+                const newPassword = (input?.value || '').trim();
+
+                resultBox.classList.add('hidden');
+
+                if (!generateRandom && newPassword.length < 6) {
+                    resultBox.className = 'p-3.5 rounded-xl border bg-rose-500/15 border-rose-500/30 text-rose-300 text-xs font-semibold';
+                    resultBox.textContent = 'Escribe una nueva contraseña de al menos 6 caracteres o pulsa "Generar en 1 clic".';
+                    resultBox.classList.remove('hidden');
+                    return;
+                }
+
+                const btnSet = document.getElementById('sa-btn-set-pass');
+                const btnGen = document.getElementById('sa-btn-gen-pass');
+                btnSet.disabled = true;
+                btnGen.disabled = true;
+
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(this.activeContractTenantId)}/password`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ generateRandom, newPassword, sendEmail })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        resultBox.className = 'p-3.5 rounded-xl border bg-rose-500/15 border-rose-500/30 text-rose-300 text-xs font-semibold';
+                        resultBox.textContent = data.error || 'No se pudo actualizar la contraseña.';
+                        resultBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    this.lastResetPassword = data.plainPassword || '';
+                    if (input) input.value = '';
+
+                    resultBox.className = 'p-3.5 rounded-xl border bg-emerald-500/15 border-emerald-500/30 text-emerald-200 text-xs space-y-2';
+                    resultBox.innerHTML = `
+                        <p class="font-bold text-emerald-300">${esc(data.message)}</p>
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Contraseña asignada para ${esc(data.email || 'cliente')}</span>
+                                <span class="font-mono text-sm font-extrabold text-amber-300 select-all">${esc(data.plainPassword)}</span>
+                            </div>
+                            <button type="button" onclick="SuperAdminApp.copyLastResetPassword()"
+                                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition-all">
+                                Copiar contraseña
+                            </button>
+                        </div>
+                    `;
+                    resultBox.classList.remove('hidden');
+
+                    await this.loadTenants();
+                    this.renderContractModalContent();
+                } catch (err) {
+                    resultBox.className = 'p-3.5 rounded-xl border bg-rose-500/15 border-rose-500/30 text-rose-300 text-xs font-semibold';
+                    resultBox.textContent = 'Error de conexión al restablecer la contraseña.';
+                    resultBox.classList.remove('hidden');
+                } finally {
+                    btnSet.disabled = false;
+                    btnGen.disabled = false;
+                }
+            },
+
             // --- PESTAÑA 3: HISTORIAL DE AUDITORÍA ---
             async loadAuditLogs() {
                 if (!this.activeContractTenantId) return;
@@ -1555,7 +1679,7 @@
                     if (!logs.length) {
                         listEl.innerHTML = `
                             <div class="p-8 rounded-xl border border-dashed border-slate-700 text-center text-xs text-slate-400">
-                                Todavía no hay eventos registrados en el historial de esta empresa. A partir de ahora, cualquier cambio en Mi Empresa, subida de logotipo o acción de contrato quedará registrado aquí con fecha y hora exacta.
+                                Todavía no hay eventos registrados en el historial de esta empresa. A partir de ahora, cualquier cambio en Mi Empresa, contraseñas, logotipo o contrato PDF quedará registrado aquí con fecha y hora exacta.
                             </div>
                         `;
                         return;

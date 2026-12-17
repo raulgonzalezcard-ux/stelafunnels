@@ -5,6 +5,7 @@ const multer = require('multer');
 const router = express.Router();
 const { pool, decryptToken, logTenantAudit } = require('../db');
 const { sendTransactionalEmail } = require('../services/mailer');
+const { createNotification } = require('./notifications');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 const MAX_CONTRACT_YEARS = 3;
@@ -71,6 +72,16 @@ function clampYears(raw) {
     if (Number.isNaN(num) || num < 1) return 1;
     if (num > MAX_CONTRACT_YEARS) return MAX_CONTRACT_YEARS;
     return num;
+}
+
+function generateReadablePassword() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    let token = '';
+    for (let i = 0; i < 6; i++) {
+        token += chars[crypto.randomInt(0, chars.length)];
+    }
+    const num = crypto.randomInt(10, 99);
+    return `Stela${token}${num}!`;
 }
 
 function buildClientAccessUrl(baseAppUrl, industry, tenantId, options = {}) {
@@ -428,6 +439,37 @@ async function sendActivationCodeEmail({ toEmail, companyName, code, appUrl, ten
     });
 }
 
+async function sendPasswordResetEmail({ toEmail, companyName, plainPassword, appUrl, tenantId, industry }) {
+    const sector = getSectorMeta(industry);
+    const accessUrl = buildClientAccessUrl(appUrl, industry, tenantId);
+
+    return sendTransactionalEmail({
+        to: toEmail,
+        subject: 'Nueva contraseña de acceso · Stelafunnels CRM',
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 26px; border: 1px solid #e2e8f0; border-radius: 16px; color: #0f172a;">
+                <h2 style="margin: 0 0 8px 0; color: #0b1538;">Se ha actualizado tu contraseña de acceso</h2>
+                <p style="font-size: 14px; color: #475569; line-height: 1.55;">
+                    Hola <strong>${companyName}</strong>, el equipo de administración ha restablecido la contraseña de tu cuenta en <strong>Stelafunnels CRM</strong>.
+                </p>
+                <div style="margin: 20px 0; padding: 16px; background: #f1f5f9; border-radius: 12px; border-left: 5px solid ${sector.color};">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; font-weight: bold;">Nueva contraseña temporal</div>
+                    <div style="font-family: monospace; font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 6px;">${plainPassword}</div>
+                </div>
+                <div style="text-align: center; margin: 22px 0;">
+                    <a href="${accessUrl}" style="display:inline-block; background:${sector.color}; color:${sector.onColor}; text-decoration:none; font-weight:800; font-size:14px; padding:12px 24px; border-radius:10px;">
+                        Entrar a mi CRM
+                    </a>
+                </div>
+                <p style="font-size: 12px; color: #64748b; line-height: 1.5;">
+                    Por tu seguridad, puedes cambiar esta contraseña en cualquier momento desde el apartado <strong>Mi Empresa → Seguridad y Contraseña</strong>.
+                </p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 18px 0;">
+                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Stelafunnels CRM · www.stelafunnels.com</p>
+            </div>
+        `
+    });
+}
 router.get('/tenants', requireSuperadmin, async (req, res) => {
     try {
         const result = await pool.query(
@@ -709,12 +751,20 @@ router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => 
         await syncCustomValuesSafe(tenantId, nextValues);
 
         if (changes.length > 0) {
+            const changedLabels = changes.map(c => c.label).join(', ');
             await logTenantAudit(tenantId, {
                 actorRole: 'superadmin',
                 actorEmail: req.superadminUser.email || 'superadmin',
                 action: 'profile_updated',
-                summary: `SuperAdmin actualizó: ${changes.map(c => c.label).join(', ')}.`,
+                summary: `SuperAdmin actualizó: ${changedLabels}.`,
                 changes
+            });
+            await createNotification(tenantId, {
+                category: 'account',
+                title: 'Datos de empresa actualizados',
+                body: `Administración actualizó: ${changedLabels}.`,
+                targetView: 'company',
+                targetId: ''
             });
         }
 
@@ -727,6 +777,93 @@ router.put('/tenants/:tenantId/profile', requireSuperadmin, async (req, res) => 
     } catch (err) {
         console.error('Error actualizando datos de empresa desde SuperAdmin:', err);
         res.status(500).json({ success: false, error: 'Error interno al guardar los datos de empresa.' });
+    }
+});
+
+router.put('/tenants/:tenantId/password', requireSuperadmin, async (req, res) => {
+    try {
+        const { tenantId } = req.params;
+        if (tenantId === 'ten_superadmin_root') {
+            return res.status(400).json({ success: false, error: 'No se puede restablecer la contraseña de SuperAdmin desde aquí.' });
+        }
+
+        const generateRandom = Boolean(req.body?.generateRandom);
+        const sendEmail = Boolean(req.body?.sendEmail);
+        const rawPassword = String(req.body?.newPassword || '').trim();
+        const plainPassword = generateRandom ? generateReadablePassword() : rawPassword;
+
+        if (!plainPassword || plainPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                error: 'La nueva contraseña debe tener al menos 6 caracteres.'
+            });
+        }
+
+        const found = await pool.query(
+            `SELECT u.id AS user_id, u.email, t.name, t.industry
+             FROM users u
+             JOIN tenants t ON t.id = u.tenant_id
+             WHERE u.tenant_id = $1 AND u.role = 'admin'
+             LIMIT 1`,
+            [tenantId]
+        );
+
+        if (found.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'No se encontró el usuario administrador de esta empresa.' });
+        }
+
+        const record = found.rows[0];
+        const hashedPassword = await bcrypt.hash(plainPassword, 12);
+
+        await pool.query(
+            `UPDATE users SET password = $1 WHERE id = $2`,
+            [hashedPassword, record.user_id]
+        );
+
+        await logTenantAudit(tenantId, {
+            actorRole: 'superadmin',
+            actorEmail: req.superadminUser.email || 'superadmin',
+            action: 'password_reset_by_superadmin',
+            summary: `SuperAdmin restableció la contraseña de acceso (${record.email})${sendEmail ? ' y solicitó envío por correo.' : '.'}`
+        });
+
+        await createNotification(tenantId, {
+            category: 'account',
+            title: 'Contraseña de acceso restablecida',
+            body: 'Administración ha actualizado tu contraseña de acceso al CRM.',
+            targetView: 'company',
+            targetId: ''
+        });
+
+        let mailResult = { sent: false, error: null };
+        if (sendEmail && record.email) {
+            const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+            mailResult = await sendPasswordResetEmail({
+                toEmail: record.email,
+                companyName: record.name,
+                plainPassword,
+                appUrl,
+                tenantId,
+                industry: record.industry
+            });
+        }
+
+        res.json({
+            success: true,
+            tenantId,
+            email: record.email,
+            plainPassword,
+            emailSent: mailResult.sent,
+            emailError: mailResult.error,
+            message: sendEmail
+                ? (mailResult.sent
+                    ? `Contraseña actualizada y enviada por correo a ${record.email}.`
+                    : `Contraseña actualizada, pero el correo no pudo enviarse (${mailResult.error || 'revisa Resend'}). Cópiala manualmente.`)
+                : 'Contraseña actualizada correctamente. Cópiala y entrégasela al cliente.'
+        });
+    } catch (err) {
+        console.error('Error cambiando contraseña desde SuperAdmin:', err);
+        res.status(500).json({ success: false, error: 'Error interno al cambiar la contraseña del cliente.' });
     }
 });
 
@@ -771,6 +908,14 @@ router.post('/tenants/:tenantId/logo', requireSuperadmin, (req, res) => {
                 action: 'logo_uploaded',
                 summary: `SuperAdmin subió el logotipo (${filename}).`,
                 changes: [{ field: 'logo_url', label: 'Logotipo de Empresa', oldValue: exists.rows[0].logo_url || '', newValue: logoUrl }]
+            });
+
+            await createNotification(tenantId, {
+                category: 'account',
+                title: 'Logotipo de empresa actualizado',
+                body: `Administración actualizó el logotipo de tu empresa (${filename}).`,
+                targetView: 'company',
+                targetId: ''
             });
 
             res.json({ success: true, url: logoUrl, filename });
