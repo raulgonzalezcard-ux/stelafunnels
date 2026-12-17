@@ -197,6 +197,13 @@ router.get('/:leadId/messages', requireClientAuth, async (req, res) => {
             lead.unread_count = 0;
         }
 
+        await pool.query(
+            `UPDATE crm_notifications
+             SET is_read = TRUE
+             WHERE tenant_id = $1 AND category = 'messenger' AND target_id = $2 AND is_read = FALSE`,
+            [tenantId, leadId]
+        ).catch(() => {});
+
         const msgsRes = await pool.query(
             `SELECT * FROM crm_messages
              WHERE tenant_id = $1 AND lead_id = $2

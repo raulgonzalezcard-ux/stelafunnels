@@ -615,6 +615,7 @@
             </button>
             <button onclick="App.navigate('conversations')" id="nav-conversations" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
                 <span class="flex items-center gap-3"><i data-lucide="message-square" class="w-4 h-4"></i> Conversaciones</span>
+                <span id="nav-conversations-unread" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
             </button>
             <button onclick="App.navigate('pipeline')" id="nav-pipeline" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
                 <i data-lucide="kanban-square" class="w-4 h-4"></i> Oportunidades (Opps)
@@ -623,7 +624,7 @@
                 <i data-lucide="users" class="w-4 h-4"></i> Contactos / CRM
             </button>
 
-            <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing & Tráfico</p>
+            <p class="pt-4 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Marketing &amp; Tráfico</p>
             <button onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" id="nav-ads-manager" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white">
                 <i data-lucide="megaphone" class="w-4 h-4"></i> Lanzar Anuncios
             </button>
@@ -663,13 +664,57 @@
     </aside>
 
     <main class="flex-1 flex flex-col overflow-hidden">
-        <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 z-10 shrink-0">
+        <header class="bg-white border-b border-slate-200 h-14 flex items-center justify-between px-6 z-20 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <span id="page-title-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border stela-badge-soft shrink-0">Suite Comercial Activa</span>
                 <h2 id="current-view-title" class="text-sm font-bold text-slate-800 hidden md:block truncate">Tablero de Control</h2>
                 <span id="current-module-id-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border stela-badge-soft">mod_launchpad</span>
             </div>
             <div class="flex items-center gap-3">
+                <!-- CAMPANA DE NOTIFICACIONES UNIFICADAS (META + MESSENGER + GOOGLE) -->
+                <div class="relative" id="notif-bell-wrapper">
+                    <button type="button" id="btn-notif-bell" onclick="NotificationsUI.toggle()" title="Notificaciones (Meta, Messenger y Google)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span id="notif-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+                    </button>
+
+                    <div id="notif-dropdown" class="hidden absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-[95] overflow-hidden text-left">
+                        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/90 flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-xs font-extrabold text-slate-900">Centro de Notificaciones</h3>
+                                <p class="text-[10px] text-slate-500">Oportunidades Meta, Messenger y Google</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="NotificationsUI.load(true)" title="Actualizar" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition-colors">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="NotificationsUI.markAllRead()" class="text-[10px] font-bold text-blue-600 hover:bg-blue-50 px-2 py-1 rounded-lg transition-colors">
+                                    Marcar leídas
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="px-3 py-2 border-b border-slate-100 flex items-center gap-1.5 bg-white overflow-x-auto">
+                            <button type="button" id="notif-tab-all" onclick="NotificationsUI.setFilter('all')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-900 text-white whitespace-nowrap">
+                                Todas <span id="notif-cnt-all" class="ml-1 opacity-80">0</span>
+                            </button>
+                            <button type="button" id="notif-tab-meta_lead" onclick="NotificationsUI.setFilter('meta_lead')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+                                Meta <span id="notif-cnt-meta_lead" class="ml-1 opacity-80">0</span>
+                            </button>
+                            <button type="button" id="notif-tab-messenger" onclick="NotificationsUI.setFilter('messenger')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+                                Messenger <span id="notif-cnt-messenger" class="ml-1 opacity-80">0</span>
+                            </button>
+                            <button type="button" id="notif-tab-google" onclick="NotificationsUI.setFilter('google')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">
+                                Google <span id="notif-cnt-google" class="ml-1 opacity-80">0</span>
+                            </button>
+                        </div>
+
+                        <div id="notif-list-dom" class="max-h-[380px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                            <div class="p-6 text-center text-xs text-slate-400">Cargando alertas...</div>
+                        </div>
+                    </div>
+                </div>
+
                 <button onclick="App.openCreateModal()" class="stela-btn-primary text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-2">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Crear Oportunidad
                 </button>
@@ -691,12 +736,14 @@
                             <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></div>
                             <div>
                                 <h4 class="text-xs font-bold text-slate-900">Google Account</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo.</p>
+                                <p id="google-card-description" class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo y notificaciones de actividad.</p>
                             </div>
                         </div>
-                        <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
-                            Conectar
-                        </button>
+                        <div id="google-connection-action" class="flex items-center gap-2 shrink-0">
+                            <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
+                                Conectar
+                            </button>
+                        </div>
                     </div>
 
                     <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all">
@@ -707,7 +754,7 @@
                                 </svg>
                             </div>
                             <div class="max-w-xl">
-                                <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Pages & Leads</h4>
+                                <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Pages &amp; Leads</h4>
                                 <p id="meta-card-description" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                                     Conecta tu página de Meta para lanzar anuncios hacia tu landing page y recibir leads en tu CRM.
                                 </p>
@@ -745,18 +792,19 @@
                 </div>
             </section>
 
-            <!-- TABLERO DE CONTROL (MÉTRICAS REALES) -->
+            <!-- TABLERO DE CONTROL (MÉTRICAS REALES + PUBLICIDAD MENSUAL) -->
             <section id="view-dashboard" class="hidden space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Tablero de Control</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Métricas comerciales en tiempo real sincronizadas con tu base de datos.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Métricas comerciales y rendimiento mensual de publicidad Meta Ads en tiempo real.</p>
                     </div>
                     <button onclick="App.refreshCurrentView()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar
                     </button>
                 </div>
 
+                <!-- 4 KPI COMERCIALES DEL CRM -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                         <div>
@@ -792,6 +840,83 @@
                     </div>
                 </div>
 
+                <!-- BLOQUE PUBLICIDAD MENSUAL (CPL + GASTO DEL MES + RESULTADOS POR VÍDEO) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:px-5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                                <i data-lucide="megaphone" class="w-4 h-4 text-blue-600"></i>
+                                Publicidad Meta Ads · Resumen Mensual
+                            </h3>
+                            <p id="dash-ads-month-subtitle" class="text-[11px] text-slate-500 mt-0.5">Costo por Lead (CPL), gasto total del mes y rendimiento por cada vídeo.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="month" id="dash-ads-month" onchange="App.loadDashboardAds(false)" class="text-xs font-bold bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 outline-none focus:border-blue-500">
+                            <button type="button" id="btn-dash-sync-ads" onclick="App.loadDashboardAds(true)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Meta
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- 3 KPI DE PUBLICIDAD DEL MES -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider">Costo por Lead (CPL)</p>
+                                    <h3 id="dash-ads-cpl" class="text-2xl font-black text-slate-900 mt-1">0,00 €</h3>
+                                    <p id="dash-ads-cpl-sub" class="text-[10px] text-amber-900/75 mt-0.5">0 leads en el mes</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-amber-100 text-amber-700 shrink-0"><i data-lucide="coins" class="w-5 h-5"></i></div>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">Total del Mes (Gasto Mensual)</p>
+                                    <h3 id="dash-ads-monthly-spend" class="text-2xl font-black text-slate-900 mt-1">0,00 €</h3>
+                                    <p id="dash-ads-spend-sub" class="text-[10px] text-emerald-900/75 mt-0.5">Suma de todos los anuncios</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-emerald-100 text-emerald-700 shrink-0"><i data-lucide="banknote" class="w-5 h-5"></i></div>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-[10px] font-extrabold text-blue-800 uppercase tracking-wider">Resultados Publicidad (Mes)</p>
+                                    <h3 id="dash-ads-results" class="text-2xl font-black text-slate-900 mt-1">0 Leads</h3>
+                                    <p id="dash-ads-impressions-sub" class="text-[10px] text-blue-900/75 mt-0.5">0 impresiones · 0 clics</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-blue-100 text-blue-700 shrink-0"><i data-lucide="clapperboard" class="w-5 h-5"></i></div>
+                            </div>
+                        </div>
+
+                        <!-- RESULTADO DEL MES POR CADA VÍDEO -->
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Resultado Mensual por Cada Vídeo / Campaña</h4>
+                                <button type="button" onclick="App.openExternalModule('/ads-launcher.html', 'mod_ads')" class="text-[11px] font-bold text-blue-600 hover:underline">Ir a Lanzar Anuncios →</button>
+                            </div>
+                            <div class="overflow-x-auto custom-scrollbar">
+                                <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                                    <thead>
+                                        <tr class="bg-white border-b border-slate-100 text-[10px] font-bold uppercase text-slate-400">
+                                            <th class="py-2.5 px-4">Vídeo / Campaña</th>
+                                            <th class="py-2.5 px-4">Estado</th>
+                                            <th class="py-2.5 px-4 text-right">Gasto del Mes</th>
+                                            <th class="py-2.5 px-4 text-right">Impresiones</th>
+                                            <th class="py-2.5 px-4 text-right">Leads del Mes</th>
+                                            <th class="py-2.5 px-4 text-right">CPL</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dash-ads-videos-tbody" class="divide-y divide-slate-100">
+                                        <tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Cargando resultados mensuales por vídeo...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FUNNEL + DISTRIBUCIÓN FINANCIERA CON TOTAL VISIBLE -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                         <div>
@@ -800,8 +925,14 @@
                         <div class="space-y-4 flex-1 flex flex-col justify-center" id="dash-funnel-container"></div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Distribución Financiera del Pipeline</h4>
-                        <div class="flex-1 relative min-h-[240px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Distribución Financiera del Pipeline</h4>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-sm">
+                                <span class="text-[10px] uppercase tracking-wider text-slate-300">Total:</span>
+                                <span id="dash-financial-total" class="font-black text-emerald-300">0 €</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 relative min-h-[250px]">
                             <canvas id="dash-chart-canvas"></canvas>
                         </div>
                     </div>
@@ -918,7 +1049,7 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
                         <div class="relative flex-1 max-w-xs">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, ID, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
+                            <input type="text" id="pipeline-search" oninput="App.renderPipelineBoard()" placeholder="Buscar oportunidad, dirección, teléfono, origen..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
                         </div>
                         <select id="pipeline-status-filter" onchange="App.renderPipelineBoard()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-slate-500">
                             <option value="Abierto">Solo Abiertos</option>
@@ -944,7 +1075,7 @@
                     <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
                         <div class="relative flex-1 max-w-sm">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, ID, correo, teléfono, etiqueta..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
+                            <input type="text" id="contacts-search" oninput="App.renderContactsTable()" placeholder="Buscar por nombre, ID, dirección, correo, teléfono..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 outline-none focus:bg-white focus:border-slate-500">
                         </div>
                         <select id="contacts-stage-filter" onchange="App.renderContactsTable()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-slate-500">
                             <option value="all">Todas las fases</option>
@@ -1437,6 +1568,27 @@
                     </div>
                 </div>
 
+                <!-- BLOQUE DATOS DE LA VIVIENDA (INMOBILIARIA) -->
+                <div id="detail-property-block" class="hidden p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-2.5">
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> Datos de la Vivienda
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="bg-white border border-emerald-200/70 rounded-xl p-2.5">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Valor / Precio Aprox.</p>
+                            <p id="detail-prop-value" class="text-xs font-extrabold text-emerald-800 mt-0.5">—</p>
+                        </div>
+                        <div class="bg-white border border-emerald-200/70 rounded-xl p-2.5">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Nº de Habitaciones</p>
+                            <p id="detail-prop-rooms" class="text-xs font-extrabold text-slate-800 mt-0.5">—</p>
+                        </div>
+                        <div class="bg-white border border-emerald-200/70 rounded-xl p-2.5 sm:col-span-3">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Dirección de la Vivienda</p>
+                            <p id="detail-prop-address" class="text-xs font-bold text-slate-800 mt-0.5 break-words">—</p>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="space-y-2">
                     <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-3.5 h-3.5 stela-text-soft"></i> Respuestas del Formulario / Campos Dinámicos
@@ -1485,12 +1637,12 @@
 
     <!-- MODAL CREAR / EDITAR OPORTUNIDAD -->
     <div id="modal-lead-dom" onclick="if(event.target === this) App.closeModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all text-left">
-            <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden transform transition-all text-left">
+            <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
                 <h3 class="text-xs font-black uppercase tracking-wider text-slate-700" id="modal-title-dom">Administrar Oportunidad</h3>
                 <button type="button" onclick="App.closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form id="lead-interactive-form" class="p-4 space-y-3.5" onsubmit="App.handleFormSubmit(event)">
+            <form id="lead-interactive-form" class="p-4 space-y-3.5 overflow-y-auto custom-scrollbar flex-1" onsubmit="App.handleFormSubmit(event)">
                 <input type="hidden" id="form-lead-id">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nombre Completo del Cliente *</label>
@@ -1524,6 +1676,28 @@
                         </datalist>
                     </div>
                 </div>
+
+                <!-- CAMPOS DE VIVIENDA / INMUEBLE EN OPORTUNIDADES -->
+                <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i> Datos de Vivienda / Inmueble
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Valor / Precio Aprox. Vivienda</label>
+                            <input type="number" step="0.01" min="0" id="form-lead-prop-value" placeholder="Ej. 185000" class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Número de Habitaciones</label>
+                            <input type="number" min="0" step="1" id="form-lead-prop-rooms" placeholder="Ej. 3" class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-emerald-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Dirección de la Vivienda</label>
+                        <input type="text" id="form-lead-prop-address" placeholder="Ej. Calle Real 42, 3º B, San Fernando" class="w-full text-xs bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fase del Pipeline</label>
@@ -1602,6 +1776,7 @@
             activeTheme: null,
             sfConnected: false,
             sfConfig: null,
+            dashboardAds: null,
 
             init() {
                 this.funnels = [
@@ -1622,10 +1797,20 @@
 
         function formatMoney(amount, currency) {
             const num = Number(amount) || 0;
-            const cur = currency || window.currentUser?.currency || 'EUR';
+            const cur = (currency || window.currentUser?.currency || 'EUR').toUpperCase();
             const symbolMap = { EUR: '€', USD: '$', MXN: '$', COP: '$' };
             const sym = symbolMap[cur] || cur;
-            return cur === 'EUR' ? `${num.toLocaleString('es-ES')} ${sym}` : `${sym} ${num.toLocaleString('es-ES')}`;
+            const formatted = num.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+            return cur === 'EUR' ? `${formatted} ${sym}` : `${sym} ${formatted}`;
+        }
+
+        function formatMoneyDecimals(amount, currency) {
+            const num = Number(amount) || 0;
+            const cur = (currency || window.currentUser?.currency || 'EUR').toUpperCase();
+            const symbolMap = { EUR: '€', USD: '$', MXN: '$', COP: '$' };
+            const sym = symbolMap[cur] || cur;
+            const formatted = num.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return cur === 'EUR' ? `${formatted} ${sym}` : `${sym} ${formatted}`;
         }
 
         function formatShortDate(iso) {
@@ -1640,6 +1825,44 @@
             const d = new Date(iso);
             if (Number.isNaN(d.getTime())) return '';
             return d.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatRelativeShort(iso) {
+            if (!iso) return '';
+            const diffMs = Date.now() - new Date(iso).getTime();
+            const mins = Math.max(0, Math.floor(diffMs / 60000));
+            if (mins < 1) return 'Ahora';
+            if (mins < 60) return `Hace ${mins} min`;
+            const hrs = Math.floor(mins / 60);
+            if (hrs < 24) return `Hace ${hrs} h`;
+            const days = Math.floor(hrs / 24);
+            return `Hace ${days} d`;
+        }
+
+        function extractPropertyInfo(lead) {
+            const cd = (lead && lead.custom_data && typeof lead.custom_data === 'object') ? lead.custom_data : {};
+            const rawVal = cd.valor_vivienda ?? cd.precio_vivienda ?? cd.precio_aproximado ?? '';
+            const numVal = rawVal !== '' && rawVal !== null && rawVal !== undefined
+                ? Number(String(rawVal).replace(/[^0-9.,]/g, '').replace(',', '.'))
+                : null;
+            const propValue = Number.isFinite(numVal) && numVal > 0 ? numVal : null;
+
+            const rawRooms = cd.habitaciones ?? cd.numero_habitaciones ?? cd.dormitorios ?? '';
+            const roomsStr = String(rawRooms ?? '').trim();
+
+            const address = String(
+                cd.direccion_vivienda ||
+                cd.direccion_inmueble ||
+                cd.direccion ||
+                ''
+            ).trim();
+
+            return {
+                propValue,
+                rooms: roomsStr,
+                address,
+                hasAny: Boolean(propValue || roomsStr || address)
+            };
         }
 
         function normalizeLead(item) {
@@ -1670,6 +1893,219 @@
         function cleanPhoneForWa(phone) {
             return String(phone || '').replace(/[^0-9]/g, '');
         }
+
+        // =========================================================
+        // CENTRO DE NOTIFICACIONES (META + MESSENGER + GOOGLE)
+        // =========================================================
+        const NotificationsUI = {
+            items: [],
+            counts: { all: 0, meta_lead: 0, messenger: 0, google: 0 },
+            activeFilter: 'all',
+            isOpen: false,
+            pollTimer: null,
+
+            initListeners() {
+                document.addEventListener('click', (e) => {
+                    if (this.isOpen && !e.target.closest('#notif-bell-wrapper')) {
+                        this.close();
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.isOpen) this.close();
+                });
+            },
+
+            startPolling() {
+                this.stopPolling();
+                this.load(false);
+                this.pollTimer = setInterval(() => {
+                    if (window.currentUser && window.currentUser.tenantId) {
+                        this.load(false);
+                    }
+                }, 45000);
+            },
+
+            stopPolling() {
+                if (this.pollTimer) {
+                    clearInterval(this.pollTimer);
+                    this.pollTimer = null;
+                }
+            },
+
+            toggle() {
+                if (this.isOpen) {
+                    this.close();
+                } else {
+                    this.open();
+                }
+            },
+
+            open() {
+                this.isOpen = true;
+                document.getElementById('notif-dropdown')?.classList.remove('hidden');
+                this.load(false);
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            close() {
+                this.isOpen = false;
+                document.getElementById('notif-dropdown')?.classList.add('hidden');
+            },
+
+            setFilter(cat) {
+                this.activeFilter = cat;
+                ['all', 'meta_lead', 'messenger', 'google'].forEach(key => {
+                    const btn = document.getElementById(`notif-tab-${key}`);
+                    if (!btn) return;
+                    btn.className = key === cat
+                        ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-900 text-white whitespace-nowrap'
+                        : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+                });
+                this.renderList();
+            },
+
+            async load(showFeedback = false) {
+                try {
+                    const res = await fetch('/api/notifications');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!data.success) return;
+
+                    this.items = Array.isArray(data.notifications) ? data.notifications : [];
+                    this.counts = data.counts || { all: 0, meta_lead: 0, messenger: 0, google: 0 };
+                    this.renderBadges();
+                    this.renderList();
+                    if (showFeedback) App.showToast('Notificaciones actualizadas');
+                } catch (err) {}
+            },
+
+            renderBadges() {
+                const total = Number(this.counts.all || 0);
+                const badge = document.getElementById('notif-bell-badge');
+                if (badge) {
+                    badge.textContent = total > 99 ? '99+' : String(total);
+                    badge.classList.toggle('hidden', total <= 0);
+                }
+
+                const msgUnread = Number(this.counts.messenger || 0);
+                const navConvBadge = document.getElementById('nav-conversations-unread');
+                if (navConvBadge) {
+                    navConvBadge.textContent = msgUnread > 99 ? '99+' : String(msgUnread);
+                    navConvBadge.classList.toggle('hidden', msgUnread <= 0);
+                }
+
+                ['all', 'meta_lead', 'messenger', 'google'].forEach(k => {
+                    const el = document.getElementById(`notif-cnt-${k}`);
+                    if (el) el.textContent = String(this.counts[k] || 0);
+                });
+            },
+
+            getCategoryStyle(category) {
+                if (category === 'messenger') {
+                    return {
+                        icon: 'message-circle',
+                        boxCls: 'bg-sky-50 text-[#0084ff] border-sky-200',
+                        tag: 'Messenger'
+                    };
+                }
+                if (category === 'google') {
+                    return {
+                        icon: 'globe',
+                        boxCls: 'bg-amber-50 text-amber-600 border-amber-200',
+                        tag: 'Google'
+                    };
+                }
+                return {
+                    icon: 'sparkles',
+                    boxCls: 'bg-blue-50 text-blue-600 border-blue-200',
+                    tag: 'Meta / Leads'
+                };
+            },
+
+            renderList() {
+                const container = document.getElementById('notif-list-dom');
+                if (!container) return;
+
+                const filtered = this.activeFilter === 'all'
+                    ? this.items
+                    : this.items.filter(n => n.category === this.activeFilter);
+
+                if (filtered.length === 0) {
+                    container.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No hay notificaciones en esta categoría.</div>';
+                    return;
+                }
+
+                container.innerHTML = filtered.map(n => {
+                    const st = this.getCategoryStyle(n.category);
+                    const unreadCls = n.is_read ? 'bg-white' : 'bg-blue-50/40';
+                    const dot = n.is_read ? '' : '<span class="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1"></span>';
+                    return `
+                        <button type="button" onclick="NotificationsUI.openNotification('${escHtml(n.id)}')" class="w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-3 ${unreadCls}">
+                            <div class="w-8 h-8 rounded-xl border ${st.boxCls} flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="${st.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="text-xs ${n.is_read ? 'font-semibold text-slate-700' : 'font-extrabold text-slate-900'} leading-snug line-clamp-2">${escHtml(n.title)}</p>
+                                    ${dot}
+                                </div>
+                                ${n.body ? `<p class="text-[11px] text-slate-500 line-clamp-2">${escHtml(n.body)}</p>` : ''}
+                                <div class="flex items-center gap-2 pt-0.5 text-[10px] text-slate-400 font-semibold">
+                                    <span>${st.tag}</span>
+                                    <span>·</span>
+                                    <span>${formatRelativeShort(n.created_at)}</span>
+                                </div>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            async openNotification(id) {
+                const item = this.items.find(n => n.id === id);
+                this.close();
+                if (!item) return;
+
+                if (!item.is_read) {
+                    item.is_read = true;
+                    fetch(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
+                        .then(() => this.load(false))
+                        .catch(() => {});
+                }
+
+                if (item.category === 'messenger' || item.target_view === 'conversations') {
+                    await App.navigate('conversations');
+                    if (item.target_id) {
+                        setTimeout(() => ChatEngine.setActive(item.target_id), 250);
+                    }
+                    return;
+                }
+
+                if (item.target_id && (item.target_view === 'pipeline' || item.target_view === 'contacts')) {
+                    await App.navigate(item.target_view);
+                    await App.fetchLeads();
+                    if (Store.leads.some(l => l.id === item.target_id)) {
+                        App.openDetailModal(item.target_id);
+                    }
+                    return;
+                }
+
+                await App.navigate(item.target_view || 'launchpad');
+            },
+
+            async markAllRead() {
+                try {
+                    await fetch('/api/notifications/read-all', { method: 'POST' });
+                    this.items.forEach(n => { n.is_read = true; });
+                    this.counts = { all: 0, meta_lead: 0, messenger: 0, google: 0 };
+                    this.renderBadges();
+                    this.renderList();
+                    App.showToast('Notificaciones marcadas como leídas');
+                } catch (err) {}
+            }
+        };
 
         const SalesforceUI = {
             showFeedback(msg, type = 'success') {
@@ -2373,6 +2809,7 @@
                         }
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        NotificationsUI.startPolling();
                         await Promise.all([this.fetchLeads(), SalesforceUI.checkStatus()]);
                         await this.restoreRouteFromUrl(true);
                     } else if (data.needsActivation) {
@@ -2416,6 +2853,7 @@
                     } else if (data.success && data.user) {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        NotificationsUI.startPolling();
                         await Promise.all([this.fetchLeads(), SalesforceUI.checkStatus()]);
                         await this.restoreRouteFromUrl(true);
                     } else {
@@ -2464,6 +2902,7 @@
                         if (data.redirectPath) {
                             window.history.replaceState({}, document.title, data.redirectPath);
                         }
+                        NotificationsUI.startPolling();
                         await Promise.all([this.fetchLeads(), SalesforceUI.checkStatus()]);
                         await this.restoreRouteFromUrl(true);
                         this.showToast('¡Cuenta activada! Bienvenido a Stelafunnels');
@@ -2504,7 +2943,11 @@
 
             async refreshCurrentView() {
                 await this.fetchLeads();
-                if (Store.currentView === 'dashboard') this.renderDashboardView();
+                NotificationsUI.load(false);
+                if (Store.currentView === 'dashboard') {
+                    this.renderDashboardView();
+                    await this.loadDashboardAds(true);
+                }
                 if (Store.currentView === 'pipeline') this.renderPipelineBoard();
                 if (Store.currentView === 'contacts') this.renderContactsTable();
                 if (Store.currentView === 'conversations') await ChatEngine.render();
@@ -2515,6 +2958,12 @@
             async init() {
                 Store.init();
                 this.populateStageSelectors();
+                NotificationsUI.initListeners();
+
+                const monthInput = document.getElementById('dash-ads-month');
+                if (monthInput && !monthInput.value) {
+                    monthInput.value = new Date().toISOString().slice(0, 7);
+                }
 
                 const initialSector =
                     StelaTheme.resolveSectorFromPathname(window.location.pathname) ||
@@ -2603,8 +3052,14 @@
                     if (data.loggedIn && data.user && data.user.role !== 'superadmin') {
                         this.setUserProfileUI(data.user);
                         document.getElementById('view-login').classList.add('hidden');
+                        NotificationsUI.startPolling();
                         await Promise.all([this.fetchLeads(), SalesforceUI.checkStatus()]);
                         await this.restoreRouteFromUrl(true);
+                        if (oauthSuccess === 'google_connected') {
+                            this.showToast('Google Account conectado correctamente');
+                        } else if (oauthSuccess === 'meta_connected' || oauthSuccess === 'facebook_connected') {
+                            this.showToast('Cuenta de Meta conectada correctamente');
+                        }
                     } else {
                         document.getElementById('view-login').classList.remove('hidden');
                         if (focusActivationCode) {
@@ -2661,6 +3116,7 @@
             },
 
             async logout() {
+                NotificationsUI.stopPolling();
                 const user = window.currentUser;
                 let redirectUrl = '/mod_login';
                 if (user && user.tenantId && typeof StelaTheme !== 'undefined') {
@@ -2700,7 +3156,7 @@
                     if (el) el.classList.add('hidden');
                     
                     const nav = document.getElementById(`nav-${v}`);
-                    if (nav) nav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white";
+                    if (nav) nav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:bg-slate-800/50 hover:text-white" + (v === 'conversations' ? ' justify-between' : '');
                 });
 
                 const targetView = document.getElementById(`view-${viewId}`);
@@ -2708,7 +3164,7 @@
                 
                 const targetNav = document.getElementById(`nav-${viewId}`);
                 if (targetNav) {
-                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all stela-nav-active";
+                    targetNav.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all stela-nav-active" + (viewId === 'conversations' ? ' justify-between' : '');
                     const titleEl = document.getElementById('current-view-title');
                     if (titleEl) titleEl.innerText = targetNav.innerText.split('\n')[0].trim();
                 }
@@ -2723,12 +3179,14 @@
                 }
 
                 if (viewId === 'launchpad') {
+                    checkGoogleConnectionStatus();
                     checkMetaConnectionStatus();
                     SalesforceUI.checkStatus();
                 }
                 if (viewId === 'dashboard') {
                     await this.fetchLeads();
                     this.renderDashboardView();
+                    this.loadDashboardAds(false);
                 }
                 if (viewId === 'pipeline') {
                     await this.fetchLeads();
@@ -2737,6 +3195,7 @@
                 if (viewId === 'conversations') {
                     await this.fetchLeads();
                     await ChatEngine.render();
+                    NotificationsUI.load(false);
                 }
                 if (viewId === 'contacts') {
                     await this.fetchLeads();
@@ -2768,6 +3227,99 @@
                 if (filterSel) filterSel.innerHTML = '<option value="all">Todas las fases</option>' + optionsHtml;
             },
 
+            async loadDashboardAds(sync = false) {
+                const monthInput = document.getElementById('dash-ads-month');
+                const monthVal = monthInput?.value || new Date().toISOString().slice(0, 7);
+                const btn = document.getElementById('btn-dash-sync-ads');
+
+                if (btn && sync) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Sincronizando...';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+
+                try {
+                    const params = new URLSearchParams({ month: monthVal });
+                    if (sync) params.set('sync', 'true');
+                    const res = await fetch(`/api/dashboard/ads-monthly?${params.toString()}`);
+                    const data = await res.json();
+                    if (data.success) {
+                        Store.dashboardAds = data;
+                        this.renderDashboardAds(data);
+                        if (sync) this.showToast(`Publicidad de ${data.monthLabel} sincronizada`);
+                    }
+                } catch (err) {
+                    console.error('Error cargando resumen mensual de publicidad:', err);
+                } finally {
+                    if (btn && sync) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Meta';
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                }
+            },
+
+            renderDashboardAds(data) {
+                if (!data) return;
+                const cur = data.currency || window.currentUser?.currency || 'EUR';
+                const sum = data.summary || {};
+
+                const subEl = document.getElementById('dash-ads-month-subtitle');
+                if (subEl) {
+                    subEl.textContent = `${data.monthLabel || data.month} (${data.since} a ${data.until}) · ${sum.campaignsCount || 0} campaña(s) analizadas.`;
+                }
+
+                const cplEl = document.getElementById('dash-ads-cpl');
+                if (cplEl) cplEl.textContent = formatMoneyDecimals(sum.monthlyCpl || 0, cur);
+
+                const cplSub = document.getElementById('dash-ads-cpl-sub');
+                if (cplSub) cplSub.textContent = `Calculado sobre ${sum.effectiveLeads || 0} lead(s) del mes`;
+
+                const spendEl = document.getElementById('dash-ads-monthly-spend');
+                if (spendEl) spendEl.textContent = formatMoneyDecimals(sum.totalMonthlySpend || 0, cur);
+
+                const spendSub = document.getElementById('dash-ads-spend-sub');
+                if (spendSub) spendSub.textContent = `Suma total de ${sum.campaignsCount || 0} anuncio(s) en ${data.monthLabel || 'el mes'}`;
+
+                const resEl = document.getElementById('dash-ads-results');
+                if (resEl) resEl.textContent = `${Number(sum.effectiveLeads || 0).toLocaleString('es-ES')} Leads`;
+
+                const impSub = document.getElementById('dash-ads-impressions-sub');
+                if (impSub) impSub.textContent = `${Number(sum.totalImpressions || 0).toLocaleString('es-ES')} impresiones · ${Number(sum.totalClicks || 0).toLocaleString('es-ES')} clics`;
+
+                const tbody = document.getElementById('dash-ads-videos-tbody');
+                if (!tbody) return;
+
+                const videos = Array.isArray(data.videos) ? data.videos : [];
+                if (videos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Aún no hay vídeos o campañas de Meta Ads sincronizados. Lanza o importa una campaña en <strong>Lanzar Anuncios</strong>.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = videos.map(v => {
+                    const isActive = v.status === 'ACTIVE';
+                    const stBadge = isActive
+                        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Activo</span>'
+                        : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Pausado</span>';
+
+                    const subText = [v.site_name ? `Landing: ${v.site_name}` : '', v.headline].filter(Boolean).join(' · ');
+
+                    return `
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-3 px-4">
+                                <p class="font-bold text-slate-900 leading-tight">${escHtml(v.name)}</p>
+                                ${subText ? `<p class="text-[11px] text-slate-400 truncate max-w-xs mt-0.5">${escHtml(subText)}</p>` : ''}
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap">${stBadge}</td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${formatMoneyDecimals(v.monthlySpend, v.currency || cur)}</td>
+                            <td class="py-3 px-4 text-right text-slate-600 whitespace-nowrap">${Number(v.monthlyImpressions || 0).toLocaleString('es-ES')}</td>
+                            <td class="py-3 px-4 text-right font-extrabold text-blue-700 whitespace-nowrap">${Number(v.monthlyLeads || 0).toLocaleString('es-ES')}</td>
+                            <td class="py-3 px-4 text-right font-extrabold text-amber-700 whitespace-nowrap">${v.monthlyLeads > 0 ? formatMoneyDecimals(v.monthlyCpl, v.currency || cur) : '—'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
             renderDashboardView() {
                 const leads = Store.leads;
                 const totalLeads = leads.length;
@@ -2789,6 +3341,13 @@
                 document.getElementById('dash-conversion-rate').innerText = `${conversionRate}%`;
                 document.getElementById('dash-won-lost-summary').innerText = `${wonLeads.length} ganados · ${lostLeads.length} perdidos`;
                 document.getElementById('dash-open-opps').innerText = openLeads.length;
+
+                const stageTotals = Object.keys(STAGES).map(k =>
+                    leads.filter(l => l.stage === k && l.status !== 'Perdido').reduce((s, l) => s + l.value, 0)
+                );
+                const financialGrandTotal = stageTotals.reduce((acc, v) => acc + v, 0);
+                const finTotalEl = document.getElementById('dash-financial-total');
+                if (finTotalEl) finTotalEl.textContent = formatMoney(financialGrandTotal);
 
                 const primaryColor = Store.activeTheme?.primary || '#2563eb';
                 const funnelContainer = document.getElementById('dash-funnel-container');
@@ -2813,24 +3372,59 @@
                 if (canvas && typeof Chart !== 'undefined') {
                     const ctx = canvas.getContext('2d');
                     if (this.chartInstance) this.chartInstance.destroy();
+
+                    const barValueLabelsPlugin = {
+                        id: 'barValueLabels',
+                        afterDatasetsDraw(chart) {
+                            const { ctx: c } = chart;
+                            const meta = chart.getDatasetMeta(0);
+                            if (!meta || !Array.isArray(meta.data)) return;
+                            c.save();
+                            c.font = '700 11px "Plus Jakarta Sans", sans-serif';
+                            c.fillStyle = '#0f172a';
+                            c.textAlign = 'center';
+                            c.textBaseline = 'bottom';
+                            meta.data.forEach((bar, idx) => {
+                                const val = Number(chart.data.datasets[0].data[idx] || 0);
+                                if (val <= 0) return;
+                                c.fillText(formatMoney(val), bar.x, bar.y - 6);
+                            });
+                            c.restore();
+                        }
+                    };
+
                     this.chartInstance = new Chart(ctx, {
                         type: 'bar',
                         data: {
                             labels: Object.keys(STAGES).map(k => STAGES[k].name),
                             datasets: [{
                                 label: 'Valor en fase',
-                                data: Object.keys(STAGES).map(k =>
-                                    leads.filter(l => l.stage === k && l.status !== 'Perdido').reduce((s, l) => s + l.value, 0)
-                                ),
+                                data: stageTotals,
                                 backgroundColor: primaryColor,
                                 borderRadius: 8
                             }]
                         },
+                        plugins: [barValueLabelsPlugin],
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            plugins: { legend: { display: false } },
-                            scales: { y: { beginAtZero: true } }
+                            layout: { padding: { top: 22 } },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: (context) => `Valor: ${formatMoney(context.parsed.y)}`
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: (val) => formatMoney(val)
+                                    }
+                                }
+                            }
                         }
                     });
                 }
@@ -2870,7 +3464,8 @@
                 const filtered = Store.leads.filter(l => {
                     if (statusFilter !== 'Todos' && l.status !== statusFilter) return false;
                     if (!q) return true;
-                    const hay = `${l.id} ${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${(l.tags || []).join(' ')}`.toLowerCase();
+                    const prop = extractPropertyInfo(l);
+                    const hay = `${l.id} ${l.name} ${l.email || ''} ${l.phone || ''} ${l.source || ''} ${prop.address} ${prop.rooms} ${(l.tags || []).join(' ')}`.toLowerCase();
                     return hay.includes(q);
                 });
 
@@ -2886,6 +3481,18 @@
                         const waNum = cleanPhoneForWa(l.phone);
                         const customCount = Object.keys(l.custom_data || {}).filter(key => !key.startsWith('_')).length;
                         const sfSynced = Boolean(l.custom_data?._sf_synced);
+                        const prop = extractPropertyInfo(l);
+
+                        const propSummaryBits = [];
+                        if (prop.propValue) propSummaryBits.push(formatMoney(prop.propValue, l.currency));
+                        if (prop.rooms) propSummaryBits.push(`${prop.rooms} hab.`);
+
+                        const propBlockHtml = prop.hasAny ? `
+                            <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/70 space-y-0.5 text-[10px]">
+                                ${propSummaryBits.length ? `<p class="font-extrabold text-emerald-800">🏠 ${escHtml(propSummaryBits.join(' · '))}</p>` : ''}
+                                ${prop.address ? `<p class="text-slate-600 truncate" title="${escHtml(prop.address)}">📍 ${escHtml(prop.address)}</p>` : ''}
+                            </div>` : '';
+
                         return `
                             <div draggable="true"
                                  ondragstart="App.onCardDragStart(event, '${l.id}')"
@@ -2902,6 +3509,7 @@
                                     <p class="text-xs font-extrabold stela-text-soft">${formatMoney(l.value, l.currency)}</p>
                                     <span class="text-[10px] text-slate-400">${formatShortDate(l.created_at)}</span>
                                 </div>
+                                ${propBlockHtml}
                                 <div class="flex flex-wrap items-center gap-1 text-[10px]">
                                     <span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-semibold truncate max-w-[160px]">${escHtml(l.source || 'Landing Page')}</span>
                                     ${customCount > 0 ? `<span class="px-1.5 py-0.5 rounded font-semibold border stela-badge-soft">${customCount} campos</span>` : ''}
@@ -3021,6 +3629,13 @@
                     const st = STAGES[l.stage] || STAGES.lead_entrante;
                     const waNum = cleanPhoneForWa(l.phone);
                     const sfSynced = Boolean(l.custom_data?._sf_synced);
+                    const prop = extractPropertyInfo(l);
+                    const propLine = [
+                        prop.propValue ? formatMoney(prop.propValue, l.currency) : '',
+                        prop.rooms ? `${prop.rooms} hab.` : '',
+                        prop.address
+                    ].filter(Boolean).join(' · ');
+
                     return `
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <td class="p-4">
@@ -3032,6 +3647,7 @@
                                     ${sfSynced ? '<span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200">SF ✓</span>' : ''}
                                     <span class="text-[10px] text-slate-400">· ${formatShortDate(l.created_at)}</span>
                                 </div>
+                                ${propLine ? `<p class="text-[10px] text-emerald-700 font-semibold mt-0.5 truncate max-w-[260px]">🏠 ${escHtml(propLine)}</p>` : ''}
                             </td>
                             <td class="p-4">
                                 <div class="flex items-center gap-1.5 font-medium text-slate-700">
@@ -3070,21 +3686,27 @@
                     alert('No hay contactos para exportar.');
                     return;
                 }
-                const headers = ['ID', 'Nombre', 'Email', 'Telefono', 'Valor', 'Moneda', 'Estado', 'Fase', 'Origen', 'Salesforce', 'Etiquetas', 'Fecha'];
-                const rows = list.map(l => [
-                    l.id || '',
-                    l.name || '',
-                    l.email || '',
-                    l.phone || '',
-                    l.value || 0,
-                    l.currency || 'EUR',
-                    l.status || 'Abierto',
-                    STAGES[l.stage]?.name || l.stage,
-                    l.source || '',
-                    l.custom_data?._sf_synced ? 'Enviado' : 'Pendiente',
-                    (l.tags || []).join(' | '),
-                    l.created_at || ''
-                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+                const headers = ['ID', 'Nombre', 'Email', 'Telefono', 'Valor', 'Moneda', 'Valor Vivienda', 'Habitaciones', 'Direccion', 'Estado', 'Fase', 'Origen', 'Salesforce', 'Etiquetas', 'Fecha'];
+                const rows = list.map(l => {
+                    const prop = extractPropertyInfo(l);
+                    return [
+                        l.id || '',
+                        l.name || '',
+                        l.email || '',
+                        l.phone || '',
+                        l.value || 0,
+                        l.currency || 'EUR',
+                        prop.propValue || '',
+                        prop.rooms || '',
+                        prop.address || '',
+                        l.status || 'Abierto',
+                        STAGES[l.stage]?.name || l.stage,
+                        l.source || '',
+                        l.custom_data?._sf_synced ? 'Enviado' : 'Pendiente',
+                        (l.tags || []).join(' | '),
+                        l.created_at || ''
+                    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+                });
 
                 const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -3149,7 +3771,24 @@
                     ? lead.tags.map(t => `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">${escHtml(t)}</span>`).join('')
                     : '<span class="text-[11px] text-slate-400">Sin etiquetas</span>';
 
-                const customEntries = Object.entries(lead.custom_data || {}).filter(([k, v]) => !k.startsWith('_') && v !== '' && v !== null && v !== undefined);
+                // Bloque de datos de vivienda
+                const prop = extractPropertyInfo(lead);
+                const propBlock = document.getElementById('detail-property-block');
+                if (propBlock) {
+                    if (prop.hasAny) {
+                        document.getElementById('detail-prop-value').textContent = prop.propValue ? formatMoney(prop.propValue, lead.currency) : 'No indicado';
+                        document.getElementById('detail-prop-rooms').textContent = prop.rooms ? `${prop.rooms} habitaciones` : 'No indicado';
+                        document.getElementById('detail-prop-address').textContent = prop.address || 'No indicada';
+                        propBlock.classList.remove('hidden');
+                    } else {
+                        propBlock.classList.add('hidden');
+                    }
+                }
+
+                const propHiddenKeys = new Set(['valor_vivienda', 'habitaciones', 'direccion_vivienda']);
+                const customEntries = Object.entries(lead.custom_data || {}).filter(
+                    ([k, v]) => !k.startsWith('_') && !propHiddenKeys.has(k) && v !== '' && v !== null && v !== undefined
+                );
                 const customBox = document.getElementById('detail-custom-data');
                 if (customEntries.length === 0) {
                     customBox.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">No hay campos personalizados adicionales en este registro.</div>';
@@ -3318,6 +3957,9 @@
                 document.getElementById('lead-interactive-form').reset();
                 document.getElementById('form-lead-source').value = 'Meta Ads';
                 document.getElementById('form-lead-status').value = 'Abierto';
+                document.getElementById('form-lead-prop-value').value = '';
+                document.getElementById('form-lead-prop-rooms').value = '';
+                document.getElementById('form-lead-prop-address').value = '';
                 document.getElementById('form-lead-error').classList.add('hidden');
                 document.getElementById('modal-lead-dom').classList.remove('hidden');
                 if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -3326,6 +3968,8 @@
             openEditModal(id) {
                 const lead = Store.leads.find(l => l.id === id);
                 if (!lead) return;
+                const prop = extractPropertyInfo(lead);
+
                 document.getElementById('modal-title-dom').innerText = "Editar Oportunidad";
                 document.getElementById('form-lead-id').value = lead.id;
                 document.getElementById('form-lead-name').value = lead.name || '';
@@ -3333,6 +3977,9 @@
                 document.getElementById('form-lead-phone').value = lead.phone || '';
                 document.getElementById('form-lead-value').value = lead.value || 0;
                 document.getElementById('form-lead-source').value = lead.source || 'Landing Page';
+                document.getElementById('form-lead-prop-value').value = prop.propValue || '';
+                document.getElementById('form-lead-prop-rooms').value = prop.rooms || '';
+                document.getElementById('form-lead-prop-address').value = prop.address || '';
                 document.getElementById('form-lead-stage').value = lead.stage || 'lead_entrante';
                 document.getElementById('form-lead-status').value = lead.status || 'Abierto';
                 document.getElementById('form-lead-tags').value = (lead.tags || []).join(', ');
@@ -3368,6 +4015,16 @@
                     .filter(Boolean);
                 const notes = document.getElementById('form-lead-notes').value.trim();
 
+                const propValueRaw = document.getElementById('form-lead-prop-value').value.trim();
+                const propRoomsRaw = document.getElementById('form-lead-prop-rooms').value.trim();
+                const propAddressRaw = document.getElementById('form-lead-prop-address').value.trim();
+
+                const customData = {
+                    valor_vivienda: propValueRaw !== '' ? Number(propValueRaw) : '',
+                    habitaciones: propRoomsRaw !== '' ? Number(propRoomsRaw) : '',
+                    direccion_vivienda: propAddressRaw
+                };
+
                 if (!name || (!email && !phone)) {
                     errBox.textContent = 'Ingresa el nombre y al menos un correo o teléfono.';
                     errBox.classList.remove('hidden');
@@ -3385,7 +4042,7 @@
                     const res = await fetch(url, {
                         method,
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ name, email, phone, value, source, stage, status, tags, notes })
+                        body: JSON.stringify({ name, email, phone, value, source, stage, status, tags, notes, customData })
                     });
                     const data = await res.json();
 
@@ -3408,6 +4065,7 @@
                     }
 
                     this.closeModal();
+                    NotificationsUI.load(false);
                     if (['dashboard', 'pipeline', 'contacts'].includes(Store.currentView)) {
                         this.rerenderVisibleDataViews();
                     } else {
@@ -3474,6 +4132,46 @@
                 if (typeof ConversationsUI !== 'undefined') return ConversationsUI.selectConversation(id, opts);
             }
         };
+
+        async function checkGoogleConnectionStatus() {
+            const actionContainer = document.getElementById('google-connection-action');
+            const descEl = document.getElementById('google-card-description');
+            if (!actionContainer) return;
+
+            try {
+                const response = await fetch('/api/google/status');
+                const data = await response.json();
+
+                if (data.connected) {
+                    actionContainer.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm" title="Google Account conectado">
+                                <span class="w-5 h-5 bg-emerald-600 rounded-full flex items-center justify-center text-white shrink-0">
+                                    <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                                </span>
+                                <span class="text-xs font-extrabold">Conectado</span>
+                            </div>
+                            <button onclick="window.location.href='/auth/google'" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition-all">
+                                Reconectar
+                            </button>
+                        </div>
+                    `;
+                    if (descEl) {
+                        descEl.innerHTML = `Conectado con <strong>${escHtml(data.email || 'Google Account')}</strong>. Las notificaciones de actividad se muestran en tu campana superior.`;
+                    }
+                } else {
+                    actionContainer.innerHTML = `
+                        <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
+                            Conectar
+                        </button>
+                    `;
+                    if (descEl) {
+                        descEl.innerText = 'Conecta tu cuenta de Google para acceso directo y notificaciones de actividad.';
+                    }
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (e) {}
+        }
 
         async function checkMetaConnectionStatus() {
             const actionContainer = document.getElementById('meta-connection-action');

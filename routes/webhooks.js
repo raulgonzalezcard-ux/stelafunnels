@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const { pool, decryptToken } = require('../db');
+const { createNotification } = require('./notifications');
 
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 
@@ -168,6 +169,8 @@ async function handleMessengerEvent(entryPageId, event) {
     }
 
     const msgTimestamp = event.timestamp ? new Date(Number(event.timestamp)) : new Date();
+    const finalMsgDate = Number.isNaN(msgTimestamp.getTime()) ? new Date() : msgTimestamp;
+    const msgId = makeId('msg');
 
     await pool.query(
         `INSERT INTO crm_messages (
@@ -176,7 +179,7 @@ async function handleMessengerEvent(entryPageId, event) {
          ) VALUES ($1, $2, $3, $4, 'messenger', $5, $6, $7, $8, $9::jsonb, $10)
          ON CONFLICT DO NOTHING`,
         [
-            makeId('msg'),
+            msgId,
             tenantId,
             lead.id,
             isEcho ? 'outbound' : 'inbound',
@@ -185,9 +188,21 @@ async function handleMessengerEvent(entryPageId, event) {
             externalId,
             isEcho ? 'sent' : 'received',
             JSON.stringify({ pageId, psid, attachments, isEcho }),
-            Number.isNaN(msgTimestamp.getTime()) ? new Date() : msgTimestamp
+            finalMsgDate
         ]
     );
+
+    if (!isEcho) {
+        await createNotification(tenantId, {
+            category: 'messenger',
+            title: `Messenger · ${lead.name}`,
+            body: bodyText,
+            targetView: 'conversations',
+            targetId: lead.id,
+            externalKey: `msg:${msgId}`,
+            createdAt: finalMsgDate
+        });
+    }
 
     console.log(`Mensaje Messenger (${isEcho ? 'echo' : 'entrante'}) guardado para lead ${lead.id} en tenant ${tenantId}`);
 }
@@ -301,6 +316,7 @@ router.post('/', async (req, res) => {
                     campaign_name: metaData.campaign_name || null
                 };
 
+                const leadId = `lead_${leadgenId}`;
                 await pool.query(
                     `INSERT INTO leads (
                         id, tenant_id, name, email, phone, value, currency,
@@ -308,7 +324,7 @@ router.post('/', async (req, res) => {
                     ) VALUES ($1, $2, $3, $4, $5, 0, $6, 'lead_entrante', 'Facebook Lead Ads', 'Abierto', $7::jsonb, $8::jsonb, $9::jsonb, $10)
                     ON CONFLICT (meta_leadgen_id) DO NOTHING`,
                     [
-                        `lead_${leadgenId}`,
+                        leadId,
                         tenantId,
                         finalName,
                         email,
@@ -320,6 +336,16 @@ router.post('/', async (req, res) => {
                         leadgenId
                     ]
                 );
+
+                await createNotification(tenantId, {
+                    category: 'meta_lead',
+                    title: `Nueva oportunidad (Meta Ads): ${finalName}`,
+                    body: [phone, email, metaData.campaign_name].filter(Boolean).join(' · ') || 'Lead captado desde Meta Ads',
+                    targetView: 'pipeline',
+                    targetId: leadId,
+                    externalKey: `lead:${leadId}`,
+                    createdAt: metaData.created_time || new Date()
+                });
 
                 console.log(`Lead real "${finalName}" guardado en tenant ${tenantId}`);
             } catch (err) {

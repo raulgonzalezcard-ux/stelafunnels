@@ -229,6 +229,33 @@ app.get('/health', async (req, res) => {
     }
 });
 
+app.get('/api/google/status', requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT metadata, updated_at
+             FROM tenant_integrations
+             WHERE tenant_id = $1 AND provider = 'google'
+             LIMIT 1`,
+            [req.session.user.tenantId]
+        );
+        if (result.rows.length === 0) {
+            return res.json({ success: true, connected: false });
+        }
+        const meta = result.rows[0].metadata || {};
+        res.json({
+            success: true,
+            connected: true,
+            email: meta.email || '',
+            name: meta.name || '',
+            picture: meta.picture || '',
+            updatedAt: result.rows[0].updated_at || null
+        });
+    } catch (err) {
+        console.error('Error consultando estado Google:', err);
+        res.status(500).json({ success: false, connected: false });
+    }
+});
+
 app.post('/api/auth/register', async (req, res) => {
     const client = await pool.connect();
     try {
@@ -1158,9 +1185,17 @@ app.get('/auth/google', (req, res) => {
 
     const redirectUri = `${getBaseUrl(req)}/auth/google/callback`;
     const scope = encodeURIComponent('https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email');
+    const isLoggedClient = Boolean(
+        req.session &&
+        req.session.user &&
+        req.session.user.tenantId &&
+        req.session.user.role !== 'superadmin'
+    );
     const { expectedTenantId, returnPath } = getExpectedTenantContext(req);
     const state = signOAuthState({
-        expectedTenantId,
+        mode: isLoggedClient ? 'connect' : 'login',
+        tenantId: isLoggedClient ? req.session.user.tenantId : null,
+        expectedTenantId: isLoggedClient ? null : expectedTenantId,
         returnPath,
         ts: Date.now()
     });
@@ -1206,6 +1241,41 @@ app.get('/auth/google/callback', async (req, res) => {
         if (!userData.email) return res.redirect(`${returnPath}?error=google_no_email`);
 
         const normalizedEmail = userData.email.toLowerCase();
+        const googleMeta = {
+            email: normalizedEmail,
+            name: userData.name || '',
+            picture: userData.picture || ''
+        };
+
+        // Si el cliente ya estaba dentro del CRM y conectó Google Account desde Launchpad
+        if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
+            await client.query(
+                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
+                 VALUES ($1, 'google', $2, $3, $4::jsonb, NOW())
+                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                    access_token = EXCLUDED.access_token,
+                    refresh_token = COALESCE(EXCLUDED.refresh_token, tenant_integrations.refresh_token),
+                    metadata = EXCLUDED.metadata,
+                    updated_at = NOW()`,
+                [
+                    verifiedState.tenantId,
+                    encryptToken(tokenData.access_token),
+                    tokenData.refresh_token ? encryptToken(tokenData.refresh_token) : null,
+                    JSON.stringify(googleMeta)
+                ]
+            );
+
+            await notificationsRoutes.createNotification(verifiedState.tenantId, {
+                category: 'google',
+                title: 'Google Account conectado',
+                body: `Se vinculó correctamente la cuenta ${normalizedEmail}.`,
+                targetView: 'launchpad',
+                targetId: ''
+            });
+
+            return res.redirect(`${returnPath}?success=google_connected`);
+        }
+
         const existing = await client.query(
             `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u JOIN tenants t ON t.id = u.tenant_id
@@ -1232,6 +1302,31 @@ app.get('/auth/google/callback', async (req, res) => {
                     `${destPath}?error=${errCode}&email=${encodeURIComponent(u.email)}&tenantId=${encodeURIComponent(u.tenant_id)}&industry=${encodeURIComponent(u.industry || 'general')}`
                 );
             }
+
+            await client.query(
+                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
+                 VALUES ($1, 'google', $2, $3, $4::jsonb, NOW())
+                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                    access_token = EXCLUDED.access_token,
+                    refresh_token = COALESCE(EXCLUDED.refresh_token, tenant_integrations.refresh_token),
+                    metadata = EXCLUDED.metadata,
+                    updated_at = NOW()`,
+                [
+                    u.tenant_id,
+                    encryptToken(tokenData.access_token),
+                    tokenData.refresh_token ? encryptToken(tokenData.refresh_token) : null,
+                    JSON.stringify(googleMeta)
+                ]
+            );
+
+            await notificationsRoutes.createNotification(u.tenant_id, {
+                category: 'google',
+                title: 'Acceso con Google Account',
+                body: `Sesión sincronizada con ${normalizedEmail}.`,
+                targetView: 'launchpad',
+                targetId: ''
+            });
+
             sessionUser = {
                 id: u.id,
                 tenantId: u.tenant_id,
@@ -1300,6 +1395,8 @@ const adsRoutes = require('./routes/ads');
 const salesforceRoutes = require('./routes/salesforce');
 const automationsRoutes = require('./routes/automations');
 const conversationsRoutes = require('./routes/conversations');
+const notificationsRoutes = require('./routes/notifications');
+const dashboardRoutes = require('./routes/dashboard');
 
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/meta/webhook', webhookRoutes);
@@ -1312,6 +1409,8 @@ app.use('/api/ads', adsRoutes);
 app.use('/api/salesforce', salesforceRoutes);
 app.use('/api/automations', automationsRoutes);
 app.use('/api/conversations', conversationsRoutes);
+app.use('/api/notifications', notificationsRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // Página principal pública corporativa en https://www.stelafunnels.com/
 app.get('/', (req, res) => {
