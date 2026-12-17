@@ -306,6 +306,14 @@ async function initDatabase() {
         `);
 
         await client.query(`
+            ALTER TABLE tenant_integrations
+            ADD COLUMN IF NOT EXISTS refresh_token TEXT,
+            ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS custom_values (
                 id SERIAL PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

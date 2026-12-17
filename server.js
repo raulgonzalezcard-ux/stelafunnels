@@ -1287,6 +1287,43 @@ app.get('/auth/google', (req, res) => {
     );
 });
 
+let tenantIntegrationsColumnsReady = false;
+
+async function saveGoogleIntegrationSafe(tenantId, tokenData, googleMeta) {
+    if (!tenantId || !tokenData?.access_token) return false;
+    try {
+        if (!tenantIntegrationsColumnsReady) {
+            await pool.query(`
+                ALTER TABLE tenant_integrations
+                ADD COLUMN IF NOT EXISTS refresh_token TEXT,
+                ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}'::jsonb,
+                ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+            `);
+            tenantIntegrationsColumnsReady = true;
+        }
+        await pool.query(
+            `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
+             VALUES ($1, 'google', $2, $3, $4::jsonb, NOW())
+             ON CONFLICT (tenant_id, provider) DO UPDATE SET
+                access_token = EXCLUDED.access_token,
+                refresh_token = COALESCE(EXCLUDED.refresh_token, tenant_integrations.refresh_token),
+                metadata = EXCLUDED.metadata,
+                updated_at = NOW()`,
+            [
+                tenantId,
+                encryptToken(tokenData.access_token),
+                tokenData.refresh_token ? encryptToken(tokenData.refresh_token) : null,
+                JSON.stringify(googleMeta || {})
+            ]
+        );
+        return true;
+    } catch (intErr) {
+        console.warn('Aviso guardando integración Google (no bloqueante):', intErr.message);
+        return false;
+    }
+}
+
 app.get('/auth/google/callback', async (req, res) => {
     const { code, error, state } = req.query;
     const verifiedState = verifyOAuthState(state) || {};
@@ -1312,7 +1349,10 @@ app.get('/auth/google/callback', async (req, res) => {
             body: params.toString()
         });
         const tokenData = await tokenResp.json();
-        if (tokenData.error) return res.redirect(`${returnPath}?error=google_token_failed`);
+        if (tokenData.error || !tokenData.access_token) {
+            console.error('Error token Google:', tokenData);
+            return res.redirect(`${returnPath}?error=google_token_failed`);
+        }
 
         const userResp = await fetch('https://www.googleapis.com/oauth2/v1/userinfo?alt=json', {
             headers: { Authorization: `Bearer ${tokenData.access_token}` }
@@ -1320,47 +1360,61 @@ app.get('/auth/google/callback', async (req, res) => {
         const userData = await userResp.json();
         if (!userData.email) return res.redirect(`${returnPath}?error=google_no_email`);
 
-        const normalizedEmail = userData.email.toLowerCase();
+        const normalizedEmail = String(userData.email).trim().toLowerCase();
         const googleMeta = {
             email: normalizedEmail,
             name: userData.name || '',
             picture: userData.picture || ''
         };
 
+        // Si el cliente ya estaba dentro del CRM y conectó Google Account desde Launchpad
         if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
-            await client.query(
-                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
-                 VALUES ($1, 'google', $2, $3, $4::jsonb, NOW())
-                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
-                    access_token = EXCLUDED.access_token,
-                    refresh_token = COALESCE(EXCLUDED.refresh_token, tenant_integrations.refresh_token),
-                    metadata = EXCLUDED.metadata,
-                    updated_at = NOW()`,
-                [
-                    verifiedState.tenantId,
-                    encryptToken(tokenData.access_token),
-                    tokenData.refresh_token ? encryptToken(tokenData.refresh_token) : null,
-                    JSON.stringify(googleMeta)
-                ]
-            );
-
+            await saveGoogleIntegrationSafe(verifiedState.tenantId, tokenData, googleMeta);
             await createNotification(verifiedState.tenantId, {
                 category: 'google',
                 title: 'Google Account conectado',
                 body: `Se vinculó correctamente la cuenta ${normalizedEmail}.`,
                 targetView: 'launchpad',
                 targetId: ''
-            });
+            }).catch(() => {});
 
             return res.redirect(`${returnPath}?success=google_connected`);
         }
 
-        const existing = await client.query(
+        // 1. Buscar usuario por su correo principal en users
+        let existing = await client.query(
             `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u JOIN tenants t ON t.id = u.tenant_id
              WHERE LOWER(TRIM(u.email)) = $1`,
             [normalizedEmail]
         );
+
+        // 2. Respaldo: si el cliente vinculó este Gmail en Launchpad para su empresa
+        if (existing.rows.length === 0) {
+            try {
+                const linkedQuery = expectedTenantId
+                    ? `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
+                       FROM tenant_integrations ti
+                       JOIN tenants t ON t.id = ti.tenant_id
+                       JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
+                       WHERE ti.provider = 'google'
+                         AND ti.tenant_id = $1
+                         AND LOWER(TRIM(COALESCE(ti.metadata->>'email', ''))) = $2
+                       LIMIT 1`
+                    : `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
+                       FROM tenant_integrations ti
+                       JOIN tenants t ON t.id = ti.tenant_id
+                       JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
+                       WHERE ti.provider = 'google'
+                         AND LOWER(TRIM(COALESCE(ti.metadata->>'email', ''))) = $1
+                       ORDER BY ti.updated_at DESC
+                       LIMIT 1`;
+                const linkedParams = expectedTenantId ? [expectedTenantId, normalizedEmail] : [normalizedEmail];
+                existing = await client.query(linkedQuery, linkedParams);
+            } catch (lookupErr) {
+                console.warn('Aviso buscando Gmail vinculado:', lookupErr.message);
+            }
+        }
 
         let sessionUser;
         if (existing.rows.length > 0) {
@@ -1382,21 +1436,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 );
             }
 
-            await client.query(
-                `INSERT INTO tenant_integrations (tenant_id, provider, access_token, refresh_token, metadata, updated_at)
-                 VALUES ($1, 'google', $2, $3, $4::jsonb, NOW())
-                 ON CONFLICT (tenant_id, provider) DO UPDATE SET
-                    access_token = EXCLUDED.access_token,
-                    refresh_token = COALESCE(EXCLUDED.refresh_token, tenant_integrations.refresh_token),
-                    metadata = EXCLUDED.metadata,
-                    updated_at = NOW()`,
-                [
-                    u.tenant_id,
-                    encryptToken(tokenData.access_token),
-                    tokenData.refresh_token ? encryptToken(tokenData.refresh_token) : null,
-                    JSON.stringify(googleMeta)
-                ]
-            );
+            await saveGoogleIntegrationSafe(u.tenant_id, tokenData, googleMeta);
 
             await createNotification(u.tenant_id, {
                 category: 'google',
@@ -1404,7 +1444,7 @@ app.get('/auth/google/callback', async (req, res) => {
                 body: `Sesión sincronizada con ${normalizedEmail}.`,
                 targetView: 'launchpad',
                 targetId: ''
-            });
+            }).catch(() => {});
 
             sessionUser = {
                 id: u.id,
@@ -1451,10 +1491,12 @@ app.get('/auth/google/callback', async (req, res) => {
         }
 
         req.session.user = sessionUser;
-        const successDest = expectedTenantId
+        const hasModInReturn = /\/mod_[a-z0-9_]+/i.test(returnPath);
+        const successDest = (expectedTenantId && hasModInReturn)
             ? returnPath
             : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
-        applySessionCookieDomain(req); req.session.save(() => res.redirect(`${successDest}?success=google_connected`));
+        applySessionCookieDomain(req);
+        req.session.save(() => res.redirect(`${successDest}?success=google_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Google:', err);
