@@ -2176,6 +2176,207 @@
             }
         };
 
+        
+        Object.assign(SuperAdminApp, {
+            globalCalendars: [],
+            globalAppointments: [],
+
+            copyGlobalUrl(url) {
+                this.copyText(url, 'Enlace de calendario copiado');
+            },
+
+            showGcFeedback(msg, type) {
+                const box = document.getElementById('gc-feedback');
+                if (!box) return;
+                box.className = type === 'error'
+                    ? 'p-3 rounded-xl border text-xs font-semibold bg-rose-500/15 border-rose-500/30 text-rose-300'
+                    : 'p-3 rounded-xl border text-xs font-semibold bg-emerald-500/15 border-emerald-500/30 text-emerald-300';
+                box.textContent = msg;
+                box.classList.remove('hidden');
+            },
+
+            openGlobalCalendarsModal() {
+                document.getElementById('gc-feedback')?.classList.add('hidden');
+                document.getElementById('global-calendars-modal')?.classList.remove('hidden');
+                this.loadGlobalCalendars();
+            },
+
+            closeGlobalCalendarsModal() {
+                document.getElementById('global-calendars-modal')?.classList.add('hidden');
+            },
+
+            async loadGlobalCalendars() {
+                const grid = document.getElementById('gc-cards-grid');
+                if (grid) {
+                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-slate-400">Cargando calendarios globales...</div>';
+                }
+                try {
+                    const res = await fetch('/api/calendar/global');
+                    const data = await res.json();
+                    if (!data.success) {
+                        this.showGcFeedback(data.error || 'No se pudieron cargar los calendarios.', 'error');
+                        return;
+                    }
+                    this.globalCalendars = Array.isArray(data.calendars) ? data.calendars : [];
+                    this.globalAppointments = Array.isArray(data.appointments) ? data.appointments : [];
+                    this.renderGlobalCalendars();
+                    this.renderGlobalAppointments();
+                } catch (err) {
+                    this.showGcFeedback('Error de conexión cargando calendarios globales.', 'error');
+                }
+            },
+
+            renderGlobalCalendars() {
+                const grid = document.getElementById('gc-cards-grid');
+                if (!grid) return;
+                const dayDefs = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
+
+                grid.innerHTML = this.globalCalendars.map((c) => {
+                    const key = c.global_key;
+                    const isVentas = key === 'ventas';
+                    const pubUrl = window.location.origin + '/c/' + encodeURIComponent(c.slug);
+                    const daysSet = Array.isArray(c.working_days) ? c.working_days.map(Number) : [1, 2, 3, 4, 5];
+                    const modePill = c.calendly_url
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30">Calendly Externo</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Nativo Activo</span>';
+
+                    const daysHtml = dayDefs.map(([dVal, lbl]) => {
+                        const checked = daysSet.includes(dVal) ? 'checked' : '';
+                        return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 border border-slate-700 cursor-pointer text-[10px] font-bold">'
+                            + '<input type="checkbox" class="gc-day-' + key + '" value="' + dVal + '" ' + checked + '> ' + lbl
+                            + '</label>';
+                    }).join('');
+
+                    return '<form data-gc-key="' + key + '" onsubmit="SuperAdminApp.saveGlobalCalendar(event, this.dataset.gcKey)" class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5">'
+                        + '<div class="flex items-start justify-between gap-2">'
+                            + '<div>'
+                                + '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVentas ? 'text-blue-400' : 'text-amber-400') + '">' + (isVentas ? 'Web Pública (stelafunnelsHome.html)' : 'Botón Agendar Soporte en CRM') + '</span>'
+                                + '<h4 class="text-sm font-extrabold text-white mt-0.5">' + (isVentas ? 'Closer de Ventas' : 'Soporte Técnico') + '</h4>'
+                            + '</div>'
+                            + modePill
+                        + '</div>'
+                        + '<div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">'
+                            + '<a href="' + esc(pubUrl) + '" target="_blank" class="font-mono text-[11px] text-sky-300 hover:underline truncate">' + esc(pubUrl) + '</a>'
+                            + '<button type="button" data-copy-url="' + esc(pubUrl) + '" onclick="SuperAdminApp.copyGlobalUrl(this.dataset.copyUrl)" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Copiar</button>'
+                        + '</div>'
+                        + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Título</label>'
+                            + '<input type="text" id="gc-name-' + key + '" value="' + esc(c.name || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Anfitrión / Equipo</label>'
+                            + '<input type="text" id="gc-host-' + key + '" value="' + esc(c.host_name || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Correo para avisos</label>'
+                            + '<input type="email" id="gc-email-' + key + '" value="' + esc(c.host_email || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Enlace Meet / Zoom (opcional)</label>'
+                            + '<input type="url" id="gc-meet-' + key + '" value="' + esc(c.meeting_url || '') + '" placeholder="https://meet.google.com/..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
+                        + '</div>'
+                        + '<div class="grid grid-cols-3 gap-2.5">'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Duración (min)</label>'
+                            + '<input type="number" id="gc-dur-' + key + '" min="15" step="15" value="' + (c.duration_minutes || 30) + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Inicio</label>'
+                            + '<input type="time" id="gc-start-' + key + '" value="' + esc(c.start_hour || '09:30') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fin</label>'
+                            + '<input type="time" id="gc-end-' + key + '" value="' + esc(c.end_hour || '19:00') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
+                        + '</div>'
+                        + '<div class="flex flex-wrap items-center gap-1.5">' + daysHtml + '</div>'
+                        + '<div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-1">'
+                            + '<label class="block text-[10px] font-extrabold uppercase tracking-wider text-sky-300">URL Calendly Externo (Opcional)</label>'
+                            + '<input type="url" id="gc-calendly-' + key + '" value="' + esc(c.calendly_url || '') + '" placeholder="https://calendly.com/tu-usuario/reunion (vacío = nativo)" class="w-full font-mono text-[11px] bg-slate-950 border border-sky-500/30 rounded-xl px-3 py-2 text-white">'
+                        + '</div>'
+                        + '<div class="flex items-center justify-between pt-1">'
+                            + '<label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-300 font-bold">'
+                                + '<input type="checkbox" id="gc-active-' + key + '" ' + (c.is_active !== false ? 'checked' : '') + ' class="accent-emerald-500"> Activo'
+                            + '</label>'
+                            + '<button type="submit" id="gc-btn-' + key + '" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition-all">Guardar ' + (isVentas ? 'Ventas' : 'Soporte') + '</button>'
+                        + '</div>'
+                    + '</form>';
+                }).join('');
+            },
+
+            async saveGlobalCalendar(e, key) {
+                e.preventDefault();
+                const btn = document.getElementById('gc-btn-' + key);
+                if (btn) btn.disabled = true;
+                const days = Array.from(document.querySelectorAll('.gc-day-' + key + ':checked')).map((el) => Number(el.value));
+                if (!days.length) {
+                    this.showGcFeedback('Selecciona al menos un día laborable.', 'error');
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+                const dur = parseInt(document.getElementById('gc-dur-' + key).value, 10) || 30;
+                const payload = {
+                    name: document.getElementById('gc-name-' + key).value.trim(),
+                    host_name: document.getElementById('gc-host-' + key).value.trim(),
+                    host_email: document.getElementById('gc-email-' + key).value.trim(),
+                    meeting_url: document.getElementById('gc-meet-' + key).value.trim(),
+                    duration_minutes: dur,
+                    slot_interval: dur,
+                    start_hour: document.getElementById('gc-start-' + key).value,
+                    end_hour: document.getElementById('gc-end-' + key).value,
+                    working_days: days,
+                    calendly_url: document.getElementById('gc-calendly-' + key).value.trim(),
+                    is_active: document.getElementById('gc-active-' + key).checked
+                };
+                try {
+                    const res = await fetch('/api/calendar/global/' + encodeURIComponent(key), {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.showGcFeedback(data.error || 'No se pudo guardar.', 'error');
+                        return;
+                    }
+                    this.showGcFeedback('Calendario "' + key + '" actualizado correctamente.', 'success');
+                    await this.loadGlobalCalendars();
+                } catch (err) {
+                    this.showGcFeedback('Error de conexión al guardar.', 'error');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+
+            renderGlobalAppointments() {
+                const tbody = document.getElementById('gc-apts-tbody');
+                if (!tbody) return;
+                if (!this.globalAppointments.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Aún no hay citas globales registradas.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = this.globalAppointments.map((a) => {
+                    const tag = a.global_key === 'soporte'
+                        ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Soporte</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold">Ventas</span>';
+                    const st = a.status === 'completed'
+                        ? '<span class="text-emerald-300 font-bold">Completada</span>'
+                        : (a.status === 'cancelled' ? '<span class="text-rose-300 font-bold">Cancelada</span>' : '<span class="text-sky-300 font-bold">Confirmada</span>');
+                    const actions = a.status === 'confirmed'
+                        ? '<button type="button" data-apt-id="' + esc(a.id) + '" data-apt-st="completed" onclick="SuperAdminApp.setGlobalAptStatus(this.dataset.aptId, this.dataset.aptSt)" class="text-emerald-400 hover:underline font-bold mr-2">Completar</button>'
+                          + '<button type="button" data-apt-id="' + esc(a.id) + '" data-apt-st="cancelled" onclick="SuperAdminApp.setGlobalAptStatus(this.dataset.aptId, this.dataset.aptSt)" class="text-rose-400 hover:underline font-bold">Cancelar</button>'
+                        : '—';
+                    return '<tr class="hover:bg-slate-900/60">'
+                        + '<td class="p-3 whitespace-nowrap font-mono">' + esc(a.appointment_date) + ' · <strong class="text-white">' + esc(a.appointment_time) + '</strong></td>'
+                        + '<td class="p-3">' + tag + '</td>'
+                        + '<td class="p-3"><div class="font-bold text-white">' + esc(a.guest_name) + '</div><div class="text-[10px] text-slate-400">' + esc(a.guest_email) + ' · ' + esc(a.guest_phone || '-') + (a.advisor_name ? ' · Asesor: ' + esc(a.advisor_name) : '') + '</div></td>'
+                        + '<td class="p-3">' + st + '</td>'
+                        + '<td class="p-3 text-right whitespace-nowrap">' + actions + '</td>'
+                    + '</tr>';
+                }).join('');
+            },
+
+            async setGlobalAptStatus(id, status) {
+                try {
+                    const res = await fetch('/api/calendar/global/appointments/' + encodeURIComponent(id), {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status })
+                    });
+                    const data = await res.json();
+                    if (data.success) await this.loadGlobalCalendars();
+                } catch (err) {}
+            }
+        });
+
         window.onload = () => SuperAdminApp.init();
     </script>
 </body>
