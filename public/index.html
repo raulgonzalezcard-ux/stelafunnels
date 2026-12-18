@@ -17,6 +17,7 @@
     <script src="/js/conversations-ui.js"></script>
     <script src="/js/company-ui.js"></script>
     <script src="/js/salesforce-ui.js"></script>
+    <script src="/js/contact-360-ui.js"></script>
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
@@ -4284,6 +4285,7 @@
 
         window.Store = Store;
         window.App = App;
+        ['openLeadDetail','openLeadDetailModal','openOpportunityDetail','openContactDetail'].forEach(fn=>{if(typeof App[fn]==='function'&&!App[fn].__c360){const o=App[fn];App[fn]=function(id,...r){if(window.Contact360UI&&id)return window.Contact360UI.open(id);return o.call(this,id,...r);};App[fn].__c360=true;}});
         window.onload = () => App.init();
     </script>
 </body>

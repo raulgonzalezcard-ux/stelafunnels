@@ -16,6 +16,13 @@ const upload = multer({
     limits: { fileSize: 5 * 1024 * 1024 }
 });
 
+const INTERNAL_ATTR_KEYS = new Set([
+    '_utm_source', '_utm_medium', '_utm_campaign', '_utm_content', '_utm_term', '_utm_id',
+    '_campaign_id', '_adset_id', '_ad_id', '_fbclid', '_gclid', '_fbc', '_fbp',
+    '_page_url', '_page_title', '_referrer', '_timezone', '_visited_at', '_submission_id',
+    '_form_snapshot'
+]);
+
 const requireClientAuth = (req, res, next) => {
     if (!req.session || !req.session.user || !req.session.user.tenantId) {
         return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión.' });
@@ -263,7 +270,7 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
         const customData = {};
 
         for (const [k, v] of Object.entries(rawBody)) {
-            if (!k.startsWith('_utm_') && k !== '_fbclid') {
+            if (!INTERNAL_ATTR_KEYS.has(k)) {
                 customData[k] = v;
             }
         }
@@ -319,21 +326,90 @@ router.post('/public/:slug/submit', upload.any(), async (req, res) => {
             customData._notas_crm = infoNotes;
         }
 
+        // Construir snapshot legible de respuestas del formulario (para Modal Detalles de la Actividad)
+        let formResponses = [];
+        if (rawBody._form_snapshot) {
+            try {
+                const parsedSnap = JSON.parse(rawBody._form_snapshot);
+                if (Array.isArray(parsedSnap)) {
+                    formResponses = parsedSnap
+                        .filter((item) => item && item.key && item.value !== undefined && String(item.value).trim() !== '')
+                        .map((item) => ({
+                            key: String(item.key),
+                            label: String(item.label || item.key),
+                            value: String(customData[item.key] || item.value)
+                        }));
+                }
+            } catch (e) {}
+        }
+        if (formResponses.length === 0) {
+            const labelByKey = new Map(configuredFields.map((f) => [f.field_key, f.name || f.field_key]));
+            for (const [k, v] of Object.entries(customData)) {
+                if (k.startsWith('_') || v === '' || v === null || v === undefined) continue;
+                formResponses.push({
+                    key: k,
+                    label: labelByKey.get(k) || k.replace(/_/g, ' '),
+                    value: String(v)
+                });
+            }
+        }
+
+        const utmSource = String(rawBody._utm_source || '').trim();
+        const utmMedium = String(rawBody._utm_medium || '').trim();
+        const utmCampaign = String(rawBody._utm_campaign || '').trim();
+        const utmContent = String(rawBody._utm_content || '').trim();
+        const utmTerm = String(rawBody._utm_term || '').trim();
+        const utmId = String(rawBody._utm_id || '').trim();
+        const fbclid = String(rawBody._fbclid || '').trim();
+        const gclid = String(rawBody._gclid || '').trim();
+        const lowerUtm = utmSource.toLowerCase();
+
+        const isMetaPaid = Boolean(fbclid || lowerUtm.includes('fb') || lowerUtm.includes('facebook') || lowerUtm.includes('instagram') || lowerUtm.includes('meta') || lowerUtm.includes('ig'));
+        const isGooglePaid = Boolean(gclid || lowerUtm.includes('google') || lowerUtm.includes('adwords'));
+        const sourceChannel = isMetaPaid
+            ? 'Paid Social'
+            : (isGooglePaid ? 'Paid Search' : (utmSource ? utmSource : 'Landing Page'));
+        const adSource = isMetaPaid
+            ? (lowerUtm.includes('instagram') || lowerUtm === 'ig' ? 'instagram' : 'facebook')
+            : (isGooglePaid ? 'google' : (utmSource || ''));
+
+        const submissionId = String(rawBody._submission_id || crypto.randomUUID()).trim();
+        const submittedAt = new Date().toISOString();
+
         const attribution = {
             site_id: site.id,
             site_name: site.name,
             site_slug: site.slug,
             catalog_name: site.catalog_name || '',
             offer_purpose: site.offer_purpose || '',
-            utm_source: rawBody._utm_source || '',
-            utm_medium: rawBody._utm_medium || '',
-            utm_campaign: rawBody._utm_campaign || '',
-            fbclid: rawBody._fbclid || ''
+            source_channel: sourceChannel,
+            ad_source: adSource,
+            utm_source: utmSource,
+            utm_medium: utmMedium,
+            utm_campaign: utmCampaign,
+            utm_content: utmContent,
+            utm_term: utmTerm,
+            utm_id: utmId,
+            campaign_id: String(rawBody._campaign_id || utmId || '').trim(),
+            adset_id: String(rawBody._adset_id || '').trim(),
+            ad_id: String(rawBody._ad_id || '').trim(),
+            fbclid,
+            gclid,
+            fbc: String(rawBody._fbc || '').trim(),
+            fbp: String(rawBody._fbp || '').trim(),
+            page_url: String(rawBody._page_url || '').trim().slice(0, 1200),
+            page_title: String(rawBody._page_title || site.name || '').trim().slice(0, 240),
+            referrer: String(rawBody._referrer || '').trim().slice(0, 600),
+            timezone: String(rawBody._timezone || '').trim().slice(0, 120),
+            visited_at: String(rawBody._visited_at || '').trim() || submittedAt,
+            submission_id: submissionId,
+            submitted_at: submittedAt,
+            form_responses: formResponses
         };
 
-        const sourceLabel = rawBody._fbclid || (rawBody._utm_source || '').toLowerCase().includes('fb') || (rawBody._utm_source || '').toLowerCase().includes('facebook')
+        const sourceLabel = isMetaPaid
             ? `Meta Ads (${site.name})`
-            : `Landing (${site.name})`;
+            : (isGooglePaid ? `Google Ads (${site.name})` : `Landing (${site.name})`);
 
         const leadId = makeId('lead');
         const tags = [site.name];

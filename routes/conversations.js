@@ -237,6 +237,272 @@ router.get('/:leadId/messages', requireClientAuth, async (req, res) => {
 });
 
 // ==========================================
+// 2B. VISTA 360° COMPLETA DEL CONTACTO + TIMELINE DE ACTIVIDAD
+// ==========================================
+router.get('/:leadId/detail-360', requireClientAuth, async (req, res) => {
+    try {
+        await ensureConversationsSchema();
+        const tenantId = req.session.user.tenantId;
+        const { leadId } = req.params;
+
+        const leadRes = await pool.query(
+            `SELECT * FROM leads WHERE id = $1 AND tenant_id = $2`,
+            [leadId, tenantId]
+        );
+        if (leadRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Contacto no encontrado.' });
+        }
+
+        const lead = leadRes.rows[0];
+        if (Number(lead.unread_count || 0) > 0) {
+            await pool.query(
+                `UPDATE leads SET unread_count = 0 WHERE id = $1 AND tenant_id = $2`,
+                [leadId, tenantId]
+            );
+            lead.unread_count = 0;
+        }
+
+        await pool.query(
+            `UPDATE crm_notifications
+             SET is_read = TRUE
+             WHERE tenant_id = $1 AND category = 'messenger' AND target_id = $2 AND is_read = FALSE`,
+            [tenantId, leadId]
+        ).catch(() => {});
+
+        const [msgsRes, apptsRes, wfLogsRes] = await Promise.all([
+            pool.query(
+                `SELECT * FROM crm_messages
+                 WHERE tenant_id = $1 AND lead_id = $2
+                 ORDER BY created_at ASC`,
+                [tenantId, leadId]
+            ),
+            pool.query(
+                `SELECT id, title, start_time, end_time, status, notes, created_at
+                 FROM crm_appointments
+                 WHERE tenant_id = $1 AND lead_id = $2
+                 ORDER BY start_time DESC
+                 LIMIT 20`,
+                [tenantId, leadId]
+            ).catch(() => ({ rows: [] })),
+            pool.query(
+                `SELECT id, workflow_name, action_type, status, details, created_at
+                 FROM crm_workflow_logs
+                 WHERE tenant_id = $1 AND lead_id = $2
+                 ORDER BY created_at DESC
+                 LIMIT 25`,
+                [tenantId, leadId]
+            ).catch(() => ({ rows: [] }))
+        ]);
+
+        const messages = msgsRes.rows || [];
+        const lastInboundMessenger = [...messages]
+            .reverse()
+            .find((m) => m.channel === 'messenger' && m.direction === 'inbound');
+
+        let messengerWindowOpen = false;
+        if (lastInboundMessenger && lastInboundMessenger.created_at) {
+            messengerWindowOpen = (Date.now() - new Date(lastInboundMessenger.created_at).getTime()) < 24 * 60 * 60 * 1000;
+        }
+
+        const attr = (lead.attribution && typeof lead.attribution === 'object') ? lead.attribution : {};
+        const cd = (lead.custom_data && typeof lead.custom_data === 'object') ? lead.custom_data : {};
+
+        // Construir tabla limpia de respuestas del formulario (para Modal Detalles de la Actividad)
+        let formResponses = Array.isArray(attr.form_responses) ? attr.form_responses : [];
+        if (formResponses.length === 0) {
+            const built = [];
+            for (const [k, v] of Object.entries(cd)) {
+                if (k.startsWith('_') || v === '' || v === null || v === undefined) continue;
+                built.push({ key: k, label: k.replace(/_/g, ' '), value: String(v) });
+            }
+            if (lead.name && !built.some((r) => r.key.toLowerCase().includes('nombre') || r.key === 'name')) {
+                built.push({ key: 'name', label: 'Nombre', value: lead.name });
+            }
+            if (lead.phone && !built.some((r) => r.key.toLowerCase().includes('tel') || r.key === 'phone')) {
+                built.push({ key: 'phone', label: 'Teléfono', value: lead.phone });
+            }
+            if (lead.email && !built.some((r) => r.key.toLowerCase().includes('email') || r.key.toLowerCase().includes('correo'))) {
+                built.push({ key: 'email', label: 'Correo electrónico', value: lead.email });
+            }
+            formResponses = built;
+        }
+        if (attr.timezone && !formResponses.some((r) => r.key === 'timezone')) {
+            formResponses = [...formResponses, { key: 'timezone', label: 'Zona horaria (Timezone)', value: attr.timezone }];
+        }
+
+        const sourceChannel = attr.source_channel
+            || (attr.fbclid || String(attr.utm_source || '').toLowerCase().includes('facebook') || String(lead.source || '').toLowerCase().includes('meta')
+                ? 'Paid Social'
+                : (attr.utm_source || lead.source || 'Directo / Manual'));
+
+        const slugPath = attr.site_slug ? `/p/${attr.site_slug}` : '';
+        const siteLabel = attr.site_name || lead.source || 'Formulario CRM';
+        const campaignLabel = attr.utm_campaign || attr.offer_purpose || '';
+
+        const pageDetails = [
+            { label: 'Utm Term', value: attr.utm_term || '' },
+            { label: 'Medium / Adset Id', value: attr.adset_id || '' },
+            { label: 'Content / Ad Id', value: attr.ad_id || '' },
+            { label: 'Utm Id', value: attr.utm_id || '' },
+            { label: 'Campaign Id', value: attr.campaign_id || '' },
+            { label: 'Ad Source', value: attr.ad_source || '' },
+            { label: 'Utm Source', value: attr.utm_source || '' },
+            { label: 'Utm Medium', value: attr.utm_medium || '' },
+            { label: 'Utm Campaign', value: attr.utm_campaign || '' },
+            { label: 'Utm Content', value: attr.utm_content || '' },
+            { label: 'Fbclid', value: attr.fbclid || '' },
+            { label: 'Gclid', value: attr.gclid || '' },
+            { label: 'Fbc', value: attr.fbc || '' },
+            { label: 'Fbp', value: attr.fbp || '' },
+            { label: 'Source', value: sourceChannel },
+            { label: 'URL de entrada', value: attr.page_url || slugPath },
+            { label: 'Referrer', value: attr.referrer || '' }
+        ].filter((row) => row.value && String(row.value).trim() !== '');
+
+        const eventData = [
+            { label: 'Landing / Encuesta ID', value: attr.site_id || lead.funnel_id || '' },
+            { label: 'Nombre de Landing / Encuesta', value: attr.site_name || '' },
+            { label: 'Catálogo', value: attr.catalog_name || '' },
+            { label: 'Oferta / Propósito', value: attr.offer_purpose || '' },
+            { label: 'Submission ID', value: attr.submission_id || lead.id },
+            { label: 'Título de página', value: attr.page_title || attr.site_name || '' },
+            { label: 'Contacto creado en', value: attr.submitted_at || lead.created_at || '' }
+        ].filter((row) => row.value && String(row.value).trim() !== '');
+
+        const activities = [];
+
+        // 1. Actividad: Contacto creado
+        activities.push({
+            id: `act_created_${lead.id}`,
+            type: 'contact_created',
+            title: 'Contacto creado',
+            source: sourceChannel,
+            campaign: campaignLabel,
+            subtitle: `Desde: ${siteLabel}`,
+            path: slugPath,
+            pageUrl: attr.page_url || slugPath,
+            timestamp: lead.created_at,
+            hasModal: false
+        });
+
+        // 2. Actividad: Encuesta / Formulario enviado (abre Modal "Detalles de la actividad")
+        if (attr.site_id || attr.submission_id || formResponses.length > 0) {
+            activities.push({
+                id: `act_form_${lead.id}`,
+                type: 'form_submitted',
+                title: 'Encuesta / Formulario enviado',
+                source: sourceChannel,
+                campaign: campaignLabel,
+                subtitle: siteLabel,
+                path: slugPath,
+                pageUrl: attr.page_url || slugPath,
+                timestamp: attr.submitted_at || lead.created_at,
+                hasModal: true,
+                detailModal: {
+                    heading: `Detalles del envío: ${siteLabel}`,
+                    responses: formResponses,
+                    pageDetails,
+                    eventData
+                }
+            });
+        }
+
+        // 3. Actividad: Página visitada
+        if (attr.page_url || attr.site_slug) {
+            activities.push({
+                id: `act_visit_${lead.id}`,
+                type: 'page_visited',
+                title: 'Página visitada',
+                source: sourceChannel,
+                campaign: campaignLabel,
+                subtitle: attr.page_title || siteLabel,
+                path: slugPath || attr.page_url,
+                pageUrl: attr.page_url || slugPath,
+                timestamp: attr.visited_at || lead.created_at,
+                hasModal: true,
+                detailModal: {
+                    heading: `Detalles de visita: ${attr.page_title || siteLabel}`,
+                    responses: [],
+                    pageDetails,
+                    eventData
+                }
+            });
+        }
+
+        // 4. Actividad: Sincronización con Salesforce
+        if (cd._sf_synced) {
+            const sfType = cd._sf_mode === 'opportunity'
+                ? `Noticia / Oportunidad (${cd._sf_stage_name || 'Opportunity'})`
+                : 'Candidato (Web-to-Lead)';
+            activities.push({
+                id: `act_sf_${lead.id}`,
+                type: 'salesforce_synced',
+                title: 'Enviado a Salesforce',
+                source: sfType,
+                campaign: cd._sf_opportunity_id ? `Opportunity ID: ${cd._sf_opportunity_id}` : '',
+                subtitle: cd._sf_account_id ? `Account ID: ${cd._sf_account_id}` : 'Sincronización confirmada',
+                path: '',
+                timestamp: cd._sf_synced_at || lead.created_at,
+                hasModal: false
+            });
+        }
+
+        // 5. Actividad: Citas agendadas
+        for (const ap of (apptsRes.rows || [])) {
+            activities.push({
+                id: `act_appt_${ap.id}`,
+                type: 'appointment',
+                title: `Cita: ${ap.title || 'Reunión agendada'}`,
+                source: ap.status || 'Programada',
+                campaign: ap.notes || '',
+                subtitle: ap.start_time ? `Inicio: ${ap.start_time}` : '',
+                path: '',
+                timestamp: ap.created_at || ap.start_time,
+                hasModal: false
+            });
+        }
+
+        // 6. Actividad: Automatizaciones ejecutadas
+        for (const wf of (wfLogsRes.rows || [])) {
+            activities.push({
+                id: `act_wf_${wf.id}`,
+                type: 'workflow',
+                title: `Automatización: ${wf.workflow_name || wf.action_type || 'Workflow'}`,
+                source: wf.status || 'Ejecutado',
+                campaign: typeof wf.details === 'string' ? wf.details : '',
+                subtitle: wf.action_type || '',
+                path: '',
+                timestamp: wf.created_at,
+                hasModal: false
+            });
+        }
+
+        activities.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+
+        res.json({
+            success: true,
+            lead,
+            messages,
+            messengerWindowOpen,
+            activities,
+            attributionSummary: {
+                firstSource: sourceChannel,
+                latestSource: sourceChannel,
+                campaign: campaignLabel,
+                siteName: siteLabel
+            },
+            resendConfigured: Boolean(process.env.RESEND_API_KEY)
+        });
+    } catch (err) {
+        console.error('Error cargando ficha 360 del contacto:', err);
+        res.status(500).json({
+            success: false,
+            error: `Error al cargar la vista 360 del contacto: ${err.message || 'Error SQL'}`
+        });
+    }
+});
+
+// ==========================================
 // 3. ENVIAR MENSAJE (MESSENGER / EMAIL / WHATSAPP / NOTA)
 // ==========================================
 router.post('/:leadId/messages', requireClientAuth, async (req, res) => {

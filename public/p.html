@@ -188,12 +188,48 @@
                 .replace(/\{\{\s*empresa\s*\}\}/gi, companyName || 'Stelafunnels');
         }
 
+        function readBrowserCookie(name) {
+            try {
+                const target = `${name}=`;
+                const parts = document.cookie ? document.cookie.split(';') : [];
+                for (const raw of parts) {
+                    const c = raw.trim();
+                    if (c.startsWith(target)) return decodeURIComponent(c.slice(target.length));
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        function detectBrowserTimezone() {
+            try {
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                const offsetMin = -new Date().getTimezoneOffset();
+                const sign = offsetMin >= 0 ? '+' : '-';
+                const abs = Math.abs(offsetMin);
+                const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+                const mm = String(abs % 60).padStart(2, '0');
+                return tz ? `${tz} (GMT${sign}${hh}:${mm})` : `GMT${sign}${hh}:${mm}`;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function createClientUuid() {
+            if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+                return crypto.randomUUID();
+            }
+            return 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        }
+
         const PublicLanding = {
             slug: '',
             site: null,
             isCarousel: false,
             currentStep: 0,
             selectedButtonTitle: '',
+            visitedAt: new Date().toISOString(),
+            entryUrl: window.location.href,
+            entryReferrer: document.referrer || '',
 
             async init() {
                 const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -426,6 +462,12 @@
                 circle.style.color = accentColor;
                 document.getElementById('success-message').textContent = c.thankYouMessage || 'Hemos recibido tus datos correctamente. Un asesor se pondrá en contacto contigo en breve.';
 
+                const calLink = document.getElementById('success-calendar-link');
+                if (calLink) {
+                    calLink.style.backgroundColor = accentColor;
+                    calLink.style.color = btnTextColor;
+                }
+
                 // Pie de página editable + Política de Privacidad + Aviso legal
                 document.getElementById('footer-text').textContent = formatFooterTemplate(c.footerText, s.tenant_name);
 
@@ -569,6 +611,64 @@
                 }
             },
 
+            collectAttributionPayload(formData) {
+                const params = new URLSearchParams(window.location.search);
+                const appendIf = (key, val) => {
+                    const clean = String(val || '').trim();
+                    if (clean) formData.append(key, clean);
+                };
+
+                // UTMs completos
+                appendIf('_utm_source', params.get('utm_source'));
+                appendIf('_utm_medium', params.get('utm_medium'));
+                appendIf('_utm_campaign', params.get('utm_campaign'));
+                appendIf('_utm_content', params.get('utm_content'));
+                appendIf('_utm_term', params.get('utm_term'));
+                appendIf('_utm_id', params.get('utm_id'));
+
+                // Identificadores de Meta Ads / Google Ads
+                appendIf('_campaign_id', params.get('campaign_id') || params.get('hsa_cam') || params.get('utm_id'));
+                appendIf('_adset_id', params.get('adset_id') || params.get('medium_id') || params.get('hsa_grp'));
+                appendIf('_ad_id', params.get('ad_id') || params.get('content_id') || params.get('hsa_ad'));
+                appendIf('_fbclid', params.get('fbclid'));
+                appendIf('_gclid', params.get('gclid'));
+
+                // Cookies de atribución del Píxel de Meta (_fbc / _fbp)
+                const fbclid = params.get('fbclid') || '';
+                const fbcCookie = readBrowserCookie('_fbc') || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : '');
+                const fbpCookie = readBrowserCookie('_fbp');
+                appendIf('_fbc', fbcCookie);
+                appendIf('_fbp', fbpCookie);
+
+                // Detalles de página, zona horaria y evento
+                appendIf('_page_url', this.entryUrl || window.location.href);
+                appendIf('_page_title', document.title || this.site?.name || '');
+                appendIf('_referrer', this.entryReferrer);
+                appendIf('_timezone', detectBrowserTimezone());
+                appendIf('_visited_at', this.visitedAt);
+                appendIf('_submission_id', createClientUuid());
+
+                // Snapshot ordenado con las etiquetas exactas de cada pregunta
+                try {
+                    const fields = Array.isArray(this.site?.form_fields) ? this.site.form_fields : [];
+                    const snapshot = [];
+                    for (const f of fields) {
+                        const rawVal = formData.get(f.field_key);
+                        if (rawVal instanceof File) {
+                            if (rawVal.name) snapshot.push({ key: f.field_key, label: f.name || f.field_key, value: rawVal.name });
+                        } else if (rawVal !== null && String(rawVal).trim() !== '') {
+                            snapshot.push({ key: f.field_key, label: f.name || f.field_key, value: String(rawVal).trim() });
+                        }
+                    }
+                    if (this.selectedButtonTitle) {
+                        snapshot.push({ key: 'opcion_seleccionada', label: 'Opción seleccionada', value: this.selectedButtonTitle });
+                    }
+                    if (snapshot.length > 0) {
+                        formData.append('_form_snapshot', JSON.stringify(snapshot));
+                    }
+                } catch (e) {}
+            },
+
             async submitForm(e) {
                 e.preventDefault();
                 const form = document.getElementById('dynamic-lead-form');
@@ -585,12 +685,7 @@
 
                 const formData = new FormData(form);
                 if (this.selectedButtonTitle) formData.append('opcion_seleccionada', this.selectedButtonTitle);
-
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('utm_source')) formData.append('_utm_source', params.get('utm_source'));
-                if (params.get('utm_medium')) formData.append('_utm_medium', params.get('utm_medium'));
-                if (params.get('utm_campaign')) formData.append('_utm_campaign', params.get('utm_campaign'));
-                if (params.get('fbclid')) formData.append('_fbclid', params.get('fbclid'));
+                this.collectAttributionPayload(formData);
 
                 const originalText = activeBtn.textContent;
                 activeBtn.disabled = true;
@@ -609,6 +704,16 @@
                     }
                     document.getElementById('form-container').classList.add('hidden');
                     document.getElementById('form-success-box').classList.remove('hidden');
+
+                    const calSlug = data.calendarSlug || this.site?.calendar_slug || '';
+                    if (calSlug) {
+                        const calBox = document.getElementById('success-calendar-box');
+                        const calLink = document.getElementById('success-calendar-link');
+                        if (calBox && calLink) {
+                            calLink.href = `/book/${encodeURIComponent(calSlug)}`;
+                            calBox.classList.remove('hidden');
+                        }
+                    }
                 } catch (err) {
                     errBox.textContent = 'Error de conexión. Inténtalo de nuevo.';
                     errBox.classList.remove('hidden');
