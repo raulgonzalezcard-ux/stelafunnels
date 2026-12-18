@@ -52,7 +52,7 @@ const COMPANY_FIELD_LABELS = {
 
 function buildTenantHomePath(industry, tenantId) {
     const slug = SECTOR_SLUGS[industry] || 'General';
-    return `/${encodeURIComponent(slug)}/${encodeURIComponent(tenantId)}/mod_launchpad`;
+    return `/${encodeURIComponent(slug)}/${encodeURIComponent(tenantId)}/mod_dashboard`;
 }
 
 function resolveDisplayName(row) {
@@ -408,7 +408,8 @@ app.post('/api/auth/login', async (req, res) => {
             status: user.status
         };
 
-        applySessionCookieDomain(req); req.session.save(() => {
+        applySessionCookieDomain(req);
+        req.session.save(() => {
             res.json({
                 success: true,
                 message: '¡Bienvenido de nuevo!',
@@ -526,7 +527,8 @@ app.post('/api/auth/verify-activation', async (req, res) => {
 
         const redirectPath = buildTenantHomePath(user.industry, user.tenant_id);
 
-        applySessionCookieDomain(req); req.session.save(() => {
+        applySessionCookieDomain(req);
+        req.session.save(() => {
             res.json({
                 success: true,
                 message: '¡Cuenta verificada y activada! Bienvenido a Stelafunnels CRM.',
@@ -915,7 +917,8 @@ app.put('/api/company/profile', requireAuth, async (req, res) => {
         req.session.user.logoUrl = companyResp.logo_url || '';
         req.session.user.currency = companyResp.currency || req.session.user.currency;
 
-        applySessionCookieDomain(req); req.session.save(() => {
+        applySessionCookieDomain(req);
+        req.session.save(() => {
             res.json({
                 success: true,
                 message: 'Datos de empresa guardados correctamente.',
@@ -1246,10 +1249,12 @@ app.get('/auth/facebook/callback', async (req, res) => {
         }
 
         req.session.user = sessionUser;
-        const successDest = expectedTenantId
+        const hasModInReturn = /\/mod_[a-z0-9_]+/i.test(returnPath);
+        const successDest = (expectedTenantId && hasModInReturn)
             ? returnPath
             : buildTenantHomePath(sessionUser.industry, sessionUser.tenantId);
-        applySessionCookieDomain(req); req.session.save(() => res.redirect(`${successDest}?success=facebook_connected`));
+        applySessionCookieDomain(req);
+        req.session.save(() => res.redirect(`${successDest}?success=facebook_connected`));
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Error en callback Facebook:', err);
@@ -1367,7 +1372,6 @@ app.get('/auth/google/callback', async (req, res) => {
             picture: userData.picture || ''
         };
 
-        // Si el cliente ya estaba dentro del CRM y conectó Google Account desde Launchpad
         if (verifiedState.mode === 'connect' && verifiedState.tenantId) {
             await saveGoogleIntegrationSafe(verifiedState.tenantId, tokenData, googleMeta);
             await createNotification(verifiedState.tenantId, {
@@ -1381,7 +1385,6 @@ app.get('/auth/google/callback', async (req, res) => {
             return res.redirect(`${returnPath}?success=google_connected`);
         }
 
-        // 1. Buscar usuario por su correo principal en users
         let existing = await client.query(
             `SELECT u.*, t.industry, t.currency, t.subscription_status, t.name AS tenant_name, t.logo_url
              FROM users u JOIN tenants t ON t.id = u.tenant_id
@@ -1389,7 +1392,6 @@ app.get('/auth/google/callback', async (req, res) => {
             [normalizedEmail]
         );
 
-        // 2. Respaldo: si el cliente vinculó este Gmail en Launchpad para su empresa
         if (existing.rows.length === 0) {
             try {
                 const linkedQuery = expectedTenantId

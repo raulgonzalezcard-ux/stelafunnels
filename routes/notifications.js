@@ -23,8 +23,14 @@ async function ensureNotificationsSchema() {
             target_id TEXT DEFAULT '',
             external_key TEXT,
             is_read BOOLEAN DEFAULT FALSE,
+            is_dismissed BOOLEAN DEFAULT FALSE,
             created_at TIMESTAMPTZ DEFAULT NOW()
         );
+    `);
+
+    await pool.query(`
+        ALTER TABLE crm_notifications
+        ADD COLUMN IF NOT EXISTS is_dismissed BOOLEAN DEFAULT FALSE;
     `);
 
     await pool.query(`
@@ -62,8 +68,8 @@ async function createNotification(
 
         const res = await pool.query(
             `INSERT INTO crm_notifications (
-                id, tenant_id, category, title, body, target_view, target_id, external_key, is_read, created_at
-             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9)
+                id, tenant_id, category, title, body, target_view, target_id, external_key, is_read, is_dismissed, created_at
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, FALSE, $9)
              ON CONFLICT (tenant_id, external_key) WHERE external_key IS NOT NULL DO NOTHING
              RETURNING *`,
             [
@@ -189,7 +195,7 @@ const requireClientAuth = (req, res, next) => {
 };
 
 // ==========================================
-// 1. LISTAR NOTIFICACIONES UNIFICADAS (META + MESSENGER + GOOGLE + CUENTA)
+// 1. LISTAR NOTIFICACIONES UNIFICADAS (EXCLUYENDO BORRADAS)
 // ==========================================
 router.get('/', requireClientAuth, async (req, res) => {
     try {
@@ -199,6 +205,7 @@ router.get('/', requireClientAuth, async (req, res) => {
         const listRes = await pool.query(
             `SELECT * FROM crm_notifications
              WHERE tenant_id = $1
+               AND COALESCE(is_dismissed, FALSE) = FALSE
              ORDER BY created_at DESC
              LIMIT 50`,
             [tenantId]
@@ -259,7 +266,9 @@ router.post('/read-all', requireClientAuth, async (req, res) => {
         await pool.query(
             `UPDATE crm_notifications
              SET is_read = TRUE
-             WHERE tenant_id = $1 AND is_read = FALSE`,
+             WHERE tenant_id = $1
+               AND is_read = FALSE
+               AND COALESCE(is_dismissed, FALSE) = FALSE`,
             [tenantId]
         );
 
@@ -267,6 +276,78 @@ router.post('/read-all', requireClientAuth, async (req, res) => {
     } catch (err) {
         console.error('Error marcando todas las notificaciones como leídas:', err);
         res.status(500).json({ success: false, error: 'No se pudieron marcar como leídas.' });
+    }
+});
+
+// ==========================================
+// 4. BORRAR UNA NOTIFICACIÓN INDIVIDUAL
+// ==========================================
+router.delete('/:id', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const notifId = String(req.params.id || '').trim();
+        await ensureNotificationsSchema();
+
+        // Si proviene de sincronización (external_key), se marca is_dismissed=TRUE para que no reaparezca
+        await pool.query(
+            `UPDATE crm_notifications
+             SET is_dismissed = TRUE, is_read = TRUE
+             WHERE id = $1 AND tenant_id = $2 AND external_key IS NOT NULL`,
+            [notifId, tenantId]
+        );
+        await pool.query(
+            `DELETE FROM crm_notifications
+             WHERE id = $1 AND tenant_id = $2 AND external_key IS NULL`,
+            [notifId, tenantId]
+        );
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Error borrando notificación:', err);
+        res.status(500).json({ success: false, error: 'No se pudo borrar la notificación.' });
+    }
+});
+
+// ==========================================
+// 5. BORRAR TODO EL HISTORIAL (O POR CATEGORÍA)
+// ==========================================
+router.delete('/', requireClientAuth, async (req, res) => {
+    try {
+        const tenantId = req.session.user.tenantId;
+        const category = String(req.query.category || 'all').trim();
+        const validCategories = ['meta_lead', 'messenger', 'google', 'account'];
+        await ensureNotificationsSchema();
+
+        if (validCategories.includes(category)) {
+            await pool.query(
+                `UPDATE crm_notifications
+                 SET is_dismissed = TRUE, is_read = TRUE
+                 WHERE tenant_id = $1 AND category = $2 AND external_key IS NOT NULL`,
+                [tenantId, category]
+            );
+            await pool.query(
+                `DELETE FROM crm_notifications
+                 WHERE tenant_id = $1 AND category = $2 AND external_key IS NULL`,
+                [tenantId, category]
+            );
+        } else {
+            await pool.query(
+                `UPDATE crm_notifications
+                 SET is_dismissed = TRUE, is_read = TRUE
+                 WHERE tenant_id = $1 AND external_key IS NOT NULL`,
+                [tenantId]
+            );
+            await pool.query(
+                `DELETE FROM crm_notifications
+                 WHERE tenant_id = $1 AND external_key IS NULL`,
+                [tenantId]
+            );
+        }
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Error borrando historial de notificaciones:', err);
+        res.status(500).json({ success: false, error: 'No se pudo borrar el historial de notificaciones.' });
     }
 });
 

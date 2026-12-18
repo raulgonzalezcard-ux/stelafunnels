@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stelafunnels | Sitios y Constructor de Landing Pages</title>
+    <title>Stelafunnels | Sitios y Embudos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="/js/stela-theme.js"></script>
@@ -14,6 +14,14 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .fd-step-item.active {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        .fd-step-item.active .fd-step-bar {
+            opacity: 1;
+        }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
@@ -41,12 +49,20 @@
         </div>
     </header>
 
-    <!-- SUBVISTA 1: LISTADO DE LANDING PAGES -->
+    <!-- TOAST DE CONFIRMACIÓN -->
+    <div id="sites-toast" class="fixed bottom-5 right-5 z-[200] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="sites-toast-text">Listo</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SUBVISTA 1: LISTADO DE EMBUDOS / CATÁLOGOS Y TODAS LAS LANDINGS       -->
+    <!-- ===================================================================== -->
     <main id="view-list" class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Tus Landing Pages y Embudos</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Crea landings clásicas o con botones + formulario en carrusel, listas para conectar a tus vídeos de Meta.</p>
+                <h2 class="text-lg font-extrabold text-slate-900">Tus Embudos y Landing Pages</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Haz clic en cualquier catálogo (ej. <strong>Captación</strong>) para abrir la vista de embudo con pasos, vista previa, estadísticas y código QR.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <button onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
@@ -58,26 +74,30 @@
             </div>
         </div>
 
-        <!-- BARRA DE CATÁLOGOS EDITABLES -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <!-- TARJETAS DE CATÁLOGOS / EMBUDOS (CLIC PARA ABRIR DISEÑO DE EMBUDO) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                    <i data-lucide="folder-kanban" class="w-4 h-4 text-slate-500"></i>
-                    <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Catálogos de Landing Pages</span>
+                    <i data-lucide="folder-kanban" class="w-4 h-4 stela-text-soft"></i>
+                    <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Embudos / Catálogos</span>
+                    <span class="text-[11px] text-slate-400 font-medium hidden sm:inline">· Haz clic en un catálogo para gestionar sus pasos</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="btn-rename-active-catalog" onclick="SitesApp.renameActiveCatalog()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Renombrar catálogo</button>
-                    <button type="button" id="btn-delete-active-catalog" onclick="SitesApp.deleteActiveCatalog()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Eliminar catálogo</button>
-                    <button type="button" onclick="SitesApp.createCatalog()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1">
-                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Nuevo Catálogo
-                    </button>
-                </div>
+                <button type="button" onclick="SitesApp.createCatalog()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Nuevo Catálogo
+                </button>
             </div>
-            <div id="catalogs-bar" class="flex flex-wrap items-center gap-2"></div>
+            <div id="catalogs-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
+        <!-- LISTADO GLOBAL RÁPIDO DE TODAS LAS LANDINGS -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Todas las Landing Pages</span>
+                </div>
+                <div id="catalogs-bar" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse text-xs min-w-[860px]">
                     <thead>
                         <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
@@ -95,12 +115,325 @@
         </div>
     </main>
 
-    <!-- SUBVISTA 2: CONSTRUCTOR VISUAL PERSONALIZABLE -->
+    <!-- ===================================================================== -->
+    <!-- SUBVISTA 2: ESTUDIO DE EMBUDO POR CATÁLOGO (ESTILO REAL ESTATE ROCKET)-->
+    <!-- ===================================================================== -->
+    <main id="view-funnel-detail" class="hidden flex-1 bg-white flex flex-col">
+        <!-- Cabecera superior con ← Atrás, título del catálogo y pestañas -->
+        <div class="border-b border-slate-200 bg-white px-6 pt-5">
+            <div class="max-w-7xl mx-auto space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div class="space-y-1">
+                        <button type="button" onclick="SitesApp.closeFunnelDetail()" class="text-xs font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 transition-colors">
+                            ← Atrás
+                        </button>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h2 id="fd-catalog-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Captación</h2>
+                            <span id="fd-catalog-meta" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">0 pasos</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="SitesApp.openTemplatesModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-all inline-flex items-center gap-1.5">
+                            <i data-lucide="layout-template" class="w-3.5 h-3.5"></i> Plantillas
+                        </button>
+                        <button type="button" onclick="SitesApp.openActiveStepLive()" title="Abrir paso activo en pestaña nueva" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-all">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="SitesApp.switchFunnelTab('settings')" title="Configuración del catálogo" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-all">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pestañas principales del embudo -->
+                <div class="flex items-center gap-6 text-xs font-bold overflow-x-auto">
+                    <button type="button" id="fd-tab-steps" onclick="SitesApp.switchFunnelTab('steps')" class="pb-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap transition-colors">Pasos</button>
+                    <button type="button" id="fd-tab-stats" onclick="SitesApp.switchFunnelTab('stats')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">Estadísticas</button>
+                    <button type="button" id="fd-tab-settings" onclick="SitesApp.switchFunnelTab('settings')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">Configuración</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenido de pestañas -->
+        <div class="flex-1 bg-slate-50/50 px-6 py-6">
+            <div class="max-w-7xl mx-auto">
+
+                <!-- PESTAÑA 1: PASOS DEL EMBUDO (2 COLUMNAS) -->
+                <div id="fd-panel-steps" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- COLUMNA IZQUIERDA: LISTA VERTICAL DE PASOS -->
+                    <aside class="lg:col-span-4 xl:col-span-3 bg-sky-50/70 border border-sky-100 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+                        <div class="px-4 py-3.5 bg-white/80 border-b border-sky-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                                </span>
+                                <h3 class="text-xs font-extrabold text-slate-800">Paso del embudo</h3>
+                            </div>
+                            <span id="fd-steps-count" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0</span>
+                        </div>
+
+                        <div id="fd-steps-list" class="p-2.5 space-y-1.5 max-h-[520px] overflow-y-auto custom-scrollbar"></div>
+
+                        <div class="p-3 bg-white border-t border-sky-100 space-y-2">
+                            <button type="button" onclick="SitesApp.newSiteInActiveCatalog()" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar nuevo paso
+                            </button>
+                            <button type="button" onclick="SitesApp.openTemplatesModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-2 px-3 rounded-xl transition-all">
+                                + Importar plantilla estándar
+                            </button>
+                        </div>
+                    </aside>
+
+                    <!-- COLUMNA DERECHA: VISIÓN GENERAL DEL PASO SELECCIONADO -->
+                    <section class="lg:col-span-8 xl:col-span-9 space-y-5">
+                        <div id="fd-no-step-selected" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                                <i data-lucide="layers" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-slate-800">Este catálogo aún no tiene pasos</h3>
+                            <p class="text-xs text-slate-500 max-w-md mx-auto">Crea tu primera landing page o importa una de las plantillas estándar de tu sector para comenzar a captar leads.</p>
+                            <div class="flex items-center justify-center gap-2 pt-1">
+                                <button type="button" onclick="SitesApp.newSiteInActiveCatalog()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm">+ Agregar nuevo paso</button>
+                                <button type="button" onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Plantillas Estándar</button>
+                            </div>
+                        </div>
+
+                        <div id="fd-step-workspace" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+                            <!-- Cabecera del paso + sub-pestañas -->
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <h3 id="fd-step-name" class="text-base font-extrabold text-slate-900 truncate">Landing</h3>
+                                    <span id="fd-step-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Publicado</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-xs font-bold">
+                                    <button type="button" id="fd-sub-overview" onclick="SitesApp.switchStepSubTab('overview')" class="pb-1 border-b-2 border-blue-600 text-blue-600 transition-colors">Visión general</button>
+                                    <button type="button" id="fd-sub-calendar" onclick="SitesApp.switchStepSubTab('calendar')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">Calendario / Citas</button>
+                                    <button type="button" id="fd-sub-qr" onclick="SitesApp.switchStepSubTab('qr')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">Código QR</button>
+                                </div>
+                            </div>
+
+                            <!-- Barra de URL pública -->
+                            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <i data-lucide="globe" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                    <span id="fd-step-url-text" class="font-mono text-xs text-slate-700 font-semibold truncate">https://...</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="SitesApp.copyActiveStepUrl()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors">Copiar</button>
+                                    <a id="fd-step-open-link" href="#" target="_blank" rel="noopener" title="Abrir en pestaña nueva" class="p-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition-colors">
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- SUB-PANEL 1: VISIÓN GENERAL (CONTROL + VARIACIÓN + ACCIONES) -->
+                            <div id="fd-subpanel-overview" class="space-y-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                    <!-- TARJETA CONTROL -->
+                                    <div class="space-y-3">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                                                <i data-lucide="flag" class="w-3.5 h-3.5"></i> Control
+                                            </span>
+                                            <div class="flex items-center gap-2 text-[11px] font-bold">
+                                                <span id="fd-control-views" class="text-slate-500">0 visitas</span>
+                                                <span class="text-slate-300">·</span>
+                                                <span id="fd-control-leads" class="text-emerald-600">0 leads</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Vista previa visual en vivo (miniatura real sin incrementar visitas) -->
+                                        <div onclick="SitesApp.editActiveStep()" title="Haz clic para abrir en el constructor visual"
+                                            class="group relative aspect-[16/10] w-full rounded-xl border-2 border-slate-200 hover:border-blue-500 bg-slate-900 overflow-hidden shadow-sm cursor-pointer transition-all">
+                                            <div id="fd-control-preview" class="w-full h-full pointer-events-none select-none"></div>
+                                            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/35 transition-all flex items-center justify-center">
+                                                <span class="opacity-0 group-hover:opacity-100 bg-white text-slate-900 text-xs font-extrabold px-4 py-2 rounded-xl shadow-lg transition-all">
+                                                    Abrir en Constructor
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center justify-between gap-2 pt-1">
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" onclick="SitesApp.editActiveStep()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-sm transition-all inline-flex items-center gap-1.5">
+                                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
+                                                </button>
+                                                <button type="button" id="fd-btn-toggle-status" onclick="SitesApp.toggleActiveStepStatus()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all">
+                                                    Pasar a Borrador
+                                                </button>
+                                            </div>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="SitesApp.openActiveStepLive()" title="Ver página en vivo" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors">
+                                                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                                                </button>
+                                                <button type="button" onclick="SitesApp.switchStepSubTab('calendar')" title="Vincular calendario" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors">
+                                                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- TARJETA VARIACIÓN (DUPLICAR / PRUEBA A/B) -->
+                                    <div class="space-y-3">
+                                        <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                            <i data-lucide="git-fork" class="w-3.5 h-3.5"></i> Variación
+                                        </span>
+
+                                        <div class="aspect-[16/10] w-full rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 flex flex-col items-center justify-center text-center gap-3">
+                                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
+                                                <i data-lucide="columns-2" class="w-6 h-6"></i>
+                                            </div>
+                                            <div class="space-y-1 max-w-xs">
+                                                <p class="text-xs font-extrabold text-slate-800">Crear variación (Prueba A/B)</p>
+                                                <p class="text-[11px] text-slate-500 leading-relaxed">Duplica este paso para probar otro titular, colores o formulario y comparar qué versión capta más leads.</p>
+                                            </div>
+                                            <button type="button" onclick="SitesApp.duplicateActiveStep()" class="px-4 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold shadow-sm transition-all">
+                                                + Crear variación
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Barra inferior: Eliminar y Clonar paso del embudo -->
+                                <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+                                    <button type="button" onclick="SitesApp.deleteActiveStep()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition-all inline-flex items-center gap-1.5">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar paso del embudo
+                                    </button>
+                                    <button type="button" onclick="SitesApp.duplicateActiveStep()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-4 py-2.5 rounded-xl transition-all inline-flex items-center gap-1.5">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Clonar paso del embudo
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- SUB-PANEL 2: VINCULAR CALENDARIO / CITAS -->
+                            <div id="fd-subpanel-calendar" class="hidden space-y-4">
+                                <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+                                    <h4 class="text-xs font-extrabold text-sky-950">Reserva automática al enviar el formulario</h4>
+                                    <p class="text-[11px] text-sky-900/80 leading-relaxed">
+                                        Si vinculas un calendario a esta landing page, justo después de que el visitante envíe sus datos aparecerá el botón <strong>"Reservar cita ahora →"</strong> con su nombre, teléfono y correo ya pre-rellenados.
+                                    </p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Calendario vinculado a este paso</label>
+                                        <select id="fd-cal-select" class="w-full text-xs font-bold bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500">
+                                            <option value="">— Sin calendario vinculado —</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" onclick="SitesApp.saveActiveStepCalendar()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition-all">
+                                        Guardar vínculo
+                                    </button>
+                                </div>
+                                <div id="fd-cal-save-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+                            </div>
+
+                            <!-- SUB-PANEL 3: CÓDIGO QR -->
+                            <div id="fd-subpanel-qr" class="hidden">
+                                <div class="flex flex-col sm:flex-row items-center gap-6 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                                    <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm shrink-0">
+                                        <img id="fd-qr-img" src="" alt="Código QR de la Landing" class="w-44 h-44 object-contain">
+                                    </div>
+                                    <div class="space-y-3 text-center sm:text-left min-w-0">
+                                        <div>
+                                            <h4 class="text-sm font-extrabold text-slate-900">Código QR listo para cartelería y folletos</h4>
+                                            <p class="text-xs text-slate-500 mt-1">Imprime este QR en escaparates, tarjetas o flyers para llevar clientes directamente a esta landing page.</p>
+                                        </div>
+                                        <p id="fd-qr-url-label" class="font-mono text-[11px] text-blue-700 break-all bg-white border border-slate-200 rounded-lg px-3 py-1.5"></p>
+                                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                            <a id="fd-qr-download" href="#" target="_blank" rel="noopener" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl inline-flex items-center gap-1.5">
+                                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Abrir / Guardar QR
+                                            </a>
+                                            <button type="button" onclick="SitesApp.copyActiveStepUrl()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold px-4 py-2 rounded-xl">
+                                                Copiar enlace
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- PESTAÑA 2: ESTADÍSTICAS DEL EMBUDO -->
+                <div id="fd-panel-stats" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Visitas Totales</p>
+                            <h3 id="fd-stat-views" class="text-2xl font-black text-slate-900 mt-1">0</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Leads Captados</p>
+                            <h3 id="fd-stat-leads" class="text-2xl font-black text-emerald-600 mt-1">0</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Conversión Media</p>
+                            <h3 id="fd-stat-conv" class="text-2xl font-black text-blue-600 mt-1">0%</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-[10px] font-bold uppercase text-slate-400">Pasos Publicados</p>
+                            <h3 id="fd-stat-published" class="text-2xl font-black text-slate-900 mt-1">0</h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                                <thead>
+                                    <tr class="bg-slate-50 text-[10px] font-bold uppercase text-slate-400 border-b border-slate-200">
+                                        <th class="p-4">Paso / Landing Page</th>
+                                        <th class="p-4">Estado</th>
+                                        <th class="p-4 text-right">Visitas</th>
+                                        <th class="p-4 text-right">Leads</th>
+                                        <th class="p-4 text-right">Conversión</th>
+                                        <th class="p-4 text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fd-stats-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 3: CONFIGURACIÓN DEL CATÁLOGO -->
+                <div id="fd-panel-settings" class="hidden max-w-2xl">
+                    <form onsubmit="SitesApp.saveActiveCatalogSettings(event)" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-4 text-xs">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900">Configuración del Embudo / Catálogo</h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Personaliza el nombre o la descripción interna de este catálogo.</p>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nombre del catálogo *</label>
+                            <input type="text" id="fd-set-name" required class="w-full border border-slate-200 rounded-xl p-2.5 font-semibold outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Descripción (opcional)</label>
+                            <textarea id="fd-set-desc" rows="3" placeholder="Ej. Embudos de captación de propietarios..." class="w-full border border-slate-200 rounded-xl p-2.5 outline-none focus:border-blue-500"></textarea>
+                        </div>
+                        <div id="fd-set-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" id="fd-btn-delete-catalog" onclick="SitesApp.deleteActiveCatalog()" class="text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl font-bold transition-colors">
+                                Eliminar catálogo
+                            </button>
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                                Guardar configuración
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- SUBVISTA 3: CONSTRUCTOR VISUAL PERSONALIZABLE (100% CONSERVADO)       -->
+    <!-- ===================================================================== -->
     <div id="view-builder" class="hidden flex-1 flex flex-col overflow-hidden h-[calc(100vh-65px)]">
         <!-- BARRA DE HERRAMIENTAS DEL CONSTRUCTOR -->
         <div class="bg-white border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm">
             <div class="flex items-center gap-3">
-                <button onclick="SitesApp.closeBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-all">
+                <button id="btn-builder-back" onclick="SitesApp.closeBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-all">
                     ← Mis Sitios
                 </button>
                 <div class="h-5 w-px bg-slate-200"></div>
@@ -174,7 +507,6 @@
 
                     <!-- PESTAÑA 1: OFERTA, BOTONES, FORMULARIO Y PIE DE PÁGINA -->
                     <div id="epanel-content" class="space-y-3.5">
-                        <!-- TIPO DE LANDING Y ESTILO DE FORMULARIO -->
                         <div class="p-3.5 border rounded-xl space-y-2.5 stela-badge-soft">
                             <p class="text-[10px] font-black uppercase">Estructura de la Landing</p>
                             <div>
@@ -211,6 +543,12 @@
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Catálogo asignado</label>
                             <select id="ed-catalog" onchange="SitesApp.syncFromInputs()" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Calendario al finalizar (Opcional)</label>
+                            <select id="ed-calendar-slug" onchange="SitesApp.syncFromInputs()" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 outline-none focus:border-slate-500 font-semibold">
+                                <option value="">— Sin calendario vinculado —</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">¿Para qué es esta Landing / Oferta?</label>
@@ -322,7 +660,6 @@
 
                     <!-- PESTAÑA 2: MARCA Y DISEÑO -->
                     <div id="epanel-brand" class="hidden space-y-4">
-                        <!-- PRIORIDAD MÓVIL -->
                         <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
                             <p class="text-[10px] font-black uppercase text-emerald-800">Experiencia en Móviles (Meta Ads)</p>
                             <label class="flex items-start gap-2.5 cursor-pointer">
@@ -333,7 +670,6 @@
                             </label>
                         </div>
 
-                        <!-- LOGO -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                             <p class="text-[10px] font-black uppercase text-slate-500">Logotipo de Empresa</p>
                             <input type="file" id="upload-logo-file" accept="image/*" onchange="SitesApp.uploadAsset('logo', this)"
@@ -348,7 +684,6 @@
                             </div>
                         </div>
 
-                        <!-- FONDO ADAPTABLE (IMAGEN, DEGRADADO O COLOR) -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                             <p class="text-[10px] font-black uppercase text-slate-500">Fondo de la Landing (Adaptable)</p>
                             <select id="ed-bg-type" onchange="SitesApp.toggleBgControls(); SitesApp.syncFromInputs();"
@@ -391,7 +726,6 @@
                             </div>
                         </div>
 
-                        <!-- TIPOGRAFÍA Y TAMAÑOS -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                             <p class="text-[10px] font-black uppercase text-slate-500">Tipografía y Tamaños de Fuente</p>
                             <div>
@@ -426,7 +760,6 @@
                             </div>
                         </div>
 
-                        <!-- PALETA DE COLORES -->
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                             <p class="text-[10px] font-black uppercase text-slate-500">Colores de Marca</p>
                             <div class="grid grid-cols-2 gap-2.5">
@@ -501,7 +834,6 @@
             <div id="templates-grid" class="p-6 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-3 gap-4"></div>
         </div>
     </div>
-
     <script>
         const DEFAULT_PRIVACY_URL = '';
         const DEFAULT_FOOTER_TEXT = 'Hecho por Stelafunnels · {{year}} · {{empresa}} | Todos los derechos reservados';
@@ -522,11 +854,12 @@
         };
 
         function escapeHtml(str) {
-            return String(str || '')
+            return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function toSlug(value) {
@@ -551,14 +884,31 @@
             sites: [],
             catalogs: [],
             templates: [],
+            calendars: [],
             tenantProfile: {},
             selectedCatalogId: 'all',
+            activeFunnelCatalogId: null,
+            activeFunnelTab: 'steps',
+            activeStepId: null,
+            activeStepSubTab: 'overview',
+            returnToFunnelDetail: false,
             availableFields: [],
             currentSiteId: null,
             currentDeviceKey: 'desktop',
             buttonsPreviewView: 'buttons',
             previewStepIndex: 0,
             state: null,
+            toastTimer: null,
+
+            showToast(msg) {
+                const toast = document.getElementById('sites-toast');
+                const txt = document.getElementById('sites-toast-text');
+                if (!toast || !txt) return;
+                txt.textContent = msg || 'Listo';
+                toast.classList.remove('hidden');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+            },
 
             async init() {
                 if (typeof StelaTheme !== 'undefined') {
@@ -588,11 +938,34 @@
 
                     document.getElementById('tenant-label').textContent = `Empresa: ${this.user.name} (${this.user.email}) · ID: ${this.user.tenantId}`;
 
-                    await Promise.all([this.loadSites(), this.loadAvailableFields()]);
+                    await Promise.all([this.loadSites(), this.loadAvailableFields(), this.loadCalendars()]);
                     if (typeof lucide !== 'undefined') lucide.createIcons();
+                    if (typeof StelaI18n !== 'undefined') StelaI18n.apply(document.body);
                 } catch (e) {
                     alert('Error inicializando el módulo Sitios.');
                 }
+            },
+
+            async loadCalendars() {
+                try {
+                    const res = await fetch('/api/calendar/my');
+                    const data = await res.json();
+                    if (data.success && Array.isArray(data.calendars)) {
+                        this.calendars = data.calendars;
+                        this.populateCalendarDropdowns();
+                    }
+                } catch (e) {
+                    this.calendars = [];
+                }
+            },
+
+            populateCalendarDropdowns() {
+                const opts = '<option value="">— Sin calendario vinculado —</option>' +
+                    this.calendars.map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)} (/c/${escapeHtml(c.slug)})</option>`).join('');
+                const edCal = document.getElementById('ed-calendar-slug');
+                if (edCal) edCal.innerHTML = opts;
+                const fdCal = document.getElementById('fd-cal-select');
+                if (fdCal) fdCal.innerHTML = opts;
             },
 
             async loadSites() {
@@ -606,18 +979,69 @@
                     if (this.selectedCatalogId !== 'all' && !this.catalogs.some(c => c.id === this.selectedCatalogId)) {
                         this.selectedCatalogId = 'all';
                     }
+                    this.renderCatalogsCards();
                     this.renderCatalogsBar();
                     this.populateCatalogDropdowns();
                     this.renderList();
+                    if (this.activeFunnelCatalogId && !document.getElementById('view-funnel-detail').classList.contains('hidden')) {
+                        if (this.catalogs.some(c => c.id === this.activeFunnelCatalogId)) {
+                            this.renderFunnelDetail();
+                        } else {
+                            this.closeFunnelDetail();
+                        }
+                    }
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
                 }
             },
 
             populateCatalogDropdowns() {
-                const opts = this.catalogs.map(c => '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>').join('');
+                const opts = this.catalogs.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
                 const edCat = document.getElementById('ed-catalog');
                 if (edCat) edCat.innerHTML = opts || '<option value="">Sin catálogo</option>';
                 const tplCat = document.getElementById('tpl-target-catalog');
                 if (tplCat) tplCat.innerHTML = opts || '<option value="">Sin catálogo</option>';
+            },
+
+            renderCatalogsCards() {
+                const grid = document.getElementById('catalogs-cards-grid');
+                if (!grid) return;
+
+                if (!this.catalogs.length) {
+                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No tienes catálogos creados todavía.</div>';
+                    return;
+                }
+
+                grid.innerHTML = this.catalogs.map(c => {
+                    const catSites = this.sites.filter(s => s.catalog_id === c.id);
+                    const totalViews = catSites.reduce((sum, s) => sum + (Number(s.views_count) || 0), 0);
+                    const totalLeads = catSites.reduce((sum, s) => sum + (Number(s.leads_count) || 0), 0);
+                    const publishedCount = catSites.filter(s => s.status === 'published').length;
+
+                    return `
+                        <div data-cat-id="${escapeHtml(c.id)}" onclick="SitesApp.openFunnelDetail(this.dataset.catId)"
+                            class="group cursor-pointer bg-slate-50/70 hover:bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                                            <i data-lucide="layers" class="w-4 h-4"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-blue-700 truncate">${escapeHtml(c.name)}</h3>
+                                            <p class="text-[11px] text-slate-500 truncate">${catSites.length} paso${catSites.length === 1 ? '' : 's'} · ${publishedCount} publicado${publishedCount === 1 ? '' : 's'}</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-blue-600 text-xs font-extrabold opacity-75 group-hover:opacity-100 shrink-0">Abrir →</span>
+                                </div>
+                                ${c.description ? `<p class="text-[11px] text-slate-500 line-clamp-2">${escapeHtml(c.description)}</p>` : ''}
+                            </div>
+                            <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-bold">
+                                <span class="text-slate-500">${totalViews} visitas</span>
+                                <span class="text-emerald-600">${totalLeads} leads</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             },
 
             selectCatalog(catId) {
@@ -630,120 +1054,554 @@
                 const bar = document.getElementById('catalogs-bar');
                 if (!bar) return;
                 const isAll = this.selectedCatalogId === 'all';
-                const totalCount = this.sites.length;
-                let htmlOut = '<button type="button" onclick="SitesApp.selectCatalog(\'all\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-2 ' + (isAll ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100") + '">Todos <span class="px-1.5 py-0.5 rounded-md text-[10px] ' + (isAll ? "bg-white/20 text-white" : "bg-slate-200 text-slate-600") + '">' + totalCount + '</span></button>';
+                let htmlOut = `<button type="button" onclick="SitesApp.selectCatalog('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all ${isAll ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">Todos (${this.sites.length})</button>`;
                 for (const c of this.catalogs) {
                     const active = this.selectedCatalogId === c.id;
                     const cnt = this.sites.filter(s => s.catalog_id === c.id).length;
-                    htmlOut += '<button type="button" onclick="SitesApp.selectCatalog(\'' + escapeHtml(c.id) + '\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-2 ' + (active ? "stela-btn-primary border-transparent shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100") + '">' + escapeHtml(c.name) + ' <span class="px-1.5 py-0.5 rounded-md text-[10px] ' + (active ? "bg-black/20 text-white" : "bg-slate-200 text-slate-600") + '">' + cnt + '</span></button>';
+                    htmlOut += `<button type="button" data-cat-id="${escapeHtml(c.id)}" onclick="SitesApp.selectCatalog(this.dataset.catId)" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all ${active ? 'stela-btn-primary border-transparent' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${escapeHtml(c.name)} (${cnt})</button>`;
                 }
                 bar.innerHTML = htmlOut;
-                document.getElementById('btn-rename-active-catalog')?.classList.toggle('hidden', isAll);
-                document.getElementById('btn-delete-active-catalog')?.classList.toggle('hidden', isAll || this.catalogs.length <= 1);
             },
 
+            // =================================================================
+            // ESTUDIO DE EMBUDO POR CATÁLOGO (ESTILO REAL ESTATE ROCKET)
+            // =================================================================
+            openFunnelDetail(catalogId, preferredStepId = null) {
+                const cat = this.catalogs.find(c => c.id === catalogId) || this.catalogs[0];
+                if (!cat) return;
+
+                this.activeFunnelCatalogId = cat.id;
+                this.activeFunnelTab = 'steps';
+                this.activeStepSubTab = 'overview';
+
+                const steps = this.getActiveCatalogSteps();
+                if (preferredStepId && steps.some(s => s.id === preferredStepId)) {
+                    this.activeStepId = preferredStepId;
+                } else if (!this.activeStepId || !steps.some(s => s.id === this.activeStepId)) {
+                    this.activeStepId = steps[0]?.id || null;
+                }
+
+                document.getElementById('view-list').classList.add('hidden');
+                document.getElementById('view-builder').classList.add('hidden');
+                document.getElementById('view-funnel-detail').classList.remove('hidden');
+
+                this.switchFunnelTab('steps');
+                this.renderFunnelDetail();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            closeFunnelDetail() {
+                this.activeFunnelCatalogId = null;
+                document.getElementById('view-funnel-detail').classList.add('hidden');
+                document.getElementById('view-list').classList.remove('hidden');
+                this.loadSites();
+            },
+
+            getActiveCatalog() {
+                return this.catalogs.find(c => c.id === this.activeFunnelCatalogId) || null;
+            },
+
+            getActiveCatalogSteps() {
+                return this.sites.filter(s => s.catalog_id === this.activeFunnelCatalogId);
+            },
+
+            getActiveStep() {
+                const steps = this.getActiveCatalogSteps();
+                return steps.find(s => s.id === this.activeStepId) || steps[0] || null;
+            },
+
+            switchFunnelTab(tab) {
+                this.activeFunnelTab = tab;
+                ['steps', 'stats', 'settings'].forEach(t => {
+                    document.getElementById(`fd-panel-${t}`)?.classList.toggle('hidden', t !== tab);
+                    const btn = document.getElementById(`fd-tab-${t}`);
+                    if (!btn) return;
+                    btn.className = t === tab
+                        ? 'pb-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap transition-colors'
+                        : 'pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors';
+                });
+
+                if (tab === 'stats') this.renderFunnelStats();
+                if (tab === 'settings') this.renderFunnelSettings();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            switchStepSubTab(sub) {
+                this.activeStepSubTab = sub;
+                ['overview', 'calendar', 'qr'].forEach(k => {
+                    document.getElementById(`fd-subpanel-${k}`)?.classList.toggle('hidden', k !== sub);
+                    const btn = document.getElementById(`fd-sub-${k}`);
+                    if (!btn) return;
+                    btn.className = k === sub
+                        ? 'pb-1 border-b-2 border-blue-600 text-blue-600 transition-colors'
+                        : 'pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors';
+                });
+                if (sub === 'calendar') {
+                    this.populateCalendarDropdowns();
+                    const step = this.getActiveStep();
+                    const sel = document.getElementById('fd-cal-select');
+                    if (sel && step) {
+                        sel.value = String(step.content_config?.calendarSlug || step.design_config?.calendarSlug || '');
+                    }
+                    document.getElementById('fd-cal-save-feedback')?.classList.add('hidden');
+                }
+                if (sub === 'qr') {
+                    this.renderActiveStepQr();
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            selectFunnelStep(stepId) {
+                this.activeStepId = stepId;
+                this.renderFunnelDetail();
+                if (this.activeStepSubTab === 'calendar') this.switchStepSubTab('calendar');
+                if (this.activeStepSubTab === 'qr') this.renderActiveStepQr();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            },
+
+            renderFunnelDetail() {
+                const cat = this.getActiveCatalog();
+                if (!cat) return;
+
+                const steps = this.getActiveCatalogSteps();
+                if (!this.activeStepId || !steps.some(s => s.id === this.activeStepId)) {
+                    this.activeStepId = steps[0]?.id || null;
+                }
+
+                document.getElementById('fd-catalog-title').textContent = cat.name;
+                document.getElementById('fd-catalog-meta').textContent = `${steps.length} paso${steps.length === 1 ? '' : 's'}`;
+                document.getElementById('fd-steps-count').textContent = String(steps.length);
+
+                const listEl = document.getElementById('fd-steps-list');
+                if (!steps.length) {
+                    listEl.innerHTML = '<div class="p-4 text-center text-[11px] text-slate-400">Sin pasos todavía.</div>';
+                    document.getElementById('fd-no-step-selected').classList.remove('hidden');
+                    document.getElementById('fd-step-workspace').classList.add('hidden');
+                    return;
+                }
+
+                document.getElementById('fd-no-step-selected').classList.add('hidden');
+                document.getElementById('fd-step-workspace').classList.remove('hidden');
+
+                listEl.innerHTML = steps.map((s, idx) => {
+                    const isActive = s.id === this.activeStepId;
+                    const isPub = s.status === 'published';
+                    return `
+                        <button type="button" data-step-id="${escapeHtml(s.id)}" onclick="SitesApp.selectFunnelStep(this.dataset.stepId)"
+                            class="fd-step-item ${isActive ? 'active' : 'bg-white/50 hover:bg-white border-transparent'} relative w-full text-left px-3 py-3 rounded-xl border transition-all flex items-center gap-3 overflow-hidden">
+                            <span class="fd-step-bar opacity-0 absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-emerald-500 transition-opacity"></span>
+                            <span class="w-7 h-7 rounded-lg ${isActive ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'} border flex items-center justify-center shrink-0">
+                                <i data-lucide="layout-template" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs ${isActive ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-700'} truncate">${escapeHtml(s.name)}</p>
+                                <p class="text-[10px] text-slate-400 truncate mt-0.5">Paso ${idx + 1} · ${isPub ? 'Publicado' : 'Borrador'} · ${s.leads_count || 0} leads</p>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                const activeStep = this.getActiveStep();
+                if (!activeStep) return;
+
+                const liveUrl = `${window.location.origin}/p/${activeStep.slug}`;
+                const isPub = activeStep.status === 'published';
+
+                document.getElementById('fd-step-name').textContent = activeStep.name;
+                const stBadge = document.getElementById('fd-step-status-badge');
+                stBadge.textContent = isPub ? 'Publicado' : 'Borrador';
+                stBadge.className = isPub
+                    ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0'
+                    : 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+
+                document.getElementById('fd-step-url-text').textContent = liveUrl;
+                document.getElementById('fd-step-open-link').href = liveUrl;
+                document.getElementById('fd-control-views').textContent = `${activeStep.views_count || 0} visitas`;
+                document.getElementById('fd-control-leads').textContent = `${activeStep.leads_count || 0} leads`;
+
+                const toggleBtn = document.getElementById('fd-btn-toggle-status');
+                if (toggleBtn) toggleBtn.textContent = isPub ? 'Pasar a Borrador' : 'Publicar';
+
+                this.renderStepControlPreview(activeStep);
+                if (this.activeFunnelTab === 'stats') this.renderFunnelStats();
+                if (this.activeFunnelTab === 'settings') this.renderFunnelSettings();
+            },
+
+            renderStepControlPreview(site) {
+                const box = document.getElementById('fd-control-preview');
+                if (!box) return;
+
+                const d = site.design_config || {};
+                const c = site.content_config || {};
+                const bgType = d.bgType || 'gradient';
+                const bgColor = d.bgColor || '#0f172a';
+                const bgColor2 = d.bgColor2 || '#1e3a5f';
+                const accent = d.accentColor || '#10b981';
+                const heroText = d.heroTextColor || '#ffffff';
+                const cardBg = d.cardBgColor || '#ffffff';
+                const cardText = d.cardTextColor || '#0f172a';
+                const btnText = d.btnTextColor || '#ffffff';
+                const brandName = this.tenantProfile?.name || this.user?.name || 'StelaFunnels';
+
+                let bgStyle = `background: linear-gradient(135deg, ${bgColor} 0%, ${bgColor2} 100%);`;
+                let overlayHtml = '';
+                if (bgType === 'solid') {
+                    bgStyle = `background: ${bgColor};`;
+                } else if (bgType === 'image' && d.bgImageUrl) {
+                    const op = typeof d.bgOverlayOpacity === 'number' ? d.bgOverlayOpacity : 0.65;
+                    bgStyle = `background-image: url('${escapeHtml(d.bgImageUrl)}'); background-size: cover; background-position: ${escapeHtml(d.bgPosition || 'center center')};`;
+                    overlayHtml = `<div class="absolute inset-0" style="background: rgba(0,0,0,${op});"></div>`;
+                }
+
+                const logoMini = d.logoUrl
+                    ? `<img src="${escapeHtml(d.logoUrl)}" class="h-5 max-w-[90px] object-contain">`
+                    : `<span class="text-[10px] font-black tracking-tight truncate">${escapeHtml(brandName)}</span>`;
+
+                if (d.layoutMode === 'buttons_modal') {
+                    const btns = (Array.isArray(c.buttons) ? c.buttons : []).slice(0, 3);
+                    const btnsHtml = btns.map(b => `
+                        <div class="w-full py-1.5 px-3 rounded-md text-center shadow-sm truncate text-[9px] font-extrabold" style="background:${cardBg}; color:${cardText};">
+                            ${escapeHtml(b.title || 'Botón')}
+                        </div>
+                    `).join('');
+
+                    box.innerHTML = `
+                        <div class="relative w-full h-full p-4 flex flex-col items-center justify-center gap-2.5" style="${bgStyle} color:${heroText};">
+                            ${overlayHtml}
+                            <div class="relative z-10">${logoMini}</div>
+                            <div class="relative z-10 w-3/5 space-y-1.5">${btnsHtml || '<div class="h-6 rounded bg-white/90"></div>'}</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                box.innerHTML = `
+                    <div class="relative w-full h-full p-4 flex flex-col justify-between" style="${bgStyle} color:${heroText};">
+                        ${overlayHtml}
+                        <div class="relative z-10 flex items-center justify-between">
+                            ${logoMini}
+                            ${c.headerPhone ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded-full" style="background:${cardBg}; color:${cardText};">${escapeHtml(c.headerPhone)}</span>` : ''}
+                        </div>
+                        <div class="relative z-10 grid grid-cols-12 gap-3 items-center my-auto">
+                            <div class="col-span-7 space-y-1.5">
+                                ${c.badge ? `<span class="inline-block text-[7px] font-extrabold uppercase px-1.5 py-0.5 rounded-full" style="background:${accent}33; color:${accent};">${escapeHtml(c.badge)}</span>` : ''}
+                                <p class="text-[11px] font-extrabold leading-tight line-clamp-2">${escapeHtml(c.headline || site.name)}</p>
+                                <p class="text-[8px] opacity-80 line-clamp-2">${escapeHtml(c.subheadline || site.offer_purpose || '')}</p>
+                            </div>
+                            <div class="col-span-5 rounded-lg p-2.5 shadow-lg space-y-1.5" style="background:${cardBg}; color:${cardText};">
+                                <p class="text-[8px] font-extrabold truncate">${escapeHtml(c.formTitle || 'Formulario')}</p>
+                                <div class="h-2.5 rounded bg-slate-200/80"></div>
+                                <div class="h-2.5 rounded bg-slate-200/80"></div>
+                                <div class="py-1 rounded text-center text-[7px] font-extrabold truncate px-1" style="background:${accent}; color:${btnText};">${escapeHtml(c.ctaText || 'Enviar')}</div>
+                            </div>
+                        </div>
+                        <div class="relative z-10 text-center text-[7px] opacity-60 truncate">${escapeHtml(brandName)} · /p/${escapeHtml(site.slug)}</div>
+                    </div>
+                `;
+            },
+
+            renderActiveStepQr() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                const liveUrl = `${window.location.origin}/p/${step.slug}`;
+                const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(liveUrl)}`;
+                document.getElementById('fd-qr-img').src = qrSrc;
+                document.getElementById('fd-qr-url-label').textContent = liveUrl;
+                document.getElementById('fd-qr-download').href = qrSrc;
+            },
+
+            renderFunnelStats() {
+                const steps = this.getActiveCatalogSteps();
+                const totalViews = steps.reduce((s, x) => s + (Number(x.views_count) || 0), 0);
+                const totalLeads = steps.reduce((s, x) => s + (Number(x.leads_count) || 0), 0);
+                const conv = totalViews > 0 ? ((totalLeads / totalViews) * 100).toFixed(1) : '0';
+                const pubCount = steps.filter(x => x.status === 'published').length;
+
+                document.getElementById('fd-stat-views').textContent = String(totalViews);
+                document.getElementById('fd-stat-leads').textContent = String(totalLeads);
+                document.getElementById('fd-stat-conv').textContent = `${conv}%`;
+                document.getElementById('fd-stat-published').textContent = `${pubCount}/${steps.length}`;
+
+                const tbody = document.getElementById('fd-stats-tbody');
+                if (!steps.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">No hay pasos en este embudo.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = steps.map(s => {
+                    const v = Number(s.views_count) || 0;
+                    const l = Number(s.leads_count) || 0;
+                    const rate = v > 0 ? ((l / v) * 100).toFixed(1) + '%' : '0%';
+                    const isPub = s.status === 'published';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4">
+                                <p class="font-extrabold text-slate-900">${escapeHtml(s.name)}</p>
+                                <p class="font-mono text-[10px] text-slate-400">/p/${escapeHtml(s.slug)}</p>
+                            </td>
+                            <td class="p-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPub ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${isPub ? 'Publicado' : 'Borrador'}</span></td>
+                            <td class="p-4 text-right font-bold text-slate-700">${v}</td>
+                            <td class="p-4 text-right font-extrabold text-emerald-600">${l}</td>
+                            <td class="p-4 text-right font-extrabold text-blue-600">${rate}</td>
+                            <td class="p-4 text-right">
+                                <button type="button" data-step-id="${escapeHtml(s.id)}" onclick="SitesApp.openBuilder(this.dataset.stepId, true)" class="text-blue-600 font-bold hover:underline">Editar</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            renderFunnelSettings() {
+                const cat = this.getActiveCatalog();
+                if (!cat) return;
+                document.getElementById('fd-set-name').value = cat.name || '';
+                document.getElementById('fd-set-desc').value = cat.description || '';
+                document.getElementById('fd-set-feedback')?.classList.add('hidden');
+                document.getElementById('fd-btn-delete-catalog')?.classList.toggle('hidden', this.catalogs.length <= 1);
+            },
+
+            async saveActiveCatalogSettings(e) {
+                e.preventDefault();
+                const cat = this.getActiveCatalog();
+                if (!cat) return;
+                const name = document.getElementById('fd-set-name').value.trim();
+                const description = document.getElementById('fd-set-desc').value.trim();
+                const fb = document.getElementById('fd-set-feedback');
+
+                const res = await fetch(`/api/sites/catalogs/${encodeURIComponent(cat.id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, description })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    fb.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    fb.textContent = data.error || 'No se pudo guardar.';
+                    fb.classList.remove('hidden');
+                    return;
+                }
+                fb.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                fb.textContent = 'Configuración del catálogo guardada correctamente.';
+                fb.classList.remove('hidden');
+                await this.loadSites();
+            },
+
+            copyActiveStepUrl() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                const url = `${window.location.origin}/p/${step.slug}`;
+                this.copyUrl(url);
+            },
+
+            openActiveStepLive() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                window.open(`${window.location.origin}/p/${step.slug}`, '_blank', 'noopener');
+            },
+
+            editActiveStep() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                this.openBuilder(step.id, true);
+            },
+
+            newSiteInActiveCatalog() {
+                this.returnToFunnelDetail = true;
+                this.newSite(this.activeFunnelCatalogId);
+            },
+
+            async toggleActiveStepStatus() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                const nextStatus = step.status === 'published' ? 'draft' : 'published';
+                const res = await fetch(`/api/sites/${encodeURIComponent(step.id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: step.name,
+                        slug: step.slug,
+                        offer_purpose: step.offer_purpose || '',
+                        status: nextStatus,
+                        catalog_id: step.catalog_id,
+                        design_config: step.design_config || {},
+                        content_config: step.content_config || {},
+                        form_fields: Array.isArray(step.form_fields) ? step.form_fields : []
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    this.showToast(nextStatus === 'published' ? 'Paso publicado' : 'Paso pasado a borrador');
+                    await this.loadSites();
+                } else {
+                    alert(data.error || 'No se pudo cambiar el estado.');
+                }
+            },
+
+            async saveActiveStepCalendar() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                const calSlug = document.getElementById('fd-cal-select')?.value || '';
+                const fb = document.getElementById('fd-cal-save-feedback');
+                const nextContent = { ...(step.content_config || {}), calendarSlug: calSlug };
+
+                const res = await fetch(`/api/sites/${encodeURIComponent(step.id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: step.name,
+                        slug: step.slug,
+                        offer_purpose: step.offer_purpose || '',
+                        status: step.status || 'published',
+                        catalog_id: step.catalog_id,
+                        design_config: step.design_config || {},
+                        content_config: nextContent,
+                        form_fields: Array.isArray(step.form_fields) ? step.form_fields : []
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    fb.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                    fb.textContent = data.error || 'No se pudo vincular el calendario.';
+                    fb.classList.remove('hidden');
+                    return;
+                }
+                fb.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                fb.textContent = calSlug
+                    ? `Calendario "/c/${calSlug}" vinculado correctamente a esta landing.`
+                    : 'Vínculo de calendario eliminado de esta landing.';
+                fb.classList.remove('hidden');
+                await this.loadSites();
+            },
+
+            async duplicateActiveStep() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                const res = await fetch(`/api/sites/${encodeURIComponent(step.id)}/duplicate`, { method: 'POST' });
+                const data = await res.json();
+                if (!data.success) {
+                    alert(data.error || 'No se pudo clonar el paso.');
+                    return;
+                }
+                this.activeStepId = data.site?.id || this.activeStepId;
+                this.showToast('Paso clonado correctamente');
+                await this.loadSites();
+            },
+
+            async deleteActiveStep() {
+                const step = this.getActiveStep();
+                if (!step) return;
+                if (!confirm(`¿Eliminar el paso "${step.name}" del embudo?`)) return;
+                const res = await fetch(`/api/sites/${encodeURIComponent(step.id)}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!data.success) {
+                    alert(data.error || 'No se pudo eliminar.');
+                    return;
+                }
+                this.activeStepId = null;
+                this.showToast('Paso eliminado del embudo');
+                await this.loadSites();
+            },
+
+            // =================================================================
+            // CRUD DE CATÁLOGOS Y PLANTILLAS
+            // =================================================================
             async createCatalog() {
-                const name = prompt('Nombre del nuevo catálogo (ej. Captación, Compradores, Promociones):');
+                const name = prompt('Nombre del nuevo catálogo / embudo (ej. Captación, Compradores, Promociones):');
                 if (!name || !name.trim()) return;
-                const res = await fetch("/api/sites/catalogs", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                const res = await fetch('/api/sites/catalogs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: name.trim() })
                 });
                 const data = await res.json();
-                if (!data.success) { alert(data.error || "No se pudo crear el catálogo."); return; }
-                this.selectedCatalogId = data.catalog.id;
+                if (!data.success) { alert(data.error || 'No se pudo crear el catálogo.'); return; }
                 await this.loadSites();
-            },
-
-            async renameActiveCatalog() {
-                const cat = this.catalogs.find(c => c.id === this.selectedCatalogId);
-                if (!cat) return;
-                const nextName = prompt("Nuevo nombre para el catálogo:", cat.name);
-                if (!nextName || !nextName.trim() || nextName.trim() === cat.name) return;
-                const res = await fetch("/api/sites/catalogs/" + encodeURIComponent(cat.id), {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name: nextName.trim() })
-                });
-                const data = await res.json();
-                if (!data.success) { alert(data.error || "No se pudo renombrar el catálogo."); return; }
-                await this.loadSites();
+                this.openFunnelDetail(data.catalog.id);
             },
 
             async deleteActiveCatalog() {
-                const cat = this.catalogs.find(c => c.id === this.selectedCatalogId);
+                const cat = this.getActiveCatalog();
                 if (!cat) return;
-                if (!confirm("¿Eliminar el catálogo \"" + cat.name + "\"? Sus landing pages se moverán automáticamente a otro catálogo.")) return;
-                const res = await fetch("/api/sites/catalogs/" + encodeURIComponent(cat.id), { method: "DELETE" });
+                if (!confirm(`¿Eliminar el catálogo "${cat.name}"? Sus landing pages se moverán automáticamente a otro catálogo.`)) return;
+                const res = await fetch(`/api/sites/catalogs/${encodeURIComponent(cat.id)}`, { method: 'DELETE' });
                 const data = await res.json();
-                if (!data.success) { alert(data.error || "No se pudo eliminar el catálogo."); return; }
-                this.selectedCatalogId = 'all';
-                await this.loadSites();
+                if (!data.success) { alert(data.error || 'No se pudo eliminar el catálogo.'); return; }
+                this.showToast('Catálogo eliminado');
+                this.closeFunnelDetail();
             },
 
             openTemplatesModal() {
                 this.populateCatalogDropdowns();
-                const sel = document.getElementById("tpl-target-catalog");
-                if (sel && this.selectedCatalogId !== 'all') sel.value = this.selectedCatalogId;
-                const grid = document.getElementById("templates-grid");
+                const sel = document.getElementById('tpl-target-catalog');
+                if (sel) {
+                    if (this.activeFunnelCatalogId) sel.value = this.activeFunnelCatalogId;
+                    else if (this.selectedCatalogId !== 'all') sel.value = this.selectedCatalogId;
+                }
+                const grid = document.getElementById('templates-grid');
                 if (!this.templates.length) {
                     grid.innerHTML = '<div class="col-span-3 p-8 text-center text-xs text-slate-400">No hay plantillas disponibles para este sector.</div>';
                 } else {
                     grid.innerHTML = this.templates.map(t => {
-                        const bens = (t.benefits || []).slice(0, 3).map(b => '<li class="flex items-start gap-1.5 text-[11px] text-slate-600"><span class="text-emerald-600 font-black">✓</span><span>' + escapeHtml(b) + '</span></li>').join("");
-                        return '<div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-4 bg-slate-50/50 hover:border-slate-400 transition-all">' +
-                            '<div class="space-y-2">' +
-                                '<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full stela-badge-soft">' + escapeHtml(t.badge || "Plantilla Estándar") + '</span>' +
-                                '<h4 class="text-sm font-extrabold text-slate-900 leading-snug">' + escapeHtml(t.headline || t.name) + '</h4>' +
-                                '<p class="text-[11px] text-slate-500 leading-relaxed">' + escapeHtml(t.subheadline || "") + '</p>' +
-                                '<ul class="space-y-1 pt-1">' + bens + '</ul>' +
-                            '</div>' +
-                            '<button type="button" onclick="SitesApp.createFromTemplate(\'' + escapeHtml(t.template_key) + '\')" class="w-full stela-btn-primary text-xs font-extrabold py-2.5 rounded-xl shadow-sm transition-all">Usar esta plantilla</button>' +
-                        '</div>';
-                    }).join("");
+                        const bens = (t.benefits || []).slice(0, 3).map(b => `<li class="flex items-start gap-1.5 text-[11px] text-slate-600"><span class="text-emerald-600 font-black">✓</span><span>${escapeHtml(b)}</span></li>`).join('');
+                        return `
+                            <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-4 bg-slate-50/50 hover:border-slate-400 transition-all">
+                                <div class="space-y-2">
+                                    <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full stela-badge-soft">${escapeHtml(t.badge || 'Plantilla Estándar')}</span>
+                                    <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(t.headline || t.name)}</h4>
+                                    <p class="text-[11px] text-slate-500 leading-relaxed">${escapeHtml(t.subheadline || '')}</p>
+                                    <ul class="space-y-1 pt-1">${bens}</ul>
+                                </div>
+                                <button type="button" data-tpl-key="${escapeHtml(t.template_key)}" onclick="SitesApp.createFromTemplate(this.dataset.tplKey)" class="w-full stela-btn-primary text-xs font-extrabold py-2.5 rounded-xl shadow-sm transition-all">Usar esta plantilla</button>
+                            </div>
+                        `;
+                    }).join('');
                 }
-                document.getElementById("modal-templates").classList.remove("hidden");
+                document.getElementById('modal-templates').classList.remove('hidden');
             },
 
             closeTemplatesModal() {
-                document.getElementById("modal-templates")?.classList.add("hidden");
+                document.getElementById('modal-templates')?.classList.add('hidden');
             },
 
             async createFromTemplate(templateKey) {
-                const catalogId = document.getElementById("tpl-target-catalog")?.value || "";
-                const res = await fetch("/api/sites/from-template", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                const catalogId = document.getElementById('tpl-target-catalog')?.value || '';
+                const res = await fetch('/api/sites/from-template', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ templateKey, catalogId })
                 });
                 const data = await res.json();
-                if (!data.success) { alert(data.error || "No se pudo crear la landing."); return; }
+                if (!data.success) { alert(data.error || 'No se pudo crear la landing.'); return; }
                 this.closeTemplatesModal();
                 await this.loadSites();
-                this.openBuilder(data.site.id);
+                const openedFromFunnel = Boolean(this.activeFunnelCatalogId);
+                if (openedFromFunnel) {
+                    this.activeStepId = data.site.id;
+                }
+                this.openBuilder(data.site.id, openedFromFunnel);
             },
 
             async duplicateSite(siteId) {
-                const res = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/duplicate", { method: "POST" });
+                const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/duplicate`, { method: 'POST' });
                 const data = await res.json();
-                if (!data.success) { alert(data.error || "No se pudo duplicar."); return; }
+                if (!data.success) { alert(data.error || 'No se pudo duplicar.'); return; }
+                this.showToast('Landing duplicada');
                 await this.loadSites();
             },
 
             addInfoNotesField() {
-                if (this.state.form_fields.some(f => f.field_key === "notas_informativas")) {
-                    alert("El campo Notas informativas ya está añadido en este formulario.");
+                if (this.state.form_fields.some(f => f.field_key === 'notas_informativas')) {
+                    alert('El campo Notas informativas ya está añadido en este formulario.');
                     return;
                 }
                 this.state.form_fields.push({
-                    id: "std_notas_" + Date.now(),
-                    name: "Notas informativas",
-                    field_key: "notas_informativas",
-                    field_type: "textarea",
+                    id: 'std_notas_' + Date.now(),
+                    name: 'Notas informativas',
+                    field_key: 'notas_informativas',
+                    field_type: 'textarea',
                     options: [],
                     is_required: false,
-                    placeholder: "Añade cualquier comentario o información adicional..."
+                    placeholder: 'Añade cualquier comentario o información adicional...'
                 });
                 this.renderActiveFields();
                 this.renderPreview();
@@ -766,12 +1624,13 @@
                     return;
                 }
                 select.innerHTML = this.availableFields.map(f =>
-                    `<option value="${f.id}">[${escapeHtml(f.object_name_plural)}] ${escapeHtml(f.name)} (${escapeHtml(f.field_type)})</option>`
+                    `<option value="${escapeHtml(f.id)}">[${escapeHtml(f.object_name_plural)}] ${escapeHtml(f.name)} (${escapeHtml(f.field_type)})</option>`
                 ).join('');
             },
 
             renderList() {
                 const tbody = document.getElementById('sites-table-body');
+                if (!tbody) return;
                 const list = this.selectedCatalogId === 'all'
                     ? this.sites
                     : this.sites.filter(s => s.catalog_id === this.selectedCatalogId);
@@ -781,44 +1640,61 @@
                 }
 
                 tbody.innerHTML = list.map(s => {
-                    const liveUrl = window.location.origin + "/p/" + s.slug;
+                    const liveUrl = `${window.location.origin}/p/${s.slug}`;
                     const fieldCount = Array.isArray(s.form_fields) ? s.form_fields.length : 0;
-                    const published = s.status === "published";
-                    const layoutLabel = s.design_config?.layoutMode === "buttons_modal" ? "Botones + Form" : "Oferta + Form";
-                    const styleLabel = s.design_config?.formStyle === "carousel" ? "Carrusel" : "Clásico";
+                    const published = s.status === 'published';
+                    const layoutLabel = s.design_config?.layoutMode === 'buttons_modal' ? 'Botones + Form' : 'Oferta + Form';
+                    const styleLabel = s.design_config?.formStyle === 'carousel' ? 'Carrusel' : 'Clásico';
                     const catObj = this.catalogs.find(c => c.id === s.catalog_id);
-                    const catLabel = s.catalog_name || catObj?.name || "";
-                    const catBadge = catLabel ? '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">' + escapeHtml(catLabel) + '</span>' : "";
-                    const stdBadge = s.is_standard_template ? '<span class="px-2 py-0.5 rounded stela-badge-soft text-[10px] font-bold">Plantilla fija</span>' : "";
+                    const catLabel = s.catalog_name || catObj?.name || '';
+                    const catBadge = catLabel
+                        ? `<button type="button" data-cat-id="${escapeHtml(s.catalog_id || '')}" data-step-id="${escapeHtml(s.id)}" onclick="SitesApp.openFunnelDetail(this.dataset.catId, this.dataset.stepId)" class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition-colors">${escapeHtml(catLabel)}</button>`
+                        : '';
+                    const stdBadge = s.is_standard_template ? '<span class="px-2 py-0.5 rounded stela-badge-soft text-[10px] font-bold">Plantilla fija</span>' : '';
 
-                    return '<tr class="hover:bg-slate-50">' +
-                        '<td class="p-4">' +
-                            '<div class="flex items-center gap-2 flex-wrap">' +
-                                '<span class="font-extrabold text-slate-900 cursor-pointer hover:underline" onclick="SitesApp.openBuilder(\'' + s.id + '\')">' + escapeHtml(s.name) + '</span>' +
-                                catBadge + stdBadge +
-                            '</div>' +
-                            '<div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(s.offer_purpose || "Sin descripción de oferta") + '</div>' +
-                        '</td>' +
-                        '<td class="p-4"><div class="flex items-center gap-1.5"><a href="' + liveUrl + '" target="_blank" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/' + escapeHtml(s.slug) + '</a><button onclick="SitesApp.copyUrl(\'' + liveUrl + '\')" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button></div></td>' +
-                        '<td class="p-4 font-semibold text-slate-600">' + layoutLabel + ' · ' + styleLabel + ' (' + fieldCount + ')</td>' +
-                        '<td class="p-4 font-semibold text-slate-700">' + (s.views_count || 0) + ' visitas · <span class="text-emerald-600 font-extrabold">' + (s.leads_count || 0) + ' leads</span></td>' +
-                        '<td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ' + (published ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200") + '">' + (published ? "Publicado" : "Borrador") + '</span></td>' +
-                        '<td class="p-4 text-right space-x-2 whitespace-nowrap">' +
-                            '<button onclick="SitesApp.openBuilder(\'' + s.id + '\')" class="stela-text-soft font-bold hover:underline">Editar</button>' +
-                            '<button onclick="SitesApp.duplicateSite(\'' + s.id + '\')" class="text-indigo-600 font-bold hover:underline">Duplicar</button>' +
-                            '<a href="' + liveUrl + '" target="_blank" class="text-slate-600 font-bold hover:underline">Abrir</a>' +
-                            '<button onclick="SitesApp.deleteSite(\'' + s.id + '\')" class="text-rose-600 font-bold hover:underline">Eliminar</button>' +
-                        '</td>' +
-                    '</tr>';
-                }).join("");
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-extrabold text-slate-900 cursor-pointer hover:underline" data-cat-id="${escapeHtml(s.catalog_id || '')}" data-step-id="${escapeHtml(s.id)}" onclick="SitesApp.openFunnelDetail(this.dataset.catId, this.dataset.stepId)">${escapeHtml(s.name)}</span>
+                                    ${catBadge}${stdBadge}
+                                </div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(s.offer_purpose || 'Sin descripción de oferta')}</div>
+                            </td>
+                            <td class="p-4">
+                                <div class="flex items-center gap-1.5">
+                                    <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/${escapeHtml(s.slug)}</a>
+                                    <button type="button" data-url="${escapeHtml(liveUrl)}" onclick="SitesApp.copyUrl(this.dataset.url)" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button>
+                                </div>
+                            </td>
+                            <td class="p-4 font-semibold text-slate-600">${layoutLabel} · ${styleLabel} (${fieldCount})</td>
+                            <td class="p-4 font-semibold text-slate-700">${s.views_count || 0} visitas · <span class="text-emerald-600 font-extrabold">${s.leads_count || 0} leads</span></td>
+                            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${published ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${published ? 'Publicado' : 'Borrador'}</span></td>
+                            <td class="p-4 text-right space-x-2 whitespace-nowrap">
+                                <button type="button" data-id="${escapeHtml(s.id)}" onclick="SitesApp.openBuilder(this.dataset.id, false)" class="stela-text-soft font-bold hover:underline">Editar</button>
+                                <button type="button" data-id="${escapeHtml(s.id)}" onclick="SitesApp.duplicateSite(this.dataset.id)" class="text-indigo-600 font-bold hover:underline">Duplicar</button>
+                                <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener" class="text-slate-600 font-bold hover:underline">Abrir</a>
+                                <button type="button" data-id="${escapeHtml(s.id)}" onclick="SitesApp.deleteSite(this.dataset.id)" class="text-rose-600 font-bold hover:underline">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
             },
 
             copyUrl(url) {
-                navigator.clipboard.writeText(url);
-                alert(`Enlace público copiado:\n${url}`);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url)
+                        .then(() => this.showToast('Enlace público copiado'))
+                        .catch(() => prompt('Copia este enlace:', url));
+                } else {
+                    prompt('Copia este enlace:', url);
+                }
             },
 
-            defaultState() {
+            // =================================================================
+            // CONSTRUCTOR VISUAL DE LANDING PAGES (CONSERVADO 100%)
+            // =================================================================
+            defaultState(preferredCatalogId = null) {
                 const defaultFields = this.availableFields
                     .filter(f => ['nombre', 'email', 'telefono'].includes(f.field_key))
                     .map(f => ({
@@ -831,10 +1707,15 @@
                         placeholder: f.placeholder || ''
                     }));
 
+                const fallbackCat = preferredCatalogId
+                    || (this.selectedCatalogId !== 'all' ? this.selectedCatalogId : null)
+                    || this.catalogs[0]?.id
+                    || null;
+
                 return {
                     name: 'Nueva Oferta Comercial',
                     slug: 'nueva-oferta-' + Math.floor(100 + Math.random() * 900),
-                    catalog_id: this.selectedCatalogId !== 'all' ? this.selectedCatalogId : (this.catalogs[0]?.id || null),
+                    catalog_id: fallbackCat,
                     offer_purpose: 'Captación de clientes desde Meta Ads',
                     status: 'published',
                     design_config: {
@@ -867,6 +1748,7 @@
                         headerPhone: this.tenantProfile?.phone || '',
                         contactEmail: this.tenantProfile?.contact_email || this.user?.email || '',
                         address: this.tenantProfile?.address || '',
+                        calendarSlug: '',
                         buttons: [
                             { title: 'Solicitar Presupuesto / Valoración', subtitle: 'Completa el formulario en 1 minuto', action: 'form', url: '' },
                             { title: 'Ver Catálogo de Servicios', subtitle: 'Descubre nuestras soluciones', action: 'form', url: '' },
@@ -890,21 +1772,23 @@
                 };
             },
 
-            newSite() {
+            newSite(preferredCatalogId = null) {
                 this.currentSiteId = null;
                 this.previewStepIndex = 0;
                 this.buttonsPreviewView = 'buttons';
-                this.state = this.defaultState();
+                if (!preferredCatalogId) this.returnToFunnelDetail = false;
+                this.state = this.defaultState(preferredCatalogId);
                 this.showBuilderUI();
             },
 
-            openBuilder(siteId) {
+            openBuilder(siteId, fromFunnelDetail = false) {
                 const found = this.sites.find(s => s.id === siteId);
                 if (!found) return;
                 this.currentSiteId = found.id;
+                this.returnToFunnelDetail = Boolean(fromFunnelDetail);
                 this.previewStepIndex = 0;
                 this.buttonsPreviewView = 'buttons';
-                const def = this.defaultState();
+                const def = this.defaultState(found.catalog_id);
                 this.state = {
                     name: found.name,
                     slug: found.slug,
@@ -918,22 +1802,21 @@
                 if (!Array.isArray(this.state.content_config.buttons) || !this.state.content_config.buttons.length) {
                     this.state.content_config.buttons = def.content_config.buttons;
                 }
-                if (!this.state.content_config.footerText) {
-                    this.state.content_config.footerText = DEFAULT_FOOTER_TEXT;
-                }
-                if (!this.state.content_config.privacyUrl) {
-                    this.state.content_config.privacyUrl = DEFAULT_PRIVACY_URL;
-                }
-                if (!this.state.content_config.privacyLabel) {
-                    this.state.content_config.privacyLabel = 'Política de Privacidad';
-                }
+                if (!this.state.content_config.footerText) this.state.content_config.footerText = DEFAULT_FOOTER_TEXT;
+                if (!this.state.content_config.privacyLabel) this.state.content_config.privacyLabel = 'Política de Privacidad';
                 this.showBuilderUI();
             },
 
             showBuilderUI() {
                 document.getElementById('view-list').classList.add('hidden');
+                document.getElementById('view-funnel-detail').classList.add('hidden');
                 document.getElementById('view-builder').classList.remove('hidden');
                 document.getElementById('btn-open-live').classList.toggle('hidden', !this.currentSiteId);
+
+                const backBtn = document.getElementById('btn-builder-back');
+                if (backBtn) {
+                    backBtn.textContent = this.returnToFunnelDetail ? '← Volver al embudo' : '← Mis Sitios';
+                }
 
                 const s = this.state;
                 const d = s.design_config;
@@ -944,8 +1827,13 @@
                 document.getElementById('ed-name').value = s.name;
                 document.getElementById('ed-slug').value = s.slug;
                 this.populateCatalogDropdowns();
+                this.populateCalendarDropdowns();
+
                 const edCat = document.getElementById('ed-catalog');
                 if (edCat) edCat.value = s.catalog_id || this.catalogs[0]?.id || '';
+                const edCal = document.getElementById('ed-calendar-slug');
+                if (edCal) edCal.value = c.calendarSlug || '';
+
                 document.getElementById('ed-purpose').value = s.offer_purpose;
                 document.getElementById('ed-badge').value = c.badge || '';
                 document.getElementById('ed-headline').value = c.headline || '';
@@ -991,10 +1879,14 @@
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             },
 
-            closeBuilder() {
+            async closeBuilder() {
                 document.getElementById('view-builder').classList.add('hidden');
-                document.getElementById('view-list').classList.remove('hidden');
-                this.loadSites();
+                await this.loadSites();
+                if (this.returnToFunnelDetail && this.activeFunnelCatalogId) {
+                    this.openFunnelDetail(this.activeFunnelCatalogId, this.currentSiteId || this.activeStepId);
+                } else {
+                    document.getElementById('view-list').classList.remove('hidden');
+                }
             },
 
             switchEditorTab(tab) {
@@ -1037,7 +1929,7 @@
                         <input type="text" value="${escapeHtml(b.title)}" oninput="SitesApp.updateActionButton(${idx}, 'title', this.value)"
                             placeholder="Texto principal del botón" class="w-full border border-slate-200 rounded-lg p-1.5 font-bold outline-none focus:border-slate-500">
                         <input type="text" value="${escapeHtml(b.subtitle || '')}" oninput="SitesApp.updateActionButton(${idx}, 'subtitle', this.value)"
-                            placeholder="Subtítulo opcional (ej. Gana 500€)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] outline-none focus:border-slate-500">
+                            placeholder="Subtítulo opcional" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] outline-none focus:border-slate-500">
                         <select onchange="SitesApp.updateActionButton(${idx}, 'action', this.value)" class="w-full border border-slate-200 rounded-lg p-1.5 bg-slate-50 text-[11px] font-semibold outline-none">
                             <option value="form" ${b.action !== 'url' ? 'selected' : ''}>Acción: Abrir Formulario Dinámico</option>
                             <option value="url" ${b.action === 'url' ? 'selected' : ''}>Acción: Ir a Enlace URL</option>
@@ -1049,12 +1941,7 @@
 
             addActionButton() {
                 if (!Array.isArray(this.state.content_config.buttons)) this.state.content_config.buttons = [];
-                this.state.content_config.buttons.push({
-                    title: 'Nuevo Botón',
-                    subtitle: '',
-                    action: 'form',
-                    url: ''
-                });
+                this.state.content_config.buttons.push({ title: 'Nuevo Botón', subtitle: '', action: 'form', url: '' });
                 this.renderActionButtonsEditor();
                 this.renderPreview();
             },
@@ -1086,9 +1973,7 @@
                 if (selectEl) selectEl.value = deviceKey;
 
                 const dimsBadge = document.getElementById('device-dims-badge');
-                if (dimsBadge) {
-                    dimsBadge.textContent = preset.width ? `${preset.width} × ${preset.height}` : '100%';
-                }
+                if (dimsBadge) dimsBadge.textContent = preset.width ? `${preset.width} × ${preset.height}` : '100%';
 
                 ['desktop', 'tablet', 'mobile'].forEach(m => {
                     const btn = document.getElementById(`vp-${m}`);
@@ -1121,6 +2006,7 @@
                 this.state.offer_purpose = document.getElementById('ed-purpose').value;
 
                 const c = this.state.content_config;
+                c.calendarSlug = document.getElementById('ed-calendar-slug')?.value || '';
                 c.badge = document.getElementById('ed-badge').value;
                 c.headline = document.getElementById('ed-headline').value;
                 c.subheadline = document.getElementById('ed-subheadline').value;
@@ -1314,18 +2200,15 @@
                                     <div class="h-full transition-all duration-300" style="width:${pct}%; background:${d.accentColor};"></div>
                                 </div>
                             </div>
-
                             <div class="${isStacked ? 'text-center' : ''}">
                                 <h3 class="font-extrabold" style="font-size:${isMobile ? 18 : Math.max(18, d.subtitleSize + 4)}px;">${escapeHtml(c.formTitle || '')}</h3>
                                 <p class="opacity-75 mt-0.5" style="font-size:${effBodySize - 1}px;">${escapeHtml(c.formSubtitle || '')}</p>
                             </div>
-
                             <div class="py-2 space-y-2">
                                 <label class="block font-extrabold" style="font-size:${effBodySize}px;">${escapeHtml(currentField.name)}${req}</label>
                                 ${this.renderFieldPreviewInput(currentField, effBodySize)}
                             </div>
-
-                            ${c.formInfoNote && c.formInfoNote.trim() ? '<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>' + escapeHtml(c.formInfoNote) + '</span></div>' : ''}
+                            ${c.formInfoNote && c.formInfoNote.trim() ? `<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>${escapeHtml(c.formInfoNote)}</span></div>` : ''}
                             <div class="flex items-center gap-2 pt-1">
                                 ${idx > 0 ? `<button type="button" onclick="SitesApp.stepPreviewCarousel(-1)" class="w-1/3 py-3 rounded-xl font-bold border border-slate-300 text-slate-700" style="font-size:${effBodySize}px;">← Atrás</button>` : ''}
                                 <button type="button" onclick="${isLast ? '' : 'SitesApp.stepPreviewCarousel(1)'}" class="flex-1 py-3 rounded-xl font-extrabold shadow-lg" style="background:${d.accentColor}; color:${d.btnTextColor}; font-size:${effBodySize}px;">
@@ -1337,7 +2220,7 @@
                 }
 
                 const infoNoteHtml = c.formInfoNote && c.formInfoNote.trim()
-                    ? '<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>' + escapeHtml(c.formInfoNote) + '</span></div>'
+                    ? `<div class="p-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-700 text-[11px] leading-relaxed flex items-start gap-2"><span class="font-extrabold text-slate-500 shrink-0">ℹ</span><span>${escapeHtml(c.formInfoNote)}</span></div>`
                     : '';
                 const fieldsHtml = fields.map((f, i) => {
                     const fk = String(f.field_key || '').toLowerCase();
@@ -1482,11 +2365,9 @@
                 `;
 
                 const formCardBlock = this.renderFormCardPreview(isMobile, isStacked, effBodySize);
-
                 const mainGridStyle = isStacked
                     ? 'display:flex; flex-direction:column; gap:18px;'
                     : 'display:grid; grid-template-columns: 1fr 1fr; gap:32px; align-items:center;';
-
                 const orderedBody = (isStacked && d.mobileFormFirst)
                     ? `${formCardBlock}${heroBlock}`
                     : `${heroBlock}${formCardBlock}`;
@@ -1497,11 +2378,9 @@
                         <div>${logoHtml}</div>
                         <div>${phoneHtml}</div>
                     </div>
-
                     <div class="relative z-10 my-auto" style="${mainGridStyle}">
                         ${orderedBody}
                     </div>
-
                     ${footerBlock}
                 `;
             },
@@ -1538,6 +2417,7 @@
                     this.renderPreview();
 
                     const liveUrl = `${window.location.origin}/p/${data.site.slug}`;
+                    this.showToast(targetStatus === 'published' ? 'Landing publicada en producción' : 'Borrador guardado');
                     alert(targetStatus === 'published'
                         ? `¡Landing publicada en producción!\nURL lista para Meta Ads:\n${liveUrl}`
                         : 'Borrador guardado correctamente.');
@@ -1550,7 +2430,7 @@
 
             openLiveUrl() {
                 if (!this.state?.slug) return;
-                window.open(`${window.location.origin}/p/${this.state.slug}`, '_blank');
+                window.open(`${window.location.origin}/p/${this.state.slug}`, '_blank', 'noopener');
             },
 
             async deleteSite(siteId) {
@@ -1561,6 +2441,7 @@
                     alert(data.error || 'No se pudo eliminar.');
                     return;
                 }
+                this.showToast('Landing eliminada');
                 await this.loadSites();
             }
         };
