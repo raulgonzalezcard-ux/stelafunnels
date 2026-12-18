@@ -12,8 +12,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Lato:wght@400;700;900&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700;800&family=Roboto:wght@400;500;700;900&display=swap">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 7px; height: 7px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .fd-step-item.active {
             background-color: #ffffff;
             border-color: #cbd5e1;
@@ -24,27 +26,27 @@
         }
     </style>
 </head>
-<body class="min-h-screen text-slate-800 flex flex-col">
+<body class="min-h-screen text-slate-800 flex flex-col overflow-x-hidden">
 
-    <!-- HEADER SUPERIOR -->
-    <header class="bg-[#0f172a] text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <div class="flex items-center gap-3">
+    <!-- HEADER SUPERIOR ADAPTABLE -->
+    <header class="bg-[#0f172a] text-white border-b border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
             <div id="header-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
-            <div>
+            <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · SITIOS Y LANDING PAGES</h1>
-                    <div id="header-sector-pill"></div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wide truncate">STELAFUNNELS · SITIOS Y LANDING PAGES</h1>
+                    <div id="header-sector-pill" class="shrink-0"></div>
                 </div>
-                <p id="tenant-label" class="text-[11px] text-slate-400">Cargando cuenta...</p>
+                <p id="tenant-label" class="text-[11px] text-slate-400 truncate">Cargando cuenta...</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
-            <a id="link-objects" href="/objects.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
-                <i data-lucide="database" class="w-3.5 h-3.5"></i> Objetos y Campos
+        <div class="flex items-center gap-2 shrink-0">
+            <a id="link-objects" href="/objects.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 sm:px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i data-lucide="database" class="w-3.5 h-3.5 shrink-0"></i> <span class="hidden sm:inline">Objetos y Campos</span><span class="sm:hidden">Objetos</span>
             </a>
-            <a id="link-back-crm" href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
+            <a id="link-back-crm" href="/" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 sm:px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i> Volver al CRM
             </a>
         </div>
     </header>
@@ -58,55 +60,56 @@
     <!-- ===================================================================== -->
     <!-- SUBVISTA 1: LISTADO DE EMBUDOS / CATÁLOGOS Y TODAS LAS LANDINGS       -->
     <!-- ===================================================================== -->
-    <main id="view-list" class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Tus Embudos y Landing Pages</h2>
+    <main id="view-list" class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5 flex-1 min-w-0">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div class="min-w-0 flex-1">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Tus Embudos y Landing Pages</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Haz clic en cualquier catálogo (ej. <strong>Captación</strong>) para abrir la vista de embudo con pasos, vista previa, estadísticas y código QR.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
-                    <i data-lucide="layout-template" class="w-4 h-4"></i> Plantillas Estándar
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="layout-template" class="w-4 h-4 shrink-0"></i> Plantillas Estándar
                 </button>
-                <button onclick="SitesApp.newSite()" class="stela-btn-primary text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Crear Nueva Landing Page
+                <button onclick="SitesApp.newSite()" class="stela-btn-primary text-xs font-bold px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4 shrink-0"></i> Crear Nueva Landing Page
                 </button>
             </div>
         </div>
 
         <!-- TARJETAS DE CATÁLOGOS / EMBUDOS (CLIC PARA ABRIR DISEÑO DE EMBUDO) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="folder-kanban" class="w-4 h-4 stela-text-soft"></i>
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="folder-kanban" class="w-4 h-4 stela-text-soft shrink-0"></i>
                     <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Embudos / Catálogos</span>
                     <span class="text-[11px] text-slate-400 font-medium hidden sm:inline">· Haz clic en un catálogo para gestionar sus pasos</span>
                 </div>
-                <button type="button" onclick="SitesApp.createCatalog()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5">
+                <button type="button" onclick="SitesApp.createCatalog()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shrink-0">
                     <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Nuevo Catálogo
                 </button>
             </div>
             <div id="catalogs-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
-        <!-- LISTADO GLOBAL RÁPIDO DE TODAS LAS LANDINGS -->
+        <!-- LISTADO GLOBAL DE LANDINGS CON SCROLLBAR VERTICAL (MUESTRA LOS 3 PRIMEROS REGISTROS) -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Todas las Landing Pages</span>
+                    <span id="sites-scroll-hint" class="hidden text-[10px] font-semibold text-slate-400">· Desliza para ver más</span>
                 </div>
                 <div id="catalogs-bar" class="flex flex-wrap items-center gap-1.5"></div>
             </div>
-            <div class="overflow-x-auto custom-scrollbar">
-                <table class="w-full text-left border-collapse text-xs min-w-[860px]">
-                    <thead>
-                        <tr class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
-                            <th class="p-4">Nombre / Oferta</th>
-                            <th class="p-4">URL Pública</th>
-                            <th class="p-4">Formato / Campos</th>
-                            <th class="p-4">Visitas / Leads</th>
-                            <th class="p-4">Estado</th>
-                            <th class="p-4 text-right">Acciones</th>
+            <div class="max-h-[296px] overflow-y-auto overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse text-xs min-w-[780px]">
+                    <thead class="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_#e2e8f0]">
+                        <tr class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                            <th class="p-3.5 sm:p-4">Nombre / Oferta</th>
+                            <th class="p-3.5 sm:p-4">URL Pública</th>
+                            <th class="p-3.5 sm:p-4">Formato / Campos</th>
+                            <th class="p-3.5 sm:p-4">Visitas / Leads</th>
+                            <th class="p-3.5 sm:p-4">Estado</th>
+                            <th class="p-3.5 sm:p-4 text-right">Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="sites-table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
@@ -118,21 +121,21 @@
     <!-- ===================================================================== -->
     <!-- SUBVISTA 2: ESTUDIO DE EMBUDO POR CATÁLOGO (ESTILO REAL ESTATE ROCKET)-->
     <!-- ===================================================================== -->
-    <main id="view-funnel-detail" class="hidden flex-1 bg-white flex flex-col">
+    <main id="view-funnel-detail" class="hidden flex-1 bg-white flex flex-col min-w-0">
         <!-- Cabecera superior con ← Atrás, título del catálogo y pestañas -->
-        <div class="border-b border-slate-200 bg-white px-6 pt-5">
+        <div class="border-b border-slate-200 bg-white px-4 sm:px-6 pt-5">
             <div class="max-w-7xl mx-auto space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
-                    <div class="space-y-1">
+                    <div class="space-y-1 min-w-0">
                         <button type="button" onclick="SitesApp.closeFunnelDetail()" class="text-xs font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 transition-colors">
                             ← Atrás
                         </button>
                         <div class="flex items-center gap-3 flex-wrap">
-                            <h2 id="fd-catalog-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Captación</h2>
-                            <span id="fd-catalog-meta" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">0 pasos</span>
+                            <h2 id="fd-catalog-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">Captación</h2>
+                            <span id="fd-catalog-meta" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">0 pasos</span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button type="button" onclick="SitesApp.openTemplatesModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-all inline-flex items-center gap-1.5">
                             <i data-lucide="layout-template" class="w-3.5 h-3.5"></i> Plantillas
                         </button>
@@ -155,25 +158,25 @@
         </div>
 
         <!-- Contenido de pestañas -->
-        <div class="flex-1 bg-slate-50/50 px-6 py-6">
+        <div class="flex-1 bg-slate-50/50 px-4 sm:px-6 py-5 sm:py-6">
             <div class="max-w-7xl mx-auto">
 
-                <!-- PESTAÑA 1: PASOS DEL EMBUDO (2 COLUMNAS) -->
-                <div id="fd-panel-steps" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- PESTAÑA 1: PASOS DEL EMBUDO (2 COLUMNAS ADAPTABLE) -->
+                <div id="fd-panel-steps" class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
 
                     <!-- COLUMNA IZQUIERDA: LISTA VERTICAL DE PASOS -->
-                    <aside class="lg:col-span-4 xl:col-span-3 bg-sky-50/70 border border-sky-100 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+                    <aside class="lg:col-span-4 xl:col-span-3 bg-sky-50/70 border border-sky-100 rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0">
                         <div class="px-4 py-3.5 bg-white/80 border-b border-sky-100 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                                     <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
                                 </span>
-                                <h3 class="text-xs font-extrabold text-slate-800">Paso del embudo</h3>
+                                <h3 class="text-xs font-extrabold text-slate-800 truncate">Paso del embudo</h3>
                             </div>
-                            <span id="fd-steps-count" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0</span>
+                            <span id="fd-steps-count" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0</span>
                         </div>
 
-                        <div id="fd-steps-list" class="p-2.5 space-y-1.5 max-h-[520px] overflow-y-auto custom-scrollbar"></div>
+                        <div id="fd-steps-list" class="p-2.5 space-y-1.5 max-h-[340px] lg:max-h-[500px] overflow-y-auto custom-scrollbar"></div>
 
                         <div class="p-3 bg-white border-t border-sky-100 space-y-2">
                             <button type="button" onclick="SitesApp.newSiteInActiveCatalog()" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
@@ -186,36 +189,36 @@
                     </aside>
 
                     <!-- COLUMNA DERECHA: VISIÓN GENERAL DEL PASO SELECCIONADO -->
-                    <section class="lg:col-span-8 xl:col-span-9 space-y-5">
-                        <div id="fd-no-step-selected" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center space-y-3">
+                    <section class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+                        <div id="fd-no-step-selected" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center space-y-3">
                             <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                                 <i data-lucide="layers" class="w-6 h-6"></i>
                             </div>
                             <h3 class="text-sm font-extrabold text-slate-800">Este catálogo aún no tiene pasos</h3>
                             <p class="text-xs text-slate-500 max-w-md mx-auto">Crea tu primera landing page o importa una de las plantillas estándar de tu sector para comenzar a captar leads.</p>
-                            <div class="flex items-center justify-center gap-2 pt-1">
+                            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
                                 <button type="button" onclick="SitesApp.newSiteInActiveCatalog()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm">+ Agregar nuevo paso</button>
                                 <button type="button" onclick="SitesApp.openTemplatesModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Plantillas Estándar</button>
                             </div>
                         </div>
 
-                        <div id="fd-step-workspace" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+                        <div id="fd-step-workspace" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
                             <!-- Cabecera del paso + sub-pestañas -->
                             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <h3 id="fd-step-name" class="text-base font-extrabold text-slate-900 truncate">Landing</h3>
                                     <span id="fd-step-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Publicado</span>
                                 </div>
-                                <div class="flex items-center gap-4 text-xs font-bold">
-                                    <button type="button" id="fd-sub-overview" onclick="SitesApp.switchStepSubTab('overview')" class="pb-1 border-b-2 border-blue-600 text-blue-600 transition-colors">Visión general</button>
-                                    <button type="button" id="fd-sub-calendar" onclick="SitesApp.switchStepSubTab('calendar')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">Calendario / Citas</button>
-                                    <button type="button" id="fd-sub-qr" onclick="SitesApp.switchStepSubTab('qr')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">Código QR</button>
+                                <div class="flex items-center gap-4 text-xs font-bold overflow-x-auto">
+                                    <button type="button" id="fd-sub-overview" onclick="SitesApp.switchStepSubTab('overview')" class="pb-1 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap transition-colors">Visión general</button>
+                                    <button type="button" id="fd-sub-calendar" onclick="SitesApp.switchStepSubTab('calendar')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">Calendario / Citas</button>
+                                    <button type="button" id="fd-sub-qr" onclick="SitesApp.switchStepSubTab('qr')" class="pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">Código QR</button>
                                 </div>
                             </div>
 
                             <!-- Barra de URL pública -->
-                            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-                                <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 min-w-0">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
                                     <i data-lucide="globe" class="w-4 h-4 text-slate-400 shrink-0"></i>
                                     <span id="fd-step-url-text" class="font-mono text-xs text-slate-700 font-semibold truncate">https://...</span>
                                 </div>
@@ -231,7 +234,7 @@
                             <div id="fd-subpanel-overview" class="space-y-6">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                                     <!-- TARJETA CONTROL -->
-                                    <div class="space-y-3">
+                                    <div class="space-y-3 min-w-0">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
                                                 <i data-lucide="flag" class="w-3.5 h-3.5"></i> Control
@@ -243,7 +246,7 @@
                                             </div>
                                         </div>
 
-                                        <!-- Vista previa visual en vivo (miniatura real sin incrementar visitas) -->
+                                        <!-- Vista previa visual en vivo -->
                                         <div onclick="SitesApp.editActiveStep()" title="Haz clic para abrir en el constructor visual"
                                             class="group relative aspect-[16/10] w-full rounded-xl border-2 border-slate-200 hover:border-blue-500 bg-slate-900 overflow-hidden shadow-sm cursor-pointer transition-all">
                                             <div id="fd-control-preview" class="w-full h-full pointer-events-none select-none"></div>
@@ -254,8 +257,8 @@
                                             </div>
                                         </div>
 
-                                        <div class="flex items-center justify-between gap-2 pt-1">
-                                            <div class="flex items-center gap-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                            <div class="flex flex-wrap items-center gap-2">
                                                 <button type="button" onclick="SitesApp.editActiveStep()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-sm transition-all inline-flex items-center gap-1.5">
                                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
                                                 </button>
@@ -275,14 +278,14 @@
                                     </div>
 
                                     <!-- TARJETA VARIACIÓN (DUPLICAR / PRUEBA A/B) -->
-                                    <div class="space-y-3">
+                                    <div class="space-y-3 min-w-0">
                                         <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                                             <i data-lucide="git-fork" class="w-3.5 h-3.5"></i> Variación
                                         </span>
 
-                                        <div class="aspect-[16/10] w-full rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 flex flex-col items-center justify-center text-center gap-3">
-                                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
-                                                <i data-lucide="columns-2" class="w-6 h-6"></i>
+                                        <div class="aspect-[16/10] w-full rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-5 flex flex-col items-center justify-center text-center gap-3">
+                                            <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                                                <i data-lucide="columns-2" class="w-5 h-5"></i>
                                             </div>
                                             <div class="space-y-1 max-w-xs">
                                                 <p class="text-xs font-extrabold text-slate-800">Crear variación (Prueba A/B)</p>
@@ -377,8 +380,8 @@
                     </div>
 
                     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left border-collapse text-xs min-w-[640px]">
                                 <thead>
                                     <tr class="bg-slate-50 text-[10px] font-bold uppercase text-slate-400 border-b border-slate-200">
                                         <th class="p-4">Paso / Landing Page</th>
@@ -397,7 +400,7 @@
 
                 <!-- PESTAÑA 3: CONFIGURACIÓN DEL CATÁLOGO -->
                 <div id="fd-panel-settings" class="hidden max-w-2xl">
-                    <form onsubmit="SitesApp.saveActiveCatalogSettings(event)" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-4 text-xs">
+                    <form onsubmit="SitesApp.saveActiveCatalogSettings(event)" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4 text-xs">
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">Configuración del Embudo / Catálogo</h3>
                             <p class="text-[11px] text-slate-500 mt-0.5">Personaliza el nombre o la descripción interna de este catálogo.</p>
@@ -427,17 +430,17 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- SUBVISTA 3: CONSTRUCTOR VISUAL PERSONALIZABLE (100% CONSERVADO)       -->
+    <!-- SUBVISTA 3: CONSTRUCTOR VISUAL ADAPTABLE A CUALQUIER PANTALLA         -->
     <!-- ===================================================================== -->
-    <div id="view-builder" class="hidden flex-1 flex flex-col overflow-hidden h-[calc(100vh-65px)]">
+    <div id="view-builder" class="hidden flex-1 flex flex-col lg:overflow-hidden lg:h-[calc(100vh-65px)] min-w-0">
         <!-- BARRA DE HERRAMIENTAS DEL CONSTRUCTOR -->
-        <div class="bg-white border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm">
-            <div class="flex items-center gap-3">
-                <button id="btn-builder-back" onclick="SitesApp.closeBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-all">
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button id="btn-builder-back" onclick="SitesApp.closeBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition-all shrink-0">
                     ← Mis Sitios
                 </button>
-                <div class="h-5 w-px bg-slate-200"></div>
-                <span id="builder-url-preview" class="text-[11px] font-mono stela-text-soft font-bold truncate max-w-[200px] xl:max-w-sm"></span>
+                <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+                <span id="builder-url-preview" class="text-[11px] font-mono stela-text-soft font-bold truncate max-w-[160px] sm:max-w-[240px] xl:max-w-sm"></span>
             </div>
 
             <!-- SELECTOR DE DIMENSIONES Y VISTA PREVIA -->
@@ -447,10 +450,10 @@
                     <button onclick="SitesApp.setButtonsPreviewView('form')" id="pm-form" class="px-2.5 py-1 rounded text-indigo-600 hover:bg-white/60">Vista Formulario</button>
                 </div>
 
-                <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
-                    <span class="text-[10px] font-bold uppercase text-slate-500">Dimensiones:</span>
+                <div class="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200 max-w-full">
+                    <span class="text-[10px] font-bold uppercase text-slate-500 hidden xl:inline">Dimensiones:</span>
                     <select id="device-preset-select" onchange="SitesApp.selectDevice(this.value)"
-                        class="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-slate-500">
+                        class="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-md px-2 py-1 outline-none focus:border-slate-500 max-w-[180px] sm:max-w-none">
                         <optgroup label="Escritorio">
                             <option value="desktop">Responsive (Escritorio)</option>
                         </optgroup>
@@ -474,7 +477,7 @@
                     <span id="device-dims-badge" class="text-[11px] font-mono font-bold text-slate-600 hidden sm:inline">100%</span>
                 </div>
 
-                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+                <div class="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
                     <button onclick="SitesApp.selectDevice('desktop')" id="vp-desktop" title="Escritorio" class="p-1.5 rounded bg-white stela-text-soft shadow-sm"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
                     <button onclick="SitesApp.selectDevice('ipad_mini')" id="vp-tablet" title="Tablet" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
                     <button onclick="SitesApp.selectDevice('iphone_16')" id="vp-mobile" title="Móvil" class="p-1.5 rounded text-slate-500 hover:bg-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
@@ -492,11 +495,11 @@
             </div>
         </div>
 
-        <!-- CUERPO DEL EDITOR: PANEL IZQUIERDO DE CONTROLES + VISTA PREVIA EN VIVO -->
-        <div class="flex-1 flex overflow-hidden">
+        <!-- CUERPO DEL EDITOR: RESPONSIVE (APILA EN MÓVIL/TABLET, 2 COLUMNAS EN PC) -->
+        <div class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden min-w-0">
 
             <!-- PANEL DE CONFIGURACIÓN -->
-            <aside class="w-96 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
+            <aside class="w-full lg:w-80 xl:w-96 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 lg:overflow-hidden max-h-[60vh] lg:max-h-none">
                 <div class="grid grid-cols-3 border-b border-slate-200 text-[11px] font-extrabold bg-slate-50 shrink-0">
                     <button onclick="SitesApp.switchEditorTab('content')" id="etab-content" class="py-3 border-b-2 stela-border-accent stela-text-soft bg-white">Oferta / Textos</button>
                     <button onclick="SitesApp.switchEditorTab('brand')" id="etab-brand" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Marca / Diseño</button>
@@ -809,9 +812,9 @@
             </aside>
 
             <!-- LONA DE VISTA PREVIA EN TIEMPO REAL -->
-            <div class="flex-1 bg-slate-900 p-6 overflow-auto custom-scrollbar flex justify-center items-start">
+            <div class="flex-1 bg-slate-900 p-3 sm:p-6 overflow-auto custom-scrollbar flex justify-center items-start min-w-0 min-h-[500px]">
                 <div id="preview-frame" class="w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700 transition-all duration-300 shrink-0">
-                    <div id="live-canvas" class="relative min-h-[640px] flex flex-col justify-between"></div>
+                    <div id="live-canvas" class="relative min-h-[600px] flex flex-col justify-between"></div>
                 </div>
             </div>
 
@@ -821,17 +824,17 @@
     <!-- MODAL GALERÍA DE PLANTILLAS ESTÁNDAR -->
     <div id="modal-templates" onclick="if(event.target === this) SitesApp.closeTemplatesModal()" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
-                <div>
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+                <div class="min-w-0">
                     <h3 class="text-base font-extrabold text-slate-900">Plantillas Estándar de tu Sector</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Crea una landing nueva preconfigurada con los datos y propiedades de tu empresa. Todo es 100% editable.</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <select id="tpl-target-catalog" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700 outline-none"></select>
                     <button type="button" onclick="SitesApp.closeTemplatesModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 text-xl leading-none font-bold">&times;</button>
                 </div>
             </div>
-            <div id="templates-grid" class="p-6 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            <div id="templates-grid" class="p-5 sm:p-6 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-3 gap-4"></div>
         </div>
     </div>
     <script>
@@ -1019,7 +1022,7 @@
 
                     return `
                         <div data-cat-id="${escapeHtml(c.id)}" onclick="SitesApp.openFunnelDetail(this.dataset.catId)"
-                            class="group cursor-pointer bg-slate-50/70 hover:bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                            class="group cursor-pointer bg-slate-50/70 hover:bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4 min-w-0">
                             <div class="space-y-2">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -1133,8 +1136,8 @@
                     const btn = document.getElementById(`fd-sub-${k}`);
                     if (!btn) return;
                     btn.className = k === sub
-                        ? 'pb-1 border-b-2 border-blue-600 text-blue-600 transition-colors'
-                        : 'pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors';
+                        ? 'pb-1 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap transition-colors'
+                        : 'pb-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors';
                 });
                 if (sub === 'calendar') {
                     this.populateCalendarDropdowns();
@@ -1634,6 +1637,10 @@
                 const list = this.selectedCatalogId === 'all'
                     ? this.sites
                     : this.sites.filter(s => s.catalog_id === this.selectedCatalogId);
+
+                const hintEl = document.getElementById('sites-scroll-hint');
+                if (hintEl) hintEl.classList.toggle('hidden', list.length <= 3);
+
                 if (!list.length) {
                     tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">No hay landing pages en este catálogo todavía. Usa <strong>Plantillas Estándar</strong> o pulsa <strong>Crear Nueva Landing Page</strong>.</td></tr>';
                     return;
@@ -1654,23 +1661,23 @@
 
                     return `
                         <tr class="hover:bg-slate-50">
-                            <td class="p-4">
+                            <td class="p-3.5 sm:px-4">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-extrabold text-slate-900 cursor-pointer hover:underline" data-cat-id="${escapeHtml(s.catalog_id || '')}" data-step-id="${escapeHtml(s.id)}" onclick="SitesApp.openFunnelDetail(this.dataset.catId, this.dataset.stepId)">${escapeHtml(s.name)}</span>
                                     ${catBadge}${stdBadge}
                                 </div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(s.offer_purpose || 'Sin descripción de oferta')}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 truncate max-w-[260px]">${escapeHtml(s.offer_purpose || 'Sin descripción de oferta')}</div>
                             </td>
-                            <td class="p-4">
+                            <td class="p-3.5 sm:px-4">
                                 <div class="flex items-center gap-1.5">
-                                    <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[220px]">/p/${escapeHtml(s.slug)}</a>
-                                    <button type="button" data-url="${escapeHtml(liveUrl)}" onclick="SitesApp.copyUrl(this.dataset.url)" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded">Copiar</button>
+                                    <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] stela-text-soft hover:underline truncate max-w-[200px]">/p/${escapeHtml(s.slug)}</a>
+                                    <button type="button" data-url="${escapeHtml(liveUrl)}" onclick="SitesApp.copyUrl(this.dataset.url)" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded shrink-0">Copiar</button>
                                 </div>
                             </td>
-                            <td class="p-4 font-semibold text-slate-600">${layoutLabel} · ${styleLabel} (${fieldCount})</td>
-                            <td class="p-4 font-semibold text-slate-700">${s.views_count || 0} visitas · <span class="text-emerald-600 font-extrabold">${s.leads_count || 0} leads</span></td>
-                            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${published ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${published ? 'Publicado' : 'Borrador'}</span></td>
-                            <td class="p-4 text-right space-x-2 whitespace-nowrap">
+                            <td class="p-3.5 sm:px-4 font-semibold text-slate-600 whitespace-nowrap">${layoutLabel} · ${styleLabel} (${fieldCount})</td>
+                            <td class="p-3.5 sm:px-4 font-semibold text-slate-700 whitespace-nowrap">${s.views_count || 0} visitas · <span class="text-emerald-600 font-extrabold">${s.leads_count || 0} leads</span></td>
+                            <td class="p-3.5 sm:px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${published ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${published ? 'Publicado' : 'Borrador'}</span></td>
+                            <td class="p-3.5 sm:px-4 text-right space-x-2 whitespace-nowrap">
                                 <button type="button" data-id="${escapeHtml(s.id)}" onclick="SitesApp.openBuilder(this.dataset.id, false)" class="stela-text-soft font-bold hover:underline">Editar</button>
                                 <button type="button" data-id="${escapeHtml(s.id)}" onclick="SitesApp.duplicateSite(this.dataset.id)" class="text-indigo-600 font-bold hover:underline">Duplicar</button>
                                 <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener" class="text-slate-600 font-bold hover:underline">Abrir</a>
@@ -1987,12 +1994,12 @@
                 const canvas = document.getElementById('live-canvas');
                 if (preset.width) {
                     frame.style.width = `${preset.width}px`;
-                    frame.style.maxWidth = `${preset.width}px`;
+                    frame.style.maxWidth = '100%';
                     canvas.style.minHeight = `${preset.height}px`;
                 } else {
                     frame.style.width = '100%';
                     frame.style.maxWidth = '1080px';
-                    canvas.style.minHeight = '640px';
+                    canvas.style.minHeight = '600px';
                 }
 
                 this.renderPreview();

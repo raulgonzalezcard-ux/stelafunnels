@@ -18,20 +18,40 @@
         .pill-active { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-weight: 700; }
     </style>
 </head>
-<body class="min-h-screen text-slate-800 antialiased">
+<body class="min-h-screen text-slate-800 antialiased overflow-x-hidden">
 
-    <!-- BARRA SUPERIOR ESTILO SAAS -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <!-- CABECERA CORPORATIVA STELAFUNNELS (IGUAL A SITIOS Y LANDING PAGES) -->
+    <header class="bg-[#0f172a] text-white border-b border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+            <div id="header-brand-icon" class="w-9 h-9 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm font-extrabold tracking-wide">STELAFUNNELS · LANZAR ANUNCIOS</h1>
+                    <div id="header-sector-pill"></div>
+                </div>
+                <p id="tenant-label" class="text-[11px] text-slate-400 truncate">Cargando espacio...</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="AdsApp.backToCrm()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver al CRM
+            </button>
+        </div>
+    </header>
+
+    <!-- BARRA SECUNDARIA ESTILO SAAS -->
+    <div class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0">
             <div class="flex flex-wrap items-center justify-between gap-4 pb-4">
                 <!-- IZQUIERDA: VOLVER + NOMBRE EMPRESA + ESTADO -->
                 <div class="flex items-start gap-3 min-w-0">
-                    <button type="button" onclick="AdsApp.backToCrm()" title="Volver al CRM" class="mt-0.5 p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors shrink-0">
+                    <button type="button" onclick="AdsApp.backToCrm()" title="Volver al Tablero de Control" class="mt-0.5 p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors shrink-0">
                         <i data-lucide="arrow-left" class="w-4 h-4"></i>
                     </button>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2.5 flex-wrap">
-                            <h1 id="header-tenant-name" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Cargando espacio...</h1>
+                            <h2 id="header-tenant-name" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Cargando espacio...</h2>
                             <span id="header-sector-badge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border stela-badge-soft"></span>
                         </div>
                         <div class="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
@@ -76,7 +96,7 @@
                 </button>
             </nav>
         </div>
-    </header>
+    </div>
 
     <!-- CONTENIDO PRINCIPAL -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -704,7 +724,6 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span id="ads-toast-text">Listo</span>
     </div>
-
     <script>
         const CTA_LABELS = {
             LEARN_MORE: 'Más información',
@@ -786,10 +805,17 @@
                 const sector = params.get('sector');
                 const crmId = params.get('crmId');
                 if (sector && crmId) {
-                    window.location.href = `/${encodeURIComponent(sector)}/${encodeURIComponent(crmId)}/mod_launchpad`;
-                } else {
-                    window.location.href = '/';
+                    window.location.href = `/${encodeURIComponent(sector)}/${encodeURIComponent(crmId)}/mod_dashboard`;
+                    return;
                 }
+                if (this.setup?.tenant?.id && typeof StelaTheme !== 'undefined') {
+                    window.location.href = StelaTheme.getCrmHomeUrl({
+                        tenantId: this.setup.tenant.id,
+                        industry: this.setup.tenant.industry || 'general'
+                    });
+                    return;
+                }
+                window.location.href = '/';
             },
 
             closeActionMenu() {
@@ -799,6 +825,11 @@
             },
 
             async init() {
+                if (typeof StelaTheme !== 'undefined') {
+                    const preSector = StelaTheme.resolveFromQuery(window.location.search) || 'general';
+                    StelaTheme.apply(preSector);
+                }
+
                 document.addEventListener('click', (e) => {
                     if (!e.target.closest('[data-action-btn]') && !e.target.closest('#floating-action-menu')) {
                         this.closeActionMenu();
@@ -863,6 +894,13 @@
                             badge.textContent = theme.label;
                             badge.classList.remove('hidden');
                         }
+                    }
+
+                    const tenantLabelEl = document.getElementById('tenant-label');
+                    if (tenantLabelEl) {
+                        const emailVal = tenant.contact_email || tenant.email || '';
+                        const idVal = tenant.id || new URLSearchParams(window.location.search).get('crmId') || '';
+                        tenantLabelEl.textContent = `Empresa: ${tenant.name || 'Mi Empresa'}${emailVal ? ` (${emailVal})` : ''}${idVal ? ` · ID: ${idVal}` : ''}`;
                     }
 
                     document.getElementById('header-tenant-name').textContent = tenant.name || 'Mi Empresa';

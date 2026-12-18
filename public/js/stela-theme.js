@@ -403,7 +403,7 @@
     function getCrmHomeUrl(user) {
         if (!user || !user.tenantId) return '/';
         const t = getTheme(user.industry);
-        return `/${encodeURIComponent(t.slug)}/${encodeURIComponent(user.tenantId)}/mod_launchpad`;
+        return `/${encodeURIComponent(t.slug)}/${encodeURIComponent(user.tenantId)}/mod_dashboard`;
     }
 
     function getSectorOptions() {

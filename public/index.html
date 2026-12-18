@@ -648,7 +648,7 @@
         <span id="crm-toast-text">Copiado</span>
     </div>
 
-    <!-- SIDEBAR DE NAVEGACIÓN DINÁMICO (PLEGABLE A SOLO ICONOS) -->
+    <!-- SIDEBAR DE NAVEGACIÓN DINÁMICO (PLEGABLE A SOLO ICONOS · LAUNCHPAD SIEMPRE DE PRIMERO) -->
     <aside id="crm-sidebar" class="w-64 bg-[#0f172a] text-slate-400 flex flex-col z-20 shadow-2xl border-r border-slate-800 shrink-0">
         <div class="p-3.5 border-b border-slate-800 bg-[#0b1322] flex flex-col gap-2">
             <div class="sidebar-brand-row flex items-center justify-between gap-2">
@@ -688,13 +688,13 @@
         <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto custom-scrollbar">
             <p class="sidebar-hide-collapsed px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Ecosistema Base</p>
             
-            <button onclick="App.navigate('dashboard')" id="nav-dashboard" title="Tablero de Control" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
-                <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
-                <span class="sidebar-hide-collapsed truncate">Tablero de Control</span>
-            </button>
             <button onclick="App.navigate('launchpad')" id="nav-launchpad" title="Launchpad" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
                 <i data-lucide="rocket" class="w-4 h-4 shrink-0"></i>
                 <span class="sidebar-hide-collapsed truncate">Launchpad</span>
+            </button>
+            <button onclick="App.navigate('dashboard')" id="nav-dashboard" title="Tablero de Control" class="sidebar-center-collapsed w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-hide-collapsed truncate">Tablero de Control</span>
             </button>
             <button onclick="App.navigate('conversations')" id="nav-conversations" title="Conversaciones" class="sidebar-center-collapsed relative w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all justify-between">
                 <span class="flex items-center gap-3 min-w-0">
@@ -856,74 +856,156 @@
             </div>
         </header>
 
-        <div class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-[#f8fafc]" id="main-view-router">
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 bg-[#f8fafc]" id="main-view-router">
 
             <!-- CALENDARIO Y CITAS (HÍBRIDO NATIVO + CALENDLY) -->
             <section id="view-calendar" class="hidden space-y-6"></section>
 
-            <!-- LAUNCHPAD -->
-            <section id="view-launchpad" class="hidden space-y-6">
-                <div>
-                    <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Launchpad Inicial</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Conecta tus canales esenciales para habilitar la publicación, la captura de leads y el envío a Salesforce.</p>
-                </div>
-
-                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm divide-y divide-slate-100 overflow-hidden">
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl shrink-0"><i data-lucide="globe" class="w-6 h-6"></i></div>
-                            <div>
-                                <h4 class="text-xs font-bold text-slate-900">Google Account</h4>
-                                <p id="google-card-description" class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo y notificaciones de actividad.</p>
+            <!-- LAUNCHPAD INICIAL (DISEÑO MODERNO CENTRADO CON PROGRESO E INTEGRACIONES) -->
+            <section id="view-launchpad" class="hidden py-2">
+                <div class="max-w-3xl mx-auto space-y-5">
+                    <!-- Cabecera moderna con barra de progreso -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border stela-badge-soft">
+                                <i data-lucide="rocket" class="w-3 h-3"></i> Centro de Activación
                             </div>
+                            <h2 class="text-xl font-extrabold text-slate-950 tracking-tight">Launchpad Inicial</h2>
+                            <p class="text-xs text-slate-500">Conecta tus canales clave y accede rápido a tus herramientas de captación y seguimiento.</p>
                         </div>
-                        <div id="google-connection-action" class="flex items-center gap-2 shrink-0">
-                            <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
-                                Conectar
-                            </button>
+                        <div class="sm:w-52 shrink-0 bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px] font-bold">
+                                <span class="text-slate-500">Integraciones</span>
+                                <span id="lp-progress-text" class="text-emerald-600 font-extrabold">0 / 3 activas</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div id="lp-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-blue-600 text-white rounded-2xl shrink-0 shadow-sm flex items-center justify-center">
-                                <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                                </svg>
-                            </div>
-                            <div class="max-w-xl">
-                                <h4 class="text-xs font-extrabold text-slate-900">Meta / Facebook Pages &amp; Leads</h4>
-                                <p id="meta-card-description" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                    Conecta tu página de Meta para lanzar anuncios hacia tu landing page y recibir leads en tu CRM.
-                                </p>
-                            </div>
-                        </div>
-                        <div id="meta-connection-action" class="flex items-center gap-2 shrink-0">
-                            <button onclick="window.location.href='/auth/facebook'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
-                                Conectar
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-start gap-4">
-                            <div class="p-3 bg-[#00a1e0] text-white rounded-2xl shrink-0 shadow-sm flex items-center justify-center">
-                                <i data-lucide="cloud" class="w-6 h-6"></i>
-                            </div>
-                            <div class="max-w-xl">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h4 class="text-xs font-extrabold text-slate-900">Salesforce CRM · Web-to-Lead</h4>
-                                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Todas las licencias</span>
+                    <!-- Tarjeta principal de conexiones estilo moderno -->
+                    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-sm divide-y divide-slate-100 overflow-hidden">
+                        <!-- 1. Google Account -->
+                        <div class="px-5 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
+                                    <svg viewBox="0 0 24 24" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                                        <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                                        <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                                        <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                                    </svg>
                                 </div>
-                                <p id="sf-card-description" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                    Envía tus leads automáticamente (o bajo demanda) al objeto Candidato (Lead) de tu Salesforce usando Web-to-Lead.
-                                </p>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-extrabold text-slate-900">Google Account</h4>
+                                    <p id="google-card-description" class="text-xs text-slate-500 mt-0.5 leading-relaxed">Conecta tu cuenta de Google para acceso directo y notificaciones de actividad.</p>
+                                </div>
+                            </div>
+                            <div id="google-connection-action" class="flex items-center gap-2 shrink-0 sm:pl-4">
+                                <button onclick="window.location.href='/auth/google'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
+                                    Conectar
+                                </button>
                             </div>
                         </div>
-                        <div id="sf-connection-action" class="flex items-center gap-2 shrink-0">
-                            <button onclick="SalesforceUI.openModal()" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
-                                Conectar
-                            </button>
+
+                        <!-- 2. Meta / Facebook Pages & Leads -->
+                        <div class="px-5 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-[#1877F2] text-white shadow-sm shadow-blue-600/20 flex items-center justify-center shrink-0">
+                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-extrabold text-slate-900">Meta / Facebook Pages &amp; Leads</h4>
+                                    <p id="meta-card-description" class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                        Conecta tu página de Meta para lanzar anuncios hacia tus landing pages, recibir leads y responder Messenger desde Conversaciones.
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="meta-connection-action" class="flex items-center gap-2 shrink-0 sm:pl-4">
+                                <button onclick="window.location.href='/auth/facebook'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                                    Conectar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Salesforce CRM · Web-to-Lead -->
+                        <div class="px-5 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-[#00a1e0] text-white shadow-sm shadow-sky-500/20 flex items-center justify-center shrink-0">
+                                    <i data-lucide="cloud" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="text-sm font-extrabold text-slate-900">Salesforce CRM · Web-to-Lead</h4>
+                                        <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Todas las licencias</span>
+                                    </div>
+                                    <p id="sf-card-description" class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                        Envía tus leads automáticamente (o bajo demanda) al objeto Candidato (Lead) de tu Salesforce usando Web-to-Lead.
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="sf-connection-action" class="flex items-center gap-2 shrink-0 sm:pl-4">
+                                <button onclick="SalesforceUI.openModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                                    Conectar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4. Acceso directo: Sitios y Embudos -->
+                        <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                                    <i data-lucide="layers" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-extrabold text-slate-900">Sitios y Landing Pages de Captación</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Gestiona tus catálogos, personaliza tus plantillas y genera códigos QR listos para tus campañas.</p>
+                                </div>
+                            </div>
+                            <div class="shrink-0 sm:pl-4">
+                                <button type="button" onclick="App.openExternalModule('/sites.html', 'mod_sites')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all whitespace-nowrap">
+                                    Abrir Sitios →
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 5. Acceso directo: Calendario y Citas -->
+                        <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                                    <i data-lucide="calendar-days" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-extrabold text-slate-900">Calendario de Citas y Enlaces de Reserva</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Configura tu disponibilidad semanal, comparte tu enlace tipo Calendly y controla tus citas en vista mensual.</p>
+                                </div>
+                            </div>
+                            <div class="shrink-0 sm:pl-4">
+                                <button type="button" onclick="App.navigate('calendar')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl transition-all whitespace-nowrap">
+                                    Ir a Calendario
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 6. Acceso directo: Workflow Builder -->
+                        <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-all">
+                            <div class="flex items-start sm:items-center gap-4 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+                                    <i data-lucide="git-branch" class="w-6 h-6"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-extrabold text-slate-900">Automatizaciones y Correos (Workflow Builder)</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Activa respuestas automáticas instantáneas al cliente y avisos a tu equipo cada vez que entra un lead.</p>
+                                </div>
+                            </div>
+                            <div class="shrink-0 sm:pl-4">
+                                <button type="button" onclick="App.navigate('automations')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl transition-all whitespace-nowrap">
+                                    Configurar
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1944,6 +2026,8 @@
             draggingLeadId: null,
             currentView: 'dashboard',
             activeTheme: null,
+            googleConnected: false,
+            metaConnected: false,
             sfConnected: false,
             sfConfig: null,
             dashboardAds: null,
@@ -1955,6 +2039,15 @@
                 this.leads = [];
             }
         };
+
+        function updateLaunchpadProgress() {
+            const activeCount = [Store.googleConnected, Store.metaConnected, Store.sfConnected].filter(Boolean).length;
+            const pct = Math.round((activeCount / 3) * 100);
+            const txtEl = document.getElementById('lp-progress-text');
+            const barEl = document.getElementById('lp-progress-bar');
+            if (txtEl) txtEl.textContent = `${activeCount} / 3 activas`;
+            if (barEl) barEl.style.width = `${pct}%`;
+        }
 
         function escHtml(str) {
             return String(str ?? '')
@@ -2478,6 +2571,7 @@
             renderLaunchpadCard() {
                 const actionBox = document.getElementById('sf-connection-action');
                 const descEl = document.getElementById('sf-card-description');
+                updateLaunchpadProgress();
                 if (!actionBox) return;
 
                 if (Store.sfConnected && Store.sfConfig) {
@@ -2500,7 +2594,7 @@
                         descEl.textContent = 'Envía tus leads automáticamente (o bajo demanda) al objeto Candidato (Lead) de tu Salesforce usando Web-to-Lead.';
                     }
                     actionBox.innerHTML = `
-                        <button onclick="SalesforceUI.openModal()" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                        <button onclick="SalesforceUI.openModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
                             Conectar
                         </button>
                     `;
@@ -4467,19 +4561,16 @@
             try {
                 const response = await fetch('/api/google/status');
                 const data = await response.json();
+                Store.googleConnected = Boolean(data.connected);
+                updateLaunchpadProgress();
 
                 if (data.connected) {
                     actionContainer.innerHTML = `
-                        <div class="flex items-center gap-2">
-                            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm" title="Google Account conectado">
-                                <span class="w-5 h-5 bg-emerald-600 rounded-full flex items-center justify-center text-white shrink-0">
-                                    <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
-                                </span>
-                                <span class="text-xs font-extrabold">Conectado</span>
-                            </div>
-                            <button onclick="window.location.href='/auth/google'" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition-all">
-                                Reconectar
-                            </button>
+                        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm" title="Google Account conectado">
+                            <span class="w-5 h-5 bg-emerald-600 rounded-full flex items-center justify-center text-white shrink-0">
+                                <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                            </span>
+                            <span class="text-xs font-extrabold">Conectado</span>
                         </div>
                     `;
                     if (descEl) {
@@ -4487,7 +4578,7 @@
                     }
                 } else {
                     actionContainer.innerHTML = `
-                        <button onclick="window.location.href='/auth/google'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
+                        <button onclick="window.location.href='/auth/google'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm shrink-0 transition-all">
                             Conectar
                         </button>
                     `;
@@ -4507,6 +4598,8 @@
             try {
                 const response = await fetch('/api/meta/status');
                 const data = await response.json();
+                Store.metaConnected = Boolean(data.connected);
+                updateLaunchpadProgress();
 
                 if (data.connected) {
                     actionContainer.innerHTML = `
@@ -4522,12 +4615,12 @@
                     }
                 } else {
                     actionContainer.innerHTML = `
-                        <button onclick="window.location.href='/auth/facebook'" class="stela-btn-primary font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                        <button onclick="window.location.href='/auth/facebook'" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all">
                             Conectar
                         </button>
                     `;
                     if (descEl) {
-                        descEl.innerText = "Conecta tu página de Meta para lanzar anuncios hacia tu landing page y recibir leads en tu CRM.";
+                        descEl.innerText = "Conecta tu página de Meta para lanzar anuncios hacia tus landing pages, recibir leads y responder Messenger desde Conversaciones.";
                     }
                 }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
