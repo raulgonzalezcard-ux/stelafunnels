@@ -1,6 +1,9 @@
 (function (global) {
     'use strict';
 
+    const SF_ACTIVATION_WHATSAPP = '34613953678';
+    const SF_ACTIVATION_PHONE_LABEL = '+34 613 95 36 78';
+
     const BASE_CRM_FIELDS = [
         { key: 'name', label: 'Nombre completo del cliente' },
         { key: 'first_name', label: 'Nombre (pila)' },
@@ -37,8 +40,21 @@
         return d.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
 
+    function getClientContextForSupport() {
+        const u = global.currentUser || global.Store?.user || {};
+        let tenantId = u.tenantId || u.tenant_id || '';
+        if (!tenantId) {
+            const m = window.location.pathname.match(/\/(ten_[a-zA-Z0-9_-]+)/);
+            if (m) tenantId = m[1];
+        }
+        const company = u.tenantName || u.companyName || u.name || 'Mi empresa';
+        const email = u.email || '';
+        return { company, tenantId, email };
+    }
+
     const SalesforceUI = {
         activeTab: 'web_to_lead',
+        featureEnabled: false,
         crmCustomFields: [],
         sfMetadata: {
             stages: [],
@@ -48,6 +64,175 @@
         },
         fieldMappings: [],
         chooserMode: 'web_to_lead',
+
+        ensureActivationModal() {
+            if (document.getElementById('modal-sf-activation-locked')) return;
+            const wrapper = document.createElement('div');
+            wrapper.id = 'modal-sf-activation-locked';
+            wrapper.className = 'fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-[135] hidden flex items-center justify-center p-4';
+            wrapper.onclick = (e) => {
+                if (e.target === wrapper) this.closeActivationModal();
+            };
+            wrapper.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden text-left">
+                    <div class="p-5 bg-gradient-to-r from-[#0f172a] via-[#032d60] to-[#0176d3] text-white flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="lock" class="w-5 h-5 text-sky-200"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                                    Módulo Add-on Premium
+                                </span>
+                                <h3 class="text-sm font-extrabold mt-1 truncate">Activar Integración con Salesforce CRM</h3>
+                            </div>
+                        </div>
+                        <button type="button" onclick="SalesforceUI.closeActivationModal()" class="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="p-5 space-y-4 text-xs text-slate-700">
+                        <p class="leading-relaxed">
+                            La conexión oficial con <strong>Salesforce CRM</strong> (Web-to-Lead y Noticias / Oportunidades por API REST) se activa bajo solicitud desde administración. Elige la opción que aplica a tu empresa:
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+                                <div class="flex items-center gap-1.5 font-extrabold text-sky-950">
+                                    <i data-lucide="shopping-bag" class="w-4 h-4 text-[#0176d3]"></i>
+                                    <span>1. No tengo Salesforce</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 leading-relaxed">
+                                    Te asesoramos para contratar la licencia adecuada de Salesforce y dejamos tu integración lista.
+                                </p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+                                <div class="flex items-center gap-1.5 font-extrabold text-emerald-950">
+                                    <i data-lucide="key-round" class="w-4 h-4 text-emerald-600"></i>
+                                    <span>2. Ya tengo licencia</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 leading-relaxed">
+                                    Abona la activación del conector y desbloqueamos el botón <strong>Conectar</strong> en tu CRM al instante.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="sf-act-client-ref" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" onclick="SalesforceUI.openSupportCalendarFromActivation()" class="w-full py-3 px-4 rounded-xl bg-[#0176d3] hover:bg-[#015ba3] text-white font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                                <span>Agendar en Calendario</span>
+                            </button>
+                            <a id="sf-act-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                <span>Consulta por WhatsApp</span>
+                            </a>
+                        </div>
+                        <p class="text-[10px] text-center text-slate-400">
+                            Atención rápida por WhatsApp: ${SF_ACTIVATION_PHONE_LABEL} · Activación gestionada desde StelaFunnels
+                        </p>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(wrapper);
+        },
+
+        openActivationModal() {
+            this.ensureActivationModal();
+            const ctx = getClientContextForSupport();
+            const refBox = document.getElementById('sf-act-client-ref');
+            if (refBox) {
+                refBox.innerHTML = `
+                    <span>Empresa: <strong class="text-slate-800">${sfEsc(ctx.company)}</strong></span>
+                    ${ctx.tenantId ? `<span class="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">ID: ${sfEsc(ctx.tenantId)}</span>` : ''}
+                `;
+            }
+
+            const waMsg = `Hola equipo StelaFunnels, quiero información para activar el módulo de Salesforce CRM en nuestra cuenta.\nEmpresa: ${ctx.company}${ctx.tenantId ? `\nID CRM: ${ctx.tenantId}` : ''}${ctx.email ? `\nCorreo: ${ctx.email}` : ''}`;
+            const waLink = document.getElementById('sf-act-whatsapp-link');
+            if (waLink) {
+                waLink.href = `https://wa.me/${SF_ACTIVATION_WHATSAPP}?text=${encodeURIComponent(waMsg)}`;
+            }
+
+            document.getElementById('modal-sf-activation-locked')?.classList.remove('hidden');
+            if (typeof global.lucide !== 'undefined') global.lucide.createIcons();
+        },
+
+        closeActivationModal() {
+            document.getElementById('modal-sf-activation-locked')?.classList.add('hidden');
+        },
+
+        openSupportCalendarFromActivation() {
+            this.closeActivationModal();
+
+            if (global.CalendarUI && typeof global.CalendarUI.openSupportModal === 'function') {
+                global.CalendarUI.openSupportModal();
+                return;
+            }
+            if (global.App && typeof global.App.openSupportCalendar === 'function') {
+                global.App.openSupportCalendar();
+                return;
+            }
+            if (global.App && typeof global.App.openSupportModal === 'function') {
+                global.App.openSupportModal();
+                return;
+            }
+
+            // Reutiliza el botón "Agendar Soporte" existente en el menú lateral para abrir tu calendario actual
+            const candidates = document.querySelectorAll('aside button, aside a, nav button, nav a');
+            for (const el of candidates) {
+                const txt = (el.textContent || '').trim().toLowerCase();
+                if (txt.includes('agendar soporte')) {
+                    el.click();
+                    return;
+                }
+            }
+
+            window.open('/c/soporte', '_blank', 'noopener,noreferrer');
+        },
+
+        syncContact360SalesforceVisibility(isEnabled) {
+            const btnDesktop = document.getElementById('btn-c360-send-sf');
+            if (btnDesktop && btnDesktop.parentElement) {
+                btnDesktop.parentElement.style.display = isEnabled ? '' : 'none';
+            }
+            const statusMob = document.getElementById('c360-sf-status-mobile');
+            if (statusMob && statusMob.parentElement) {
+                statusMob.parentElement.style.display = isEnabled ? '' : 'none';
+            }
+        },
+
+        applyLaunchpadLockVisual(actionBox, isLocked) {
+            if (!actionBox) return;
+            const rowCard = actionBox.parentElement;
+            if (!rowCard) return;
+
+            const leftContent = rowCard.firstElementChild;
+            const existingWm = rowCard.querySelector('[data-sf-watermark="1"]');
+
+            if (isLocked) {
+                rowCard.classList.add('relative', 'overflow-hidden', 'bg-slate-50/90', 'border-dashed');
+                if (leftContent && leftContent !== actionBox) {
+                    leftContent.classList.add('opacity-50', 'grayscale', 'select-none');
+                }
+                if (!existingWm) {
+                    const wm = document.createElement('div');
+                    wm.setAttribute('data-sf-watermark', '1');
+                    wm.className = 'pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden';
+                    wm.innerHTML = '<span class="text-[11px] sm:text-xs font-black uppercase tracking-[0.35em] text-slate-400/35 -rotate-6 whitespace-nowrap">MÓDULO INHABILITADO · SOLICITAR ACTIVACIÓN</span>';
+                    rowCard.appendChild(wm);
+                }
+                actionBox.classList.add('relative', 'z-10');
+            } else {
+                rowCard.classList.remove('relative', 'overflow-hidden', 'bg-slate-50/90', 'border-dashed');
+                if (leftContent && leftContent !== actionBox) {
+                    leftContent.classList.remove('opacity-50', 'grayscale', 'select-none');
+                }
+                if (existingWm) existingWm.remove();
+            }
+        },
 
         ensureConfigModalMarkup() {
             const modal = document.getElementById('modal-salesforce-dom');
@@ -167,7 +352,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Client ID (Connected App) *</label>
-                                    <input type="text" id="sf-rest-client-id" placeholder="3MVG9..." class="w-full font-mono text-[11px] border border-slate-200 rounded-xl p-2.5 outline-none focus:border-[#0176d3]">
+                                    <input type="text" id="sf-rest-client-id" autocomplete="off" placeholder="3MVG9..." class="w-full font-mono text-[11px] border border-slate-200 rounded-xl p-2.5 outline-none focus:border-[#0176d3]">
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Client Secret *</label>
@@ -689,11 +874,18 @@
             try {
                 const res = await fetch('/api/salesforce/status');
                 const data = await res.json();
+                const featureEnabled = Object.prototype.hasOwnProperty.call(data, 'featureEnabled')
+                    ? Boolean(data.featureEnabled)
+                    : true;
+
+                this.featureEnabled = featureEnabled;
                 if (typeof global.Store !== 'undefined') {
-                    global.Store.sfConnected = Boolean(data.connected);
-                    global.Store.sfConfig = data.config || null;
+                    global.Store.sfFeatureEnabled = featureEnabled;
+                    global.Store.sfConnected = featureEnabled && Boolean(data.connected);
+                    global.Store.sfConfig = featureEnabled ? (data.config || null) : null;
                 }
                 this.renderLaunchpadCard();
+                this.syncContact360SalesforceVisibility(featureEnabled);
             } catch (e) {}
         },
 
@@ -702,6 +894,35 @@
             const descEl = document.getElementById('sf-card-description');
             if (typeof global.updateLaunchpadProgress === 'function') global.updateLaunchpadProgress();
             if (!actionBox) return;
+
+            const featureEnabled = typeof global.Store?.sfFeatureEnabled === 'boolean'
+                ? global.Store.sfFeatureEnabled
+                : this.featureEnabled;
+
+            if (!featureEnabled) {
+                this.applyLaunchpadLockVisual(actionBox, true);
+                if (descEl) {
+                    descEl.innerHTML = 'Módulo <strong>Add-on Premium</strong> inhabilitado. Contrata una licencia Salesforce o solicita la activación de tu licencia actual.';
+                }
+                actionBox.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" disabled title="Módulo bloqueado. Solicita activación desde administración."
+                            class="bg-slate-200 text-slate-400 font-bold text-xs px-3.5 py-2 rounded-xl cursor-not-allowed inline-flex items-center gap-1.5 select-none">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span>Conectar</span>
+                        </button>
+                        <button type="button" onclick="SalesforceUI.openActivationModal()"
+                            class="bg-[#0176d3] hover:bg-[#015ba3] text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all inline-flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Solicitar activación</span>
+                        </button>
+                    </div>
+                `;
+                if (typeof global.lucide !== 'undefined') global.lucide.createIcons();
+                return;
+            }
+
+            this.applyLaunchpadLockVisual(actionBox, false);
 
             const connected = Boolean(global.Store?.sfConnected);
             const cfg = global.Store?.sfConfig || null;
@@ -739,9 +960,15 @@
         },
 
         async openModal(initialTab = null) {
+            await this.checkStatus();
+            if (global.Store?.sfFeatureEnabled === false) {
+                this.openActivationModal();
+                return;
+            }
+
             this.ensureConfigModalMarkup();
             this.hideFeedback();
-            await Promise.all([this.checkStatus(), this.loadCrmObjectFields()]);
+            await this.loadCrmObjectFields();
 
             const cfg = global.Store?.sfConfig || {};
             const rest = cfg.rest || {};
@@ -935,9 +1162,21 @@
         },
 
         renderLeadDetailBar(lead) {
+            const featureEnabled = typeof global.Store?.sfFeatureEnabled === 'boolean'
+                ? global.Store.sfFeatureEnabled
+                : this.featureEnabled;
+            this.syncContact360SalesforceVisibility(featureEnabled);
+
             const statusEl = document.getElementById('detail-sf-status-text');
             const btnEl = document.getElementById('btn-detail-send-sf');
             if (!statusEl || !btnEl) return;
+
+            const legacyBar = statusEl.closest('.rounded-xl, .rounded-2xl');
+            if (!featureEnabled) {
+                if (legacyBar) legacyBar.style.display = 'none';
+                return;
+            }
+            if (legacyBar) legacyBar.style.display = '';
 
             const cd = lead.custom_data || {};
             const synced = Boolean(cd._sf_synced);
@@ -969,6 +1208,10 @@
         // SIEMPRE PREGUNTA ANTES DE ENVIAR: LEAD (WEB-TO-LEAD) O NOTICIA / OPORTUNIDAD (API)
         async sendActiveLead() {
             await this.checkStatus();
+            if (global.Store?.sfFeatureEnabled === false) {
+                this.openActivationModal();
+                return;
+            }
             if (!global.Store?.sfConnected) {
                 this.openModal();
                 return;

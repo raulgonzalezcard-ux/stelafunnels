@@ -10,6 +10,25 @@ const { createNotification } = require('./notifications');
 const META_API_VERSION = process.env.META_API_VERSION || 'v25.0';
 const MAX_CONTRACT_YEARS = 3;
 
+let saSalesforceSchemaReady = false;
+
+async function ensureSalesforceFeatureSchema() {
+    if (saSalesforceSchemaReady) return;
+    await pool.query(`ALTER TABLE tenants ADD COLUMN IF NOT EXISTS salesforce_enabled BOOLEAN;`);
+    await pool.query(`
+        UPDATE tenants t
+        SET salesforce_enabled = TRUE
+        WHERE salesforce_enabled IS NULL
+          AND EXISTS (
+              SELECT 1 FROM tenant_integrations ti
+              WHERE ti.tenant_id = t.id AND ti.provider = 'salesforce'
+          );
+    `);
+    await pool.query(`UPDATE tenants SET salesforce_enabled = FALSE WHERE salesforce_enabled IS NULL;`);
+    await pool.query(`ALTER TABLE tenants ALTER COLUMN salesforce_enabled SET DEFAULT FALSE;`);
+    saSalesforceSchemaReady = true;
+}
+
 const contractUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 },
@@ -470,8 +489,10 @@ async function sendPasswordResetEmail({ toEmail, companyName, plainPassword, app
         `
     });
 }
+
 router.get('/tenants', requireSuperadmin, async (req, res) => {
     try {
+        await ensureSalesforceFeatureSchema();
         const result = await pool.query(
             `SELECT t.id, t.name, t.slug, t.industry, t.country, t.currency, t.timezone,
                     t.legal_name, t.tax_id, t.phone, t.contact_email, t.website,
@@ -481,6 +502,7 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
                     t.stripe_subscription_id, t.current_period_end, t.created_at,
                     COALESCE(t.is_demo, FALSE) AS is_demo,
                     COALESCE(t.contract_years, 1) AS contract_years,
+                    COALESCE(t.salesforce_enabled, FALSE) AS salesforce_enabled,
                     (c.tenant_id IS NOT NULL) AS has_contract,
                     COALESCE(c.filename, t.contract_filename, '') AS contract_filename,
                     COALESCE(c.is_test_contract, FALSE) AS is_test_contract,
@@ -494,7 +516,8 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
                     (SELECT COUNT(*)::int FROM meta_pages mp WHERE mp.tenant_id = t.id) AS meta_pages_count,
                     (SELECT COUNT(*)::int FROM crm_tenant_audit_logs al WHERE al.tenant_id = t.id) AS audit_count,
                     (SELECT MAX(al.created_at) FROM crm_tenant_audit_logs al WHERE al.tenant_id = t.id) AS last_audit_at,
-                    EXISTS(SELECT 1 FROM tenant_integrations ti WHERE ti.tenant_id = t.id AND ti.provider = 'meta') AS meta_connected
+                    EXISTS(SELECT 1 FROM tenant_integrations ti WHERE ti.tenant_id = t.id AND ti.provider = 'meta') AS meta_connected,
+                    EXISTS(SELECT 1 FROM tenant_integrations ti WHERE ti.tenant_id = t.id AND ti.provider = 'salesforce') AS salesforce_connected
              FROM tenants t
              LEFT JOIN users u ON u.tenant_id = t.id AND u.role = 'admin'
              LEFT JOIN crm_tenant_contracts c ON c.tenant_id = t.id
@@ -510,9 +533,76 @@ router.get('/tenants', requireSuperadmin, async (req, res) => {
     }
 });
 
+router.patch('/tenants/:tenantId/salesforce-access', requireSuperadmin, async (req, res) => {
+    try {
+        await ensureSalesforceFeatureSchema();
+        const { tenantId } = req.params;
+        if (tenantId === 'ten_superadmin_root') {
+            return res.status(400).json({ success: false, error: 'No aplica sobre la cuenta SuperAdmin.' });
+        }
+
+        const enabled = Boolean(req.body?.enabled);
+        const prev = await pool.query(
+            `SELECT id, name, COALESCE(salesforce_enabled, FALSE) AS salesforce_enabled
+             FROM tenants
+             WHERE id = $1`,
+            [tenantId]
+        );
+        if (prev.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Cliente no encontrado.' });
+        }
+
+        const oldVal = Boolean(prev.rows[0].salesforce_enabled);
+        await pool.query(
+            `UPDATE tenants SET salesforce_enabled = $1 WHERE id = $2`,
+            [enabled, tenantId]
+        );
+
+        if (oldVal !== enabled) {
+            await logTenantAudit(tenantId, {
+                actorRole: 'superadmin',
+                actorEmail: req.superadminUser.email || 'superadmin',
+                action: enabled ? 'salesforce_module_enabled' : 'salesforce_module_disabled',
+                summary: enabled
+                    ? 'SuperAdmin habilitó el módulo Add-on Salesforce CRM para este cliente.'
+                    : 'SuperAdmin inhabilitó el módulo Add-on Salesforce CRM para este cliente.',
+                changes: [{
+                    field: 'salesforce_enabled',
+                    label: 'Módulo Salesforce CRM',
+                    oldValue: oldVal ? 'Habilitado' : 'Bloqueado',
+                    newValue: enabled ? 'Habilitado' : 'Bloqueado'
+                }]
+            });
+
+            await createNotification(tenantId, {
+                category: 'account',
+                title: enabled ? 'Salesforce CRM habilitado' : 'Módulo Salesforce CRM desactivado',
+                body: enabled
+                    ? 'Tu integración con Salesforce CRM ya está desbloqueada en Launchpad. Ya puedes conectarla.'
+                    : 'El módulo Add-on de Salesforce CRM ha sido deshabilitado por administración.',
+                targetView: 'launchpad',
+                targetId: ''
+            });
+        }
+
+        res.json({
+            success: true,
+            tenantId,
+            salesforce_enabled: enabled,
+            message: enabled
+                ? `Módulo Salesforce habilitado para "${prev.rows[0].name}".`
+                : `Módulo Salesforce bloqueado para "${prev.rows[0].name}".`
+        });
+    } catch (err) {
+        console.error('Error actualizando acceso a Salesforce desde SuperAdmin:', err);
+        res.status(500).json({ success: false, error: 'No se pudo actualizar el acceso a Salesforce.' });
+    }
+});
+
 router.post('/tenants', requireSuperadmin, async (req, res) => {
     const client = await pool.connect();
     try {
+        await ensureSalesforceFeatureSchema();
         const {
             companyName, email, password, industry, country, currency, timezone,
             planType, years, startMode,
@@ -561,13 +651,13 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
                 id, name, slug, industry, country, currency, timezone, contact_email,
                 legal_name, tax_id, phone, website, address, city, postal_code,
                 dsa_beneficiary, dsa_payer,
-                subscription_status, plan_type, contract_years, is_demo, current_period_end,
+                subscription_status, plan_type, contract_years, is_demo, salesforce_enabled, current_period_end,
                 profile_updated_at
              ) VALUES (
                 $1, $2, $3, $4, $5, $6, $7, $8,
                 $9, $10, $11, $12, $13, $14, $15,
                 $16, $17,
-                $18, $19, $20, $21,
+                $18, $19, $20, $21, FALSE,
                 CASE WHEN $18 = 'active' THEN NOW() + make_interval(years => $20::int) ELSE NULL END,
                 NOW()
              )`,
@@ -640,7 +730,8 @@ router.post('/tenants', requireSuperadmin, async (req, res) => {
                 subscription_status: initialStatus,
                 plan_type: planType || 'annual',
                 contract_years: safeYears,
-                is_demo: isDemoMode
+                is_demo: isDemoMode,
+                salesforce_enabled: false
             }
         });
     } catch (err) {

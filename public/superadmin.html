@@ -7,83 +7,125 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #090b10;
+            color: #e4e7ec;
+        }
+
+        .sa-mesh-bg {
+            background-color: #090b10;
+            background-image:
+                radial-gradient(ellipse 65% 45% at 12% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
+                radial-gradient(ellipse 55% 40% at 88% 8%, rgba(6, 182, 212, 0.11), transparent 58%),
+                radial-gradient(ellipse 40% 35% at 50% 100%, rgba(245, 158, 11, 0.06), transparent 60%);
+        }
+
+        .sa-glass-card {
+            background: linear-gradient(180deg, rgba(20, 25, 36, 0.94) 0%, rgba(13, 17, 25, 0.96) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+        }
+
+        .sa-surface {
+            background-color: #10141e;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .sa-surface-deep {
+            background-color: #0a0d14;
+            border-color: rgba(255, 255, 255, 0.07);
+        }
 
         .sa-scroll::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
         .sa-scroll::-webkit-scrollbar-track {
-            background: #0b1220;
+            background: #0a0d14;
             border-radius: 999px;
         }
         .sa-scroll::-webkit-scrollbar-thumb {
-            background: #334155;
+            background: #273043;
             border-radius: 999px;
-            border: 2px solid #0b1220;
+            border: 2px solid #0a0d14;
         }
         .sa-scroll::-webkit-scrollbar-thumb:hover {
-            background: #475569;
+            background: #3a4761;
         }
     </style>
 </head>
-<body class="h-screen overflow-hidden bg-slate-950 text-slate-100">
+<body class="h-screen overflow-hidden sa-mesh-bg text-zinc-100 antialiased">
 
     <!-- PANTALLA DE ACCESO SUPERADMIN -->
-    <div id="sa-login-box" class="h-screen overflow-y-auto flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.18),_transparent_55%)]">
-        <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-            <div class="flex flex-col items-start gap-3">
-                <div class="flex items-center gap-3">
-                    <svg class="w-11 h-11 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StelaFunnels">
-                        <defs>
-                            <clipPath id="stelaCircleLogin">
-                                <circle cx="32" cy="32" r="30"/>
-                            </clipPath>
-                        </defs>
-                        <circle cx="32" cy="32" r="30" fill="#2563EB"/>
-                        <g clip-path="url(#stelaCircleLogin)" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" fill="none">
-                            <path d="M-2 36 C16 28, 38 30, 56 54"/>
-                            <path d="M-2 47 C14 40, 32 42, 46 62"/>
-                            <path d="M2 58 C14 53, 25 55, 34 66"/>
-                        </g>
-                    </svg>
-                    <div class="leading-none">
-                        <div class="text-2xl font-extrabold tracking-tight text-white">stela</div>
-                        <div class="text-[11px] font-extrabold tracking-[0.26em] text-blue-400 mt-1">FUNNELS</div>
+    <div id="sa-login-box" class="h-screen overflow-y-auto flex items-center justify-center p-4 relative">
+        <div class="w-full max-w-[440px] sa-glass-card rounded-3xl overflow-hidden relative">
+            <div class="h-1 w-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400"></div>
+
+            <div class="p-8 space-y-6">
+                <div class="flex flex-col items-start gap-4">
+                    <div class="flex items-center justify-between w-full gap-3">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-11 h-11 shrink-0 drop-shadow-lg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StelaFunnels">
+                                <defs>
+                                    <linearGradient id="stelaGradLogin" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#34d399"/>
+                                        <stop offset="100%" stop-color="#059669"/>
+                                    </linearGradient>
+                                    <clipPath id="stelaCircleLogin">
+                                        <circle cx="32" cy="32" r="30"/>
+                                    </clipPath>
+                                </defs>
+                                <circle cx="32" cy="32" r="30" fill="url(#stelaGradLogin)"/>
+                                <g clip-path="url(#stelaCircleLogin)" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" fill="none">
+                                    <path d="M-2 36 C16 28, 38 30, 56 54"/>
+                                    <path d="M-2 47 C14 40, 32 42, 46 62"/>
+                                    <path d="M2 58 C14 53, 25 55, 34 66"/>
+                                </g>
+                            </svg>
+                            <div class="leading-none">
+                                <div class="text-2xl font-extrabold tracking-tight text-white">stela</div>
+                                <div class="text-[10px] font-extrabold tracking-[0.28em] text-emerald-400 mt-1">FUNNELS OS</div>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Master
+                        </span>
+                    </div>
+
+                    <div class="space-y-1.5 pt-1">
+                        <h1 class="text-lg font-extrabold text-white tracking-tight">Consola Maestra SuperAdmin</h1>
+                        <p class="text-xs text-zinc-400 leading-relaxed">
+                            Control centralizado de clientes, contratos PDF, activaciones de módulos Add-on (Salesforce) y auditoría en tiempo real.
+                        </p>
                     </div>
                 </div>
 
-                <div class="pt-1">
-                    <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                        Consola Maestra SuperAdmin
-                    </span>
-                    <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">Inicia sesión con tus credenciales maestras para gestionar expedientes, contratos PDF, datos fiscales, contraseñas y auditoría.</p>
+                <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Correo SuperAdmin</label>
+                        <input type="email" id="login-email" required placeholder="admin@stelafunnels.com"
+                            class="w-full bg-[#090c12] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-600 outline-none focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/15 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Contraseña Maestra</label>
+                        <input type="password" id="login-password" required placeholder="••••••••••••"
+                            class="w-full bg-[#090c12] border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-600 outline-none focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/15 transition-all">
+                    </div>
+
+                    <div id="login-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
+
+                    <button type="submit"
+                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition-all tracking-wide">
+                        Acceder a Consola SuperAdmin →
+                    </button>
+                </form>
+
+                <div class="pt-4 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>StelaFunnels Multi-Tenant OS</span>
+                    <span class="font-mono text-[10px] text-zinc-400">Acceso Cifrado</span>
                 </div>
-            </div>
-
-            <form onsubmit="SuperAdminApp.login(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Correo SuperAdmin</label>
-                    <input type="email" id="login-email" required placeholder="admin@stelafunnels.com"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Contraseña Maestra</label>
-                    <input type="password" id="login-password" required placeholder="••••••••••••"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-blue-500">
-                </div>
-
-                <div id="login-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
-
-                <button type="submit"
-                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg shadow-blue-600/20 transition-all">
-                    Entrar a Consola SuperAdmin
-                </button>
-            </form>
-
-            <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-                <span>StelaFunnels Multi-Tenant OS</span>
-                <span>Control Maestro</span>
             </div>
         </div>
     </div>
@@ -91,16 +133,20 @@
     <!-- PANEL PRINCIPAL SUPERADMIN -->
     <div id="sa-dashboard" class="hidden h-screen flex flex-col overflow-hidden">
         <!-- CABECERA FIJA -->
-        <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header class="shrink-0 bg-[#0d111a]/95 backdrop-blur-md border-b border-white/[0.08] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3.5">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-9 h-9 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StelaFunnels">
                         <defs>
+                            <linearGradient id="stelaGradHeader" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#34d399"/>
+                                <stop offset="100%" stop-color="#059669"/>
+                            </linearGradient>
                             <clipPath id="stelaCircleHeader">
                                 <circle cx="32" cy="32" r="30"/>
                             </clipPath>
                         </defs>
-                        <circle cx="32" cy="32" r="30" fill="#2563EB"/>
+                        <circle cx="32" cy="32" r="30" fill="url(#stelaGradHeader)"/>
                         <g clip-path="url(#stelaCircleHeader)" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" fill="none">
                             <path d="M-2 36 C16 28, 38 30, 56 54"/>
                             <path d="M-2 47 C14 40, 32 42, 46 62"/>
@@ -109,60 +155,110 @@
                     </svg>
                     <div class="leading-none">
                         <div class="text-lg font-extrabold tracking-tight text-white">stela</div>
-                        <div class="text-[9px] font-extrabold tracking-[0.26em] text-blue-400 mt-0.5">FUNNELS</div>
+                        <div class="text-[9px] font-extrabold tracking-[0.26em] text-emerald-400 mt-0.5">FUNNELS</div>
                     </div>
                 </div>
 
-                <div class="h-7 w-px bg-slate-800 hidden sm:block"></div>
+                <div class="h-7 w-px bg-white/10 hidden sm:block"></div>
 
                 <div class="hidden sm:block">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                        SuperAdmin
-                    </span>
-                    <p id="sa-admin-email" class="text-[11px] text-slate-400 mt-0.5">Sesión maestra activa</p>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            Consola SuperAdmin
+                        </span>
+                    </div>
+                    <p id="sa-admin-email" class="text-[11px] text-zinc-400 mt-0.5">Sesión maestra activa</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
                 <button type="button" onclick="SuperAdminApp.openGlobalCalendarsModal()"
-                    class="bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 text-xs font-extrabold px-3.5 py-2 rounded-xl transition-all">
+                    class="bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                     Calendarios (Ventas / Soporte)
                 </button>
                 <button type="button" id="btn-toggle-create" onclick="SuperAdminApp.toggleCreatePanel()"
-                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
+                    class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold px-4 py-2 rounded-xl shadow-lg shadow-emerald-500/15 transition-all">
                     + Nueva Empresa
                 </button>
                 <button type="button" onclick="SuperAdminApp.logout()"
-                    class="bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                    class="bg-white/[0.04] hover:bg-rose-500/20 text-zinc-300 hover:text-rose-200 border border-white/10 hover:border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                     Cerrar Sesión
                 </button>
             </div>
         </header>
 
         <!-- CUERPO FIJO -->
-        <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-4 lg:p-5 flex flex-col gap-3.5 overflow-hidden">
+        <main class="flex-1 min-h-0 max-w-[1640px] w-full mx-auto p-4 lg:p-5 flex flex-col gap-3.5 overflow-hidden">
+
+            <!-- BARRA EJECUTIVA DE KPIS -->
+            <section class="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button type="button" onclick="SuperAdminApp.setTab('active')" class="text-left sa-surface border rounded-2xl px-4 py-3 hover:border-emerald-500/40 transition-all group">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Empresas Activas</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                        <span id="kpi-active" class="text-2xl font-extrabold text-white tracking-tight">0</span>
+                        <span id="kpi-total-leads" class="text-[11px] font-semibold text-emerald-400/90">0 leads totales</span>
+                    </div>
+                </button>
+
+                <button type="button" onclick="SuperAdminApp.setTab('pending')" class="text-left sa-surface border rounded-2xl px-4 py-3 hover:border-amber-500/40 transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Pendientes de Alta</span>
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                        <span id="kpi-pending" class="text-2xl font-extrabold text-white tracking-tight">0</span>
+                        <span class="text-[11px] text-amber-300/80 font-medium">Esperando PDF / código</span>
+                    </div>
+                </button>
+
+                <button type="button" onclick="SuperAdminApp.setTab('suspended')" class="text-left sa-surface border rounded-2xl px-4 py-3 hover:border-rose-500/40 transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Suspendidas</span>
+                        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                        <span id="kpi-suspended" class="text-2xl font-extrabold text-white tracking-tight">0</span>
+                        <span class="text-[11px] text-zinc-400 font-medium">Acceso bloqueado</span>
+                    </div>
+                </button>
+
+                <div class="sa-surface border rounded-2xl px-4 py-3 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Add-on Salesforce CRM</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">Licencias</span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                        <span id="kpi-sf-enabled" class="text-2xl font-extrabold text-white tracking-tight">0</span>
+                        <span id="kpi-sf-connected" class="text-[11px] font-semibold text-cyan-300/90">0 conectadas</span>
+                    </div>
+                </div>
+            </section>
 
             <!-- PANEL DESPLEGABLE: ALTA DE NUEVA EMPRESA -->
-            <section id="create-client-panel" class="hidden shrink-0 max-h-[58vh] overflow-y-auto sa-scroll bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <section id="create-client-panel" class="hidden shrink-0 max-h-[55vh] overflow-y-auto sa-scroll sa-surface border rounded-2xl p-4 shadow-2xl">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <div>
                         <h2 class="text-sm font-extrabold text-white">Dar de Alta Nueva Empresa / Cliente</h2>
-                        <p class="text-[11px] text-slate-400">Carga sus credenciales y datos fiscales del contrato para que el cliente entre a su CRM ya configurado.</p>
+                        <p class="text-[11px] text-zinc-400">Carga sus credenciales y datos fiscales del contrato. El módulo Salesforce nace bloqueado por defecto hasta que lo actives.</p>
                     </div>
-                    <button type="button" onclick="SuperAdminApp.toggleCreatePanel(false)" class="text-slate-400 hover:text-white text-xl font-bold leading-none px-2">&times;</button>
+                    <button type="button" onclick="SuperAdminApp.toggleCreatePanel(false)" class="text-zinc-400 hover:text-white text-xl font-bold leading-none px-2">&times;</button>
                 </div>
 
                 <form id="create-client-form" onsubmit="SuperAdminApp.createTenant(event)" class="space-y-3 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nombre Comercial *</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Nombre Comercial *</label>
                             <input type="text" id="c-company" required placeholder="Ej. Inmobiliaria Sol / Clínica Nova"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Perfil / Sector *</label>
-                            <select id="c-industry" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Perfil / Sector *</label>
+                            <select id="c-industry" class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                                 <option value="real_estate">Inmobiliaria (Verde #60ac7c)</option>
                                 <option value="legal_consulting">Jurídico (Azul #6677bf)</option>
                                 <option value="aesthetic_beauty">Bienestar (Amarillo #fbda4a)</option>
@@ -175,8 +271,8 @@
 
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">País</label>
-                                <select id="c-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white outline-none focus:border-blue-500">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">País</label>
+                                <select id="c-country" class="w-full sa-surface-deep border rounded-xl px-2.5 py-2 text-white outline-none focus:border-emerald-400/70">
                                     <option value="ES">España (ES)</option>
                                     <option value="MX">México (MX)</option>
                                     <option value="CO">Colombia (CO)</option>
@@ -187,8 +283,8 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Moneda</label>
-                                <select id="c-currency" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white outline-none focus:border-blue-500">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Moneda</label>
+                                <select id="c-currency" class="w-full sa-surface-deep border rounded-xl px-2.5 py-2 text-white outline-none focus:border-emerald-400/70">
                                     <option value="EUR">EUR (€)</option>
                                     <option value="USD">USD ($)</option>
                                     <option value="MXN">MXN ($)</option>
@@ -198,8 +294,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Vigencia Inicial (Máx. 3 años)</label>
-                            <select id="c-years" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Vigencia Inicial (Máx. 3 años)</label>
+                            <select id="c-years" class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                                 <option value="1" selected>1 Año</option>
                                 <option value="2">2 Años</option>
                                 <option value="3">3 Años (Máximo)</option>
@@ -207,20 +303,20 @@
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Correo de Acceso *</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Correo de Acceso *</label>
                             <input type="email" id="c-email" required placeholder="cliente@empresa.com"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Contraseña Inicial *</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Contraseña Inicial *</label>
                             <input type="text" id="c-password" required placeholder="Acceso2026!"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Flujo de Alta</label>
-                            <select id="c-start-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Flujo de Alta</label>
+                            <select id="c-start-mode" class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                                 <option value="pending" selected>Pendiente (Subir PDF + Código correo)</option>
                                 <option value="demo">Cuenta Demo / Interna (Activa sin PDF)</option>
                             </select>
@@ -228,62 +324,62 @@
 
                         <div class="flex items-end gap-2">
                             <button type="button" onclick="document.getElementById('c-fiscal-extra').classList.toggle('hidden')"
-                                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold whitespace-nowrap transition-all">
+                                class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-cyan-300 border border-white/10 font-bold whitespace-nowrap transition-all">
                                 + Datos Fiscales
                             </button>
                             <button type="submit"
-                                class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 px-4 rounded-xl shadow-lg transition-all">
+                                class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold py-2 px-4 rounded-xl shadow-lg transition-all">
                                 Crear Expediente
                             </button>
                         </div>
                     </div>
 
                     <!-- BLOQUE DESPLEGABLE: DATOS FISCALES DEL CONTRATO -->
-                    <div id="c-fiscal-extra" class="hidden pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div id="c-fiscal-extra" class="hidden pt-3 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div class="lg:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Razón Social Legal</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Razón Social Legal</label>
                             <input type="text" id="c-legal-name" placeholder="Ej. XTUCASA SOLUCIONES INMOBILIARIAS, S.L."
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">CIF / NIF / Tax ID</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">CIF / NIF / Tax ID</label>
                             <input type="text" id="c-tax-id" placeholder="Ej. B21976444"
-                                class="w-full font-mono bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full font-mono sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teléfono / WhatsApp</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Teléfono / WhatsApp</label>
                             <input type="text" id="c-phone" placeholder="+34 600 000 000"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div class="lg:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dirección Fiscal</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Dirección Fiscal</label>
                             <input type="text" id="c-address" placeholder="Calle, número, piso y puerta"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ciudad / Municipio</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Ciudad / Municipio</label>
                             <input type="text" id="c-city" placeholder="San Fernando, Cádiz"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Código Postal</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Código Postal</label>
                             <input type="text" id="c-postal-code" placeholder="11100"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div class="lg:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sitio Web Oficial</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Sitio Web Oficial</label>
                             <input type="url" id="c-website" placeholder="https://www.empresa.com"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Beneficiario DSA</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Beneficiario DSA</label>
                             <input type="text" id="c-dsa-beneficiary" placeholder="(Por defecto: Razón Social)"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pagador DSA</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Pagador DSA</label>
                             <input type="text" id="c-dsa-payer" placeholder="(Por defecto: Razón Social)"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70">
                         </div>
                     </div>
                 </form>
@@ -294,39 +390,39 @@
             <!-- AVISO DE ACCIONES / CÓDIGO GENERADO -->
             <div id="approval-feedback" class="hidden shrink-0 p-3.5 rounded-2xl border text-xs relative"></div>
 
-            <!-- CONTENEDOR PRINCIPAL DE LA TABLA (FIJO + SCROLL INTERNO SOLO EN REGISTROS) -->
-            <section class="flex-1 min-h-0 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <!-- CONTENEDOR PRINCIPAL DE LA TABLA -->
+            <section class="flex-1 min-h-0 flex flex-col sa-surface border rounded-2xl shadow-2xl overflow-hidden">
                 <!-- BARRA SUPERIOR FIJA: PESTAÑAS + BUSCADOR -->
-                <div class="shrink-0 px-5 py-3.5 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3">
+                <div class="shrink-0 px-5 py-3 border-b border-white/[0.07] bg-[#131824] flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="tab-btn-active" onclick="SuperAdminApp.setTab('active')"
                             class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                             <span>Activos</span>
-                            <span id="tab-count-active" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                            <span id="tab-count-active" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/40">0</span>
                         </button>
 
                         <button type="button" id="tab-btn-pending" onclick="SuperAdminApp.setTab('pending')"
                             class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
                             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                             <span>Pendientes</span>
-                            <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                            <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/40">0</span>
                         </button>
 
                         <button type="button" id="tab-btn-suspended" onclick="SuperAdminApp.setTab('suspended')"
                             class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border">
                             <span class="w-2 h-2 rounded-full bg-rose-400"></span>
                             <span>Suspendidos</span>
-                            <span id="tab-count-suspended" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-950/60">0</span>
+                            <span id="tab-count-suspended" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/40">0</span>
                         </button>
                     </div>
 
                     <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
                         <input type="text" id="sa-search-input" oninput="SuperAdminApp.renderTable()"
                             placeholder="Buscar empresa, CIF, correo o ID..."
-                            class="w-full sm:w-64 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500">
+                            class="w-full sm:w-64 sa-surface-deep border rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-emerald-400/60">
                         <button type="button" onclick="SuperAdminApp.loadTenants()"
-                            class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
+                            class="shrink-0 bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border border-white/10 text-xs font-bold px-3.5 py-2 rounded-xl transition-all">
                             Actualizar
                         </button>
                     </div>
@@ -335,25 +431,26 @@
                 <!-- ÚNICA ZONA CON SCROLLBAR -->
                 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-auto sa-scroll">
                     <table class="w-full text-left border-collapse text-xs">
-                        <thead class="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-md text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                        <thead class="sticky top-0 z-10 bg-[#0b0f18]/95 backdrop-blur-md text-[10px] font-extrabold text-zinc-400 uppercase tracking-wider border-b border-white/[0.08]">
                             <tr>
                                 <th class="py-3 px-4">Empresa / ID CRM</th>
                                 <th class="py-3 px-3">Sector</th>
                                 <th class="py-3 px-3">Correo / Enlace Propio</th>
                                 <th class="py-3 px-3">Contrato PDF / Uso</th>
+                                <th class="py-3 px-3">Salesforce CRM</th>
                                 <th class="py-3 px-3">Vigencia (Máx. 3a)</th>
                                 <th class="py-3 px-3">Estado</th>
                                 <th class="py-3 px-4 text-right">Control</th>
                             </tr>
                         </thead>
-                        <tbody id="tenants-table-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+                        <tbody id="tenants-table-body" class="divide-y divide-white/[0.06] text-zinc-200"></tbody>
                     </table>
                 </div>
 
                 <!-- PIE FIJO -->
-                <div class="shrink-0 px-5 py-2.5 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
+                <div class="shrink-0 px-5 py-2.5 border-t border-white/[0.07] bg-[#0b0f18] flex items-center justify-between text-[11px] text-zinc-400">
                     <span id="sa-table-footer-info">Mostrando 0 registros</span>
-                    <span>Vigencia máxima por licencia: 3 años · Auditoría activa</span>
+                    <span>Vigencia máxima por licencia: 3 años · Control Add-on Salesforce y Auditoría activos</span>
                 </div>
             </section>
         </main>
@@ -361,24 +458,24 @@
 
     <!-- MODAL EXPEDIENTE INTEGRAL (3 PESTAÑAS: CONTRATO PDF | DATOS EMPRESA & ACCESO | HISTORIAL AUDITORÍA) -->
     <div id="contract-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="w-full max-w-5xl h-[90vh] sa-surface border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <!-- Cabecera del Modal -->
-            <div class="shrink-0 px-6 pt-4 pb-3 border-b border-slate-800 bg-slate-900 space-y-3">
+            <div class="shrink-0 px-6 pt-4 pb-3 border-b border-white/[0.08] bg-[#131824] space-y-3">
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div id="cm-header-logo" class="hidden w-12 h-10 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center p-1 shrink-0 overflow-hidden"></div>
+                        <div id="cm-header-logo" class="hidden w-12 h-10 rounded-lg sa-surface-deep border flex items-center justify-center p-1 shrink-0 overflow-hidden"></div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                                     Expediente Cliente
                                 </span>
-                                <span id="cm-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300"></span>
+                                <span id="cm-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-zinc-200"></span>
                             </div>
                             <h3 id="cm-title" class="text-base font-extrabold text-white mt-1 truncate">Expediente del Cliente</h3>
-                            <p id="cm-subtitle" class="text-[11px] text-slate-400 font-mono truncate"></p>
+                            <p id="cm-subtitle" class="text-[11px] text-zinc-400 font-mono truncate"></p>
                         </div>
                     </div>
-                    <button onclick="SuperAdminApp.closeContractModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
+                    <button onclick="SuperAdminApp.closeContractModal()" class="text-zinc-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
                 </div>
 
                 <!-- 3 Pestañas del Expediente -->
@@ -394,39 +491,39 @@
                     <button type="button" id="cm-tab-btn-audit" onclick="SuperAdminApp.setModalTab('audit')"
                         class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5">
                         <span>3. Historial de Cambios</span>
-                        <span id="cm-audit-count-pill" class="px-1.5 py-0.5 rounded bg-slate-950 text-[10px] font-mono">0</span>
+                        <span id="cm-audit-count-pill" class="px-1.5 py-0.5 rounded bg-black/40 text-[10px] font-mono">0</span>
                     </button>
                 </div>
             </div>
 
             <!-- PESTAÑA 1: CONTRATO PDF Y APROBACIÓN -->
             <div id="cm-pane-contract" class="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 overflow-y-auto sa-scroll">
-                <div class="lg:col-span-5 p-6 border-b lg:border-b-0 lg:border-r border-slate-800 space-y-5 text-xs">
+                <div class="lg:col-span-5 p-6 border-b lg:border-b-0 lg:border-r border-white/[0.08] space-y-4 text-xs">
                     <!-- Contrato PDF -->
-                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div class="p-4 rounded-xl sa-surface-deep border space-y-3">
                         <div class="flex items-center justify-between">
                             <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">Contrato en PDF</h4>
                             <span id="cm-contract-state" class="text-[10px] font-bold"></span>
                         </div>
 
-                        <p id="cm-contract-filename" class="text-[11px] text-slate-400 break-all">Sin archivo cargado.</p>
+                        <p id="cm-contract-filename" class="text-[11px] text-zinc-400 break-all">Sin archivo cargado.</p>
 
                         <input type="file" id="cm-pdf-input" accept="application/pdf,.pdf" class="hidden" onchange="SuperAdminApp.uploadContractFile(event)">
 
                         <div class="grid grid-cols-1 gap-2">
                             <button type="button" id="cm-btn-upload" onclick="document.getElementById('cm-pdf-input').click()"
-                                class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all">
+                                class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition-all">
                                 Subir / Reemplazar Contrato PDF
                             </button>
 
                             <button type="button" id="cm-btn-test-pdf" onclick="SuperAdminApp.generateTestPdf()"
-                                class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold transition-all">
+                                class="w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-cyan-300 border border-cyan-500/30 font-bold transition-all">
                                 Generar PDF de Prueba (1 clic · Desarrollo)
                             </button>
 
                             <div id="cm-contract-links" class="hidden flex items-center gap-2 pt-1">
                                 <a id="cm-download-link" href="#" target="_blank"
-                                    class="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
+                                    class="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 font-semibold">
                                     Descargar PDF
                                 </a>
                                 <button type="button" onclick="SuperAdminApp.deleteContractPdf()"
@@ -437,42 +534,57 @@
                         </div>
                     </div>
 
+                    <!-- Control Add-on Salesforce dentro del Expediente -->
+                    <div class="p-4 rounded-xl sa-surface-deep border border-cyan-500/25 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h4 class="font-extrabold text-cyan-300 text-xs uppercase tracking-wider">Módulo Add-on Salesforce</h4>
+                                <p id="cm-sf-desc" class="text-[11px] text-zinc-400 mt-0.5">Habilita o bloquea el botón Conectar de Salesforce en su CRM.</p>
+                            </div>
+                            <span id="cm-sf-status-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0"></span>
+                        </div>
+                        <button type="button" id="cm-sf-toggle-btn" onclick="SuperAdminApp.toggleSalesforceFromModal()"
+                            class="w-full py-2 px-3 rounded-xl font-extrabold text-xs transition-all border">
+                            Activar Salesforce CRM
+                        </button>
+                    </div>
+
                     <!-- Vigencia -->
-                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div class="p-4 rounded-xl sa-surface-deep border space-y-3">
                         <div class="flex items-center justify-between">
                             <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">Vigencia (Máx. 3 Años)</h4>
-                            <span id="cm-current-end" class="text-[10px] font-mono text-slate-400"></span>
+                            <span id="cm-current-end" class="text-[10px] font-mono text-zinc-400"></span>
                         </div>
 
-                        <div class="flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+                        <div class="flex items-center justify-between gap-3 bg-[#121724] border border-white/[0.08] rounded-xl p-2.5">
                             <button type="button" id="cm-years-minus" onclick="SuperAdminApp.stepModalYears(-1)"
-                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-base transition-all disabled:opacity-40">
+                                class="w-9 h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white font-black text-base transition-all disabled:opacity-40">
                                 &minus;
                             </button>
                             <div class="text-center">
                                 <div id="cm-years-display" class="text-lg font-extrabold text-white">1 Año</div>
-                                <div class="text-[10px] text-slate-400">Límite máximo: 3 años</div>
+                                <div class="text-[10px] text-zinc-400">Límite máximo: 3 años</div>
                             </div>
                             <button type="button" id="cm-years-plus" onclick="SuperAdminApp.stepModalYears(1)"
-                                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-base transition-all disabled:opacity-40">
+                                class="w-9 h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white font-black text-base transition-all disabled:opacity-40">
                                 +
                             </button>
                         </div>
 
-                        <div id="cm-active-years-hint" class="hidden text-[11px] text-slate-400">
+                        <div id="cm-active-years-hint" class="hidden text-[11px] text-zinc-400">
                             Para clientes ya activos o suspendidos, usa los botones <strong>-1a</strong> / <strong>+1a</strong> de la tabla para ajustar su vencimiento.
                         </div>
                     </div>
 
                     <!-- Aprobación -->
-                    <div id="cm-approval-box" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div id="cm-approval-box" class="p-4 rounded-xl sa-surface-deep border space-y-3">
                         <h4 class="font-extrabold text-white text-xs uppercase tracking-wider">Aprobación y Activación</h4>
 
-                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer">
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#121724] border border-white/[0.07] cursor-pointer">
                             <input type="checkbox" id="cm-allow-demo" onchange="SuperAdminApp.refreshApproveLock()" class="mt-0.5 accent-amber-500">
-                            <span class="text-[11px] text-slate-300">
+                            <span class="text-[11px] text-zinc-300">
                                 <strong class="text-amber-300">Activar como Cuenta Demo / Interna (sin PDF)</strong>
-                                <span class="block text-slate-400">Mostrará la etiqueta MODO DEMO hasta que se cargue el PDF definitivo.</span>
+                                <span class="block text-zinc-400">Mostrará la etiqueta MODO DEMO hasta que se cargue el PDF definitivo.</span>
                             </span>
                         </label>
 
@@ -481,12 +593,12 @@
                         </div>
 
                         <button type="button" id="cm-btn-approve" onclick="SuperAdminApp.approveFromModal()"
-                            class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold transition-all">
+                            class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold transition-all">
                             Aprobar y Enviar Enlace + Código al Correo
                         </button>
 
                         <button type="button" id="cm-btn-activate-direct" onclick="SuperAdminApp.activateDirectFromModal()"
-                            class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/30 font-bold transition-all">
+                            class="w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/30 font-bold transition-all">
                             Activar cuenta directamente (sin esperar código)
                         </button>
                     </div>
@@ -494,23 +606,23 @@
                     <div id="cm-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
                 </div>
 
-                <div class="lg:col-span-7 p-6 bg-slate-950/60 flex flex-col min-h-[420px]">
+                <div class="lg:col-span-7 p-6 bg-[#0a0d14] flex flex-col min-h-[420px]">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-extrabold text-slate-200">Vista Previa del Contrato PDF</span>
-                        <a id="cm-open-newtab" href="#" target="_blank" class="hidden text-[11px] font-bold text-blue-400 hover:underline">
+                        <span class="text-xs font-extrabold text-zinc-200">Vista Previa del Contrato PDF</span>
+                        <a id="cm-open-newtab" href="#" target="_blank" class="hidden text-[11px] font-bold text-cyan-400 hover:underline">
                             Abrir en pestaña nueva &nearr;
                         </a>
                     </div>
 
-                    <div id="cm-pdf-empty" class="flex-1 rounded-xl border border-dashed border-slate-700 bg-slate-900/60 flex flex-col items-center justify-center p-8 text-center space-y-2">
-                        <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center font-black text-sm">PDF</div>
-                        <p class="text-sm font-bold text-slate-200">Sin contrato PDF cargado</p>
-                        <p class="text-xs text-slate-400 max-w-sm">
+                    <div id="cm-pdf-empty" class="flex-1 rounded-xl border border-dashed border-white/15 bg-[#10141e]/70 flex flex-col items-center justify-center p-8 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-white/[0.06] text-zinc-400 flex items-center justify-center font-black text-sm">PDF</div>
+                        <p class="text-sm font-bold text-zinc-200">Sin contrato PDF cargado</p>
+                        <p class="text-xs text-zinc-400 max-w-sm">
                             Sube el contrato firmado en PDF o pulsa <strong>Generar PDF de Prueba</strong> para visualizarlo aquí y bloquear Razón Social y CIF/NIF en el panel del cliente.
                         </p>
                     </div>
 
-                    <iframe id="cm-pdf-iframe" class="hidden flex-1 w-full min-h-[440px] rounded-xl border border-slate-700 bg-white"></iframe>
+                    <iframe id="cm-pdf-iframe" class="hidden flex-1 w-full min-h-[440px] rounded-xl border border-white/15 bg-white"></iframe>
                 </div>
             </div>
 
@@ -522,27 +634,27 @@
                     </div>
 
                     <!-- Logotipo -->
-                    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                        <div id="sa-prof-logo-preview" class="w-24 h-16 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center p-2 shrink-0 overflow-hidden">
-                            <span class="text-[10px] text-slate-500 font-bold">Sin logo</span>
+                    <div class="p-4 rounded-xl sa-surface-deep border flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div id="sa-prof-logo-preview" class="w-24 h-16 rounded-xl bg-[#121724] border border-white/10 flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                            <span class="text-[10px] text-zinc-500 font-bold">Sin logo</span>
                         </div>
                         <div class="flex-1 w-full space-y-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logotipo de la Empresa (PNG transparente recomendado)</label>
-                                <span id="sa-prof-logo-date" class="text-[10px] text-slate-500 font-mono"></span>
+                                <label class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Logotipo de la Empresa (PNG transparente recomendado)</label>
+                                <span id="sa-prof-logo-date" class="text-[10px] text-zinc-500 font-mono"></span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <input type="file" id="sa-prof-logo-input" accept="image/*" class="hidden" onchange="SuperAdminApp.uploadClientLogo(event)">
                                 <button type="button" id="sa-btn-upload-logo" onclick="document.getElementById('sa-prof-logo-input').click()"
-                                    class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all">
+                                    class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition-all">
                                     Subir Logo
                                 </button>
                                 <button type="button" onclick="SuperAdminApp.clearClientLogo()"
-                                    class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition-all">
+                                    class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300 font-bold transition-all">
                                     Quitar
                                 </button>
                                 <input type="text" id="sa-prof-logo-url" oninput="SuperAdminApp.renderProfileLogoPreview(this.value)" placeholder="/api/company/logo/... o https://..."
-                                    class="flex-1 min-w-[200px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-blue-500 font-mono text-[11px]">
+                                    class="flex-1 min-w-[200px] bg-[#121724] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400/70 font-mono text-[11px]">
                             </div>
                         </div>
                     </div>
@@ -550,57 +662,57 @@
                     <!-- Datos Comerciales y Fiscales -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div class="sm:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nombre Comercial de la Empresa *</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Nombre Comercial de la Empresa *</label>
                             <input type="text" id="sa-prof-name" required
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teléfono / WhatsApp</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Teléfono / WhatsApp</label>
                             <input type="text" id="sa-prof-phone"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div class="sm:col-span-2">
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Razón Social Legal (Bloqueada al cliente con PDF)</label>
                             <input type="text" id="sa-prof-legal-name"
-                                class="w-full bg-slate-950 border border-amber-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-400">
+                                class="w-full sa-surface-deep border border-amber-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-400">
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">CIF / NIF / Tax ID (Bloqueado con PDF)</label>
                             <input type="text" id="sa-prof-tax-id"
-                                class="w-full font-mono bg-slate-950 border border-amber-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-400">
+                                class="w-full font-mono sa-surface-deep border border-amber-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-400">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sitio Web Oficial</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Sitio Web Oficial</label>
                             <input type="text" id="sa-prof-website" placeholder="https://..."
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Correo de Contacto</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Correo de Contacto</label>
                             <input type="email" id="sa-prof-email"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dirección Fiscal</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Dirección Fiscal</label>
                             <input type="text" id="sa-prof-address"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Código Postal</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Código Postal</label>
                             <input type="text" id="sa-prof-postal"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ciudad / Municipio</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Ciudad / Municipio</label>
                             <input type="text" id="sa-prof-city"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">País</label>
-                            <select id="sa-prof-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">País</label>
+                            <select id="sa-prof-country" class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                                 <option value="ES">España (ES)</option>
                                 <option value="MX">México (MX)</option>
                                 <option value="CO">Colombia (CO)</option>
@@ -611,8 +723,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Moneda</label>
-                            <select id="sa-prof-currency" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Moneda</label>
+                            <select id="sa-prof-currency" class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                                 <option value="EUR">EUR (€)</option>
                                 <option value="USD">USD ($)</option>
                                 <option value="MXN">MXN ($)</option>
@@ -621,8 +733,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Zona Horaria</label>
-                            <select id="sa-prof-timezone" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Zona Horaria</label>
+                            <select id="sa-prof-timezone" class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                                 <option value="Europe/Madrid">Europe/Madrid (CET)</option>
                                 <option value="Atlantic/Canary">Atlantic/Canary (WET)</option>
                                 <option value="America/Mexico_City">America/Mexico_City</option>
@@ -634,68 +746,68 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Beneficiario DSA (Meta)</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Beneficiario DSA (Meta)</label>
                             <input type="text" id="sa-prof-dsa-ben"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pagador DSA (Meta)</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Pagador DSA (Meta)</label>
                             <input type="text" id="sa-prof-dsa-pay"
-                                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-blue-500">
+                                class="w-full sa-surface-deep border rounded-xl px-3 py-2.5 text-white outline-none focus:border-emerald-400/70">
                         </div>
                     </div>
 
                     <div id="sa-prof-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
 
-                    <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
-                        <span id="sa-prof-updated-info" class="text-[11px] text-slate-400"></span>
+                    <div class="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                        <span id="sa-prof-updated-info" class="text-[11px] text-zinc-400"></span>
                         <button type="submit" id="sa-btn-save-profile"
-                            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-lg transition-all">
+                            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold shadow-lg transition-all">
                             Guardar y Sincronizar con CRM del Cliente
                         </button>
                     </div>
                 </form>
 
                 <!-- BLOQUE SEGURIDAD Y RESTABLECIMIENTO DE CONTRASEÑA DEL CLIENTE -->
-                <div class="max-w-4xl mx-auto p-5 rounded-2xl bg-slate-950 border border-sky-500/30 space-y-4 text-xs">
+                <div class="max-w-4xl mx-auto p-5 rounded-2xl sa-surface-deep border border-cyan-500/30 space-y-4 text-xs">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                                 Acceso y Seguridad
                             </span>
                             <h4 class="text-sm font-extrabold text-white mt-1.5">Cambiar / Generar Contraseña del Cliente</h4>
-                            <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                            <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
                                 Por seguridad (cifrado bcrypt), las contraseñas guardadas no se pueden leer. Si el cliente la perdió, asigna una nueva o genera una segura en 1 clic para entregársela.
                             </p>
                         </div>
                         <div class="text-right">
-                            <span class="block text-[10px] uppercase font-bold text-slate-500">Cuenta de acceso</span>
-                            <span id="sa-pass-email" class="font-mono text-[11px] font-bold text-sky-300">-</span>
+                            <span class="block text-[10px] uppercase font-bold text-zinc-500">Cuenta de acceso</span>
+                            <span id="sa-pass-email" class="font-mono text-[11px] font-bold text-cyan-300">-</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                         <div class="sm:col-span-6">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nueva contraseña manual (mín. 6 caracteres)</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Nueva contraseña manual (mín. 6 caracteres)</label>
                             <input type="text" id="sa-pass-input" placeholder="Ej. AccesoCliente2026!"
-                                class="w-full font-mono bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-sky-500">
+                                class="w-full font-mono bg-[#121724] border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-400/70">
                         </div>
                         <div class="sm:col-span-3">
                             <button type="button" id="sa-btn-set-pass" onclick="SuperAdminApp.resetClientPassword(false)"
-                                class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold transition-all">
+                                class="w-full py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold transition-all">
                                 Guardar contraseña
                             </button>
                         </div>
                         <div class="sm:col-span-3">
                             <button type="button" id="sa-btn-gen-pass" onclick="SuperAdminApp.resetClientPassword(true)"
-                                class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold transition-all">
+                                class="w-full py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold transition-all">
                                 Generar en 1 clic
                             </button>
                         </div>
                     </div>
 
-                    <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-300">
-                        <input type="checkbox" id="sa-pass-send-email" checked class="accent-sky-500">
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+                        <input type="checkbox" id="sa-pass-send-email" checked class="accent-cyan-400">
                         <span>Enviar también la nueva contraseña al correo del cliente (Resend)</span>
                     </label>
 
@@ -709,10 +821,10 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="text-sm font-extrabold text-white">Registro de Auditoría y Cambios</h4>
-                            <p class="text-[11px] text-slate-400">Muestra con fecha y hora exacta cada cambio hecho por el cliente o por SuperAdmin (incluyendo contraseñas, logotipo y contrato PDF).</p>
+                            <p class="text-[11px] text-zinc-400">Muestra con fecha y hora exacta cada cambio hecho por el cliente o por SuperAdmin (incluyendo Salesforce, contraseñas, logotipo y contrato PDF).</p>
                         </div>
                         <button type="button" onclick="SuperAdminApp.loadAuditLogs()"
-                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">
+                            class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 text-xs font-bold border border-white/10">
                             Recargar Historial
                         </button>
                     </div>
@@ -724,8 +836,8 @@
     </div>
 
     <!-- MODAL SUSPENDER CLIENTE -->
-    <div id="suspend-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div id="suspend-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md sa-surface border rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -733,12 +845,12 @@
                     </span>
                     <h3 id="suspend-modal-title" class="text-base font-extrabold text-white mt-2">Suspender empresa</h3>
                 </div>
-                <button onclick="SuperAdminApp.closeSuspendModal()" class="text-slate-400 hover:text-white text-lg font-bold leading-none">&times;</button>
+                <button onclick="SuperAdminApp.closeSuspendModal()" class="text-zinc-400 hover:text-white text-lg font-bold leading-none">&times;</button>
             </div>
 
-            <div class="text-xs text-slate-300 space-y-2 leading-relaxed">
+            <div class="text-xs text-zinc-300 space-y-2 leading-relaxed">
                 <p>Al suspender esta empresa:</p>
-                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                <ul class="list-disc pl-5 space-y-1 text-zinc-400">
                     <li>Se bloqueará su inicio de sesión y se cerrarán sus sesiones abiertas al instante.</li>
                     <li>Sus datos, leads y landings se conservan en la pestaña <strong>Suspendidos</strong> por si renueva.</li>
                     <li>Sus publicaciones orgánicas en Facebook/Instagram permanecen en su página.</li>
@@ -746,28 +858,28 @@
             </div>
 
             <div class="space-y-2.5">
-                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl sa-surface-deep border cursor-pointer text-xs">
                     <input type="checkbox" id="suspend-pause-meta" checked class="mt-0.5 accent-amber-500">
-                    <span class="text-slate-200">
+                    <span class="text-zinc-200">
                         <strong>Pausar campañas activas en Meta</strong>
-                        <span id="suspend-active-campaigns-note" class="block text-[11px] text-slate-400 mt-0.5">Evita que siga gastando presupuesto publicitario en Meta mientras está suspendida.</span>
+                        <span id="suspend-active-campaigns-note" class="block text-[11px] text-zinc-400 mt-0.5">Evita que siga gastando presupuesto publicitario en Meta mientras está suspendida.</span>
                     </span>
                 </label>
 
-                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl sa-surface-deep border cursor-pointer text-xs">
                     <input type="checkbox" id="suspend-disconnect-meta" checked class="mt-0.5 accent-amber-500">
-                    <span class="text-slate-200">
+                    <span class="text-zinc-200">
                         <strong>Desconectar página de Meta del CRM</strong>
-                        <span class="block text-[11px] text-slate-400 mt-0.5">Desuscribe los webhooks de su página en Meta y borra el token en StelaFunnels.</span>
+                        <span class="block text-[11px] text-zinc-400 mt-0.5">Desuscribe los webhooks de su página en Meta y borra el token en StelaFunnels.</span>
                     </span>
                 </label>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-2">
-                <button onclick="SuperAdminApp.closeSuspendModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <button onclick="SuperAdminApp.closeSuspendModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200">
                     Cancelar
                 </button>
-                <button id="suspend-confirm-btn" onclick="SuperAdminApp.confirmSuspend()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white">
+                <button id="suspend-confirm-btn" onclick="SuperAdminApp.confirmSuspend()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950">
                     Confirmar Suspensión
                 </button>
             </div>
@@ -775,8 +887,8 @@
     </div>
 
     <!-- MODAL ELIMINAR CLIENTE DEFINITIVAMENTE -->
-    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-lg bg-slate-900 border border-rose-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg sa-surface border border-rose-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">
@@ -784,73 +896,74 @@
                     </span>
                     <h3 id="delete-modal-title" class="text-base font-extrabold text-white mt-2">Eliminar empresa definitivamente</h3>
                 </div>
-                <button onclick="SuperAdminApp.closeDeleteModal()" class="text-slate-400 hover:text-white text-lg font-bold leading-none">&times;</button>
+                <button onclick="SuperAdminApp.closeDeleteModal()" class="text-zinc-400 hover:text-white text-lg font-bold leading-none">&times;</button>
             </div>
 
             <div id="delete-modal-summary" class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 space-y-1"></div>
 
-            <div class="text-xs text-slate-300 space-y-1.5">
+            <div class="text-xs text-zinc-300 space-y-1.5">
                 <p><strong>¿Qué ocurrirá?</strong></p>
-                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                <ul class="list-disc pl-5 space-y-1 text-zinc-400">
                     <li>Se <strong>desuscribirán y desconectarán automáticamente sus páginas de Meta</strong> y se revocarán los tokens guardados.</li>
                     <li>Se eliminarán permanentemente de PostgreSQL la empresa, su contrato PDF, historial de auditoría, usuarios, leads, landings y mensajes.</li>
                 </ul>
             </div>
 
-            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl sa-surface-deep border cursor-pointer text-xs">
                 <input type="checkbox" id="delete-pause-meta" checked class="mt-0.5 accent-rose-500">
-                <span class="text-slate-200">
+                <span class="text-zinc-200">
                     <strong>Pausar campañas activas en Meta antes de eliminar</strong>
-                    <span class="block text-[11px] text-slate-400 mt-0.5">Recomendado para evitar anuncios enviando tráfico a enlaces 404.</span>
+                    <span class="block text-[11px] text-zinc-400 mt-0.5">Recomendado para evitar anuncios enviando tráfico a enlaces 404.</span>
                 </span>
             </label>
 
             <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1.5">
+                <label class="block text-xs font-bold text-zinc-300 mb-1.5">
                     Escribe <span class="font-mono text-rose-400">ELIMINAR</span> para habilitar el borrado definitivo:
                 </label>
                 <input type="text" id="delete-confirm-input" oninput="SuperAdminApp.onDeleteInput()" placeholder="ELIMINAR"
-                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white outline-none focus:border-rose-500">
+                    class="w-full sa-surface-deep border rounded-xl px-3.5 py-2.5 text-xs font-mono text-white outline-none focus:border-rose-500">
             </div>
 
             <div id="delete-modal-error" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold"></div>
 
             <div class="flex items-center justify-end gap-2 pt-2">
-                <button onclick="SuperAdminApp.closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <button onclick="SuperAdminApp.closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200">
                     Cancelar
                 </button>
                 <button id="delete-confirm-btn" disabled onclick="SuperAdminApp.confirmDelete()"
-                    class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all">
+                    class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all">
                     Eliminar Definitivamente
                 </button>
             </div>
         </div>
     </div>
+
     <!-- MODAL CALENDARIOS GLOBALES (CLOSER DE VENTAS Y SOPORTE) -->
     <div id="global-calendars-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-            <div class="shrink-0 px-6 py-4 border-b border-slate-800 flex items-start justify-between gap-4">
+        <div class="w-full max-w-5xl h-[90vh] sa-surface border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="shrink-0 px-6 py-4 border-b border-white/[0.08] bg-[#131824] flex items-start justify-between gap-4">
                 <div>
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">Agenda Global StelaFunnels</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Agenda Global StelaFunnels</span>
                     <h3 class="text-base font-extrabold text-white mt-1.5">Calendarios de Closer de Ventas y Soporte Técnico</h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Si dejas el campo Calendly vacío, funciona el motor nativo de StelaFunnels (0 €/mes). Si pegas una URL de Calendly, la web y el botón Soporte incrustarán Calendly automáticamente.</p>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Si dejas el campo Calendly vacío, funciona el motor nativo de StelaFunnels (0 €/mes). Si pegas una URL de Calendly, la web y el botón Soporte incrustarán Calendly automáticamente.</p>
                 </div>
-                <button type="button" onclick="SuperAdminApp.closeGlobalCalendarsModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
+                <button type="button" onclick="SuperAdminApp.closeGlobalCalendarsModal()" class="text-zinc-400 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
             </div>
 
             <div class="flex-1 min-h-0 overflow-y-auto sa-scroll p-6 space-y-6 text-xs">
                 <div id="gc-feedback" class="hidden p-3 rounded-xl border text-xs font-semibold"></div>
                 <div id="gc-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
 
-                <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
-                    <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Citas Globales Recientes (Ventas &amp; Soporte)</h4>
-                        <button type="button" onclick="SuperAdminApp.loadGlobalCalendars()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px]">Actualizar</button>
+                <div class="sa-surface-deep border rounded-2xl overflow-hidden">
+                    <div class="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300">Citas Globales Recientes (Ventas &amp; Soporte)</h4>
+                        <button type="button" onclick="SuperAdminApp.loadGlobalCalendars()" class="px-3 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 font-bold text-[11px]">Actualizar</button>
                     </div>
                     <div class="overflow-x-auto sa-scroll">
                         <table class="w-full text-left border-collapse text-xs min-w-[680px]">
                             <thead>
-                                <tr class="bg-slate-900 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                                <tr class="bg-[#121724] text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/[0.07]">
                                     <th class="p-3">Fecha / Hora</th>
                                     <th class="p-3">Agenda</th>
                                     <th class="p-3">Contacto</th>
@@ -858,7 +971,7 @@
                                     <th class="p-3 text-right">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody id="gc-apts-tbody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+                            <tbody id="gc-apts-tbody" class="divide-y divide-white/[0.06] text-zinc-200"></tbody>
                         </table>
                     </div>
                 </div>
@@ -962,15 +1075,15 @@
                 const configs = {
                     active: {
                         on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-[#0a0d14] text-zinc-400 border-white/[0.08] hover:text-white hover:border-white/20'
                     },
                     pending: {
                         on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-amber-500/15 text-amber-300 border-amber-500/40',
-                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-[#0a0d14] text-zinc-400 border-white/[0.08] hover:text-white hover:border-white/20'
                     },
                     suspended: {
                         on: 'px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 border bg-rose-500/15 text-rose-300 border-rose-500/40',
-                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                        off: 'px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border bg-[#0a0d14] text-zinc-400 border-white/[0.08] hover:text-white hover:border-white/20'
                     }
                 };
                 ['active', 'pending', 'suspended'].forEach(k => {
@@ -983,8 +1096,8 @@
                 if (!['contract', 'profile', 'audit'].includes(tabKey)) return;
                 this.activeModalTab = tabKey;
 
-                const onCls = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition-all bg-blue-600/20 text-blue-300 border-blue-500/40 flex items-center gap-1.5';
-                const offCls = 'px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all bg-slate-950 text-slate-400 border-slate-800 hover:text-white flex items-center gap-1.5';
+                const onCls = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition-all bg-emerald-500/15 text-emerald-300 border-emerald-500/40 flex items-center gap-1.5';
+                const offCls = 'px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all bg-[#0a0d14] text-zinc-400 border-white/[0.08] hover:text-white flex items-center gap-1.5';
 
                 ['contract', 'profile', 'audit'].forEach(k => {
                     const btn = document.getElementById(`cm-tab-btn-${k}`);
@@ -1068,7 +1181,7 @@
                 box.innerHTML = `
                     ${html}
                     <button type="button" onclick="document.getElementById('approval-feedback').classList.add('hidden')"
-                        class="absolute top-2.5 right-3 text-slate-300 hover:text-white text-lg font-bold leading-none">&times;</button>
+                        class="absolute top-2.5 right-3 text-zinc-300 hover:text-white text-lg font-bold leading-none">&times;</button>
                 `;
                 box.classList.remove('hidden');
             },
@@ -1078,7 +1191,7 @@
                 const styles = {
                     success: 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300',
                     error: 'p-3 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300',
-                    info: 'p-3 rounded-xl text-xs font-semibold bg-sky-500/15 border border-sky-500/30 text-sky-300'
+                    info: 'p-3 rounded-xl text-xs font-semibold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300'
                 };
                 box.className = styles[type] || styles.info;
                 box.textContent = msg;
@@ -1090,7 +1203,7 @@
                 const styles = {
                     success: 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300',
                     error: 'p-3 rounded-xl text-xs font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300',
-                    info: 'p-3 rounded-xl text-xs font-semibold bg-sky-500/15 border border-sky-500/30 text-sky-300'
+                    info: 'p-3 rounded-xl text-xs font-semibold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300'
                 };
                 box.className = styles[type] || styles.info;
                 box.textContent = msg;
@@ -1100,9 +1213,9 @@
             formatContractBadge(t) {
                 if (t.has_contract) {
                     if (t.is_test_contract) {
-                        return `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold">PDF Prueba ✓</span>`;
+                        return `<span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">PDF Prueba ✓</span>`;
                     }
-                    return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">PDF Oficial ✓</span>`;
+                    return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">PDF Oficial ✓</span>`;
                 }
                 if (t.is_demo) {
                     return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-extrabold">MODO DEMO</span>`;
@@ -1110,17 +1223,50 @@
                 return `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Sin PDF</span>`;
             },
 
+            formatSalesforceToggleCell(t) {
+                const enabled = Boolean(t.salesforce_enabled);
+                const connected = Boolean(t.salesforce_connected);
+                const nextVal = enabled ? 'false' : 'true';
+                const trackCls = enabled
+                    ? 'bg-emerald-500 border-emerald-400'
+                    : 'bg-zinc-800 border-white/15';
+                const knobCls = enabled ? 'translate-x-4 bg-white' : 'translate-x-0.5 bg-zinc-400';
+
+                return `
+                    <div class="space-y-1">
+                        <button type="button"
+                            onclick="SuperAdminApp.toggleSalesforceAccess('${esc(t.id)}', ${nextVal})"
+                            title="${enabled ? 'Clic para bloquear Salesforce a este cliente' : 'Clic para habilitar el botón Conectar de Salesforce a este cliente'}"
+                            class="inline-flex items-center gap-2 group">
+                            <span class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${trackCls}">
+                                <span class="inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${knobCls}"></span>
+                            </span>
+                            <span class="text-[11px] font-extrabold ${enabled ? 'text-emerald-300' : 'text-zinc-400 group-hover:text-zinc-200'}">
+                                ${enabled ? 'Activo' : 'Bloqueado'}
+                            </span>
+                        </button>
+                        <div>
+                            ${enabled
+                                ? (connected
+                                    ? '<span class="text-[10px] font-bold text-cyan-300">Conectado ✓</span>'
+                                    : '<span class="text-[10px] text-zinc-500">Listo para conectar</span>')
+                                : '<span class="text-[10px] text-zinc-500">Marca de agua en CRM</span>'}
+                        </div>
+                    </div>
+                `;
+            },
+
             formatRenewalBadge(tenant) {
                 const isPending = tenant.subscription_status === 'pending';
                 if (isPending && !tenant.current_period_end) {
                     const y = tenant.contract_years || 1;
                     return `<span class="text-amber-300 text-[11px] font-bold">Pendiente (${y} ${y === 1 ? 'año' : 'años'})</span>
-                            <span class="block text-[10px] text-slate-400">Esperando aprobación</span>`;
+                            <span class="block text-[10px] text-zinc-400">Esperando aprobación</span>`;
                 }
 
                 const rawEnd = tenant.current_period_end;
                 if (!rawEnd) {
-                    return `<span class="text-slate-400 text-[11px]">Sin fecha</span>`;
+                    return `<span class="text-zinc-400 text-[11px]">Sin fecha</span>`;
                 }
 
                 const endDate = new Date(rawEnd);
@@ -1136,7 +1282,7 @@
                 } else if (diffDays <= 30) {
                     statusLine = `<span class="block text-[10px] text-amber-400 font-bold">Quedan ${diffDays}d</span>`;
                 } else {
-                    statusLine = `<span class="block text-[10px] text-slate-400">${diffDays}d (~${yearsLeft}a)</span>`;
+                    statusLine = `<span class="block text-[10px] text-zinc-400">${diffDays}d (~${yearsLeft}a)</span>`;
                 }
 
                 return `
@@ -1148,12 +1294,12 @@
                         <div class="flex items-center gap-1">
                             <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', -1)"
                                 title="Restar 1 año de vigencia"
-                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 text-[10px] font-extrabold">
+                                class="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-rose-300 border border-white/10 text-[10px] font-extrabold">
                                 -1a
                             </button>
                             <button type="button" onclick="SuperAdminApp.adjustYears('${esc(tenant.id)}', 1)"
                                 ${atMax ? 'disabled title="Máximo de 3 años alcanzado"' : 'title="Sumar 1 año (máx. 3 años)"'}
-                                class="px-2 py-0.5 rounded bg-blue-500/20 hover:bg-blue-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-blue-300 border border-blue-500/30 text-[10px] font-extrabold">
+                                class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-cyan-300 border border-cyan-500/30 text-[10px] font-extrabold">
                                 +1a
                             </button>
                         </div>
@@ -1165,12 +1311,12 @@
                 if (t.subscription_status === 'pending') {
                     if (t.activation_code) {
                         return `
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 whitespace-nowrap">
                                 Código enviado
                             </span>
                             <div class="mt-1 flex items-center gap-1">
-                                <span class="font-mono text-[10px] font-extrabold tracking-widest bg-slate-950 border border-slate-700 px-1.5 py-0.5 rounded text-amber-300">${esc(t.activation_code)}</span>
-                                <button onclick="SuperAdminApp.copyCode('${esc(t.activation_code)}')" class="text-[10px] text-sky-400 hover:underline font-bold">Copiar</button>
+                                <span class="font-mono text-[10px] font-extrabold tracking-widest bg-[#0a0d14] border border-white/15 px-1.5 py-0.5 rounded text-amber-300">${esc(t.activation_code)}</span>
+                                <button onclick="SuperAdminApp.copyCode('${esc(t.activation_code)}')" class="text-[10px] text-cyan-400 hover:underline font-bold">Copiar</button>
                             </div>
                         `;
                     }
@@ -1187,6 +1333,38 @@
                         ${active ? 'Activo' : 'Suspendido'}
                     </span>
                 `;
+            },
+
+            async toggleSalesforceAccess(tenantId, enabled) {
+                try {
+                    const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(tenantId)}/salesforce-access`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ enabled: Boolean(enabled) })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        alert(data.error || 'No se pudo actualizar el acceso a Salesforce.');
+                        return;
+                    }
+                    this.showNotice(
+                        enabled ? 'success' : 'warning',
+                        `<strong>${esc(data.message || 'Acceso a Salesforce actualizado.')}</strong>`
+                    );
+                    await this.loadTenants();
+                    if (this.activeContractTenantId === tenantId) {
+                        this.renderContractModalContent();
+                    }
+                } catch (err) {
+                    alert('Error de conexión al cambiar el acceso a Salesforce.');
+                }
+            },
+
+            toggleSalesforceFromModal() {
+                if (!this.activeContractTenantId) return;
+                const t = this.tenantsMap[this.activeContractTenantId];
+                if (!t) return;
+                this.toggleSalesforceAccess(t.id, !Boolean(t.salesforce_enabled));
             },
 
             async updateIndustry(tenantId, newIndustry) {
@@ -1225,16 +1403,37 @@
                 }
             },
 
+            updateKpiBar() {
+                const activeCount = this.tenantsList.filter(t => t.subscription_status === 'active').length;
+                const pendingCount = this.tenantsList.filter(t => t.subscription_status === 'pending').length;
+                const suspendedCount = this.tenantsList.filter(t => t.subscription_status === 'suspended').length;
+                const sfEnabledCount = this.tenantsList.filter(t => Boolean(t.salesforce_enabled)).length;
+                const sfConnectedCount = this.tenantsList.filter(t => Boolean(t.salesforce_enabled && t.salesforce_connected)).length;
+                const totalLeads = this.tenantsList.reduce((acc, t) => acc + (Number(t.leads_count) || 0), 0);
+
+                document.getElementById('tab-count-active').textContent = activeCount;
+                document.getElementById('tab-count-pending').textContent = pendingCount;
+                document.getElementById('tab-count-suspended').textContent = suspendedCount;
+
+                const setT = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                setT('kpi-active', activeCount);
+                setT('kpi-pending', pendingCount);
+                setT('kpi-suspended', suspendedCount);
+                setT('kpi-sf-enabled', sfEnabledCount);
+                setT('kpi-sf-connected', `${sfConnectedCount} conectada${sfConnectedCount === 1 ? '' : 's'}`);
+                setT('kpi-total-leads', `${totalLeads.toLocaleString('es-ES')} leads totales`);
+            },
+
             async loadTenants() {
                 const tbody = document.getElementById('tenants-table-body');
-                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Cargando clientes...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-zinc-400">Cargando clientes...</td></tr>';
 
                 try {
                     const res = await fetch('/api/superadmin/tenants');
                     const data = await res.json();
 
                     if (!data.success) {
-                        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-400">${esc(data.error || 'Error cargando lista.')}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-400">${esc(data.error || 'Error cargando lista.')}</td></tr>`;
                         return;
                     }
 
@@ -1242,13 +1441,10 @@
                     this.tenantsMap = {};
                     this.tenantsList.forEach(t => { this.tenantsMap[t.id] = t; });
 
-                    document.getElementById('tab-count-active').textContent = this.tenantsList.filter(t => t.subscription_status === 'active').length;
-                    document.getElementById('tab-count-pending').textContent = this.tenantsList.filter(t => t.subscription_status === 'pending').length;
-                    document.getElementById('tab-count-suspended').textContent = this.tenantsList.filter(t => t.subscription_status === 'suspended').length;
-
+                    this.updateKpiBar();
                     this.renderTable();
                 } catch (err) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-rose-400">Error de red al consultar clientes.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-rose-400">Error de red al consultar clientes.</td></tr>';
                 }
             },
 
@@ -1271,7 +1467,7 @@
                 }
 
                 if (!filtered.length) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="p-10 text-center text-slate-400">No hay clientes ${tabNames[this.activeTab] || ''} que coincidan con el filtro.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-10 text-center text-zinc-400">No hay clientes ${tabNames[this.activeTab] || ''} que coincidan con el filtro.</td></tr>`;
                     return;
                 }
 
@@ -1287,15 +1483,15 @@
                         .join('');
 
                     const metaBadge = t.meta_connected
-                        ? '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold">Meta ✓</span>'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[9px] font-bold">Meta ✓</span>'
                         : '';
                     const logoBadge = t.logo_url
-                        ? '<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[9px] font-bold">Logo ✓</span>'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[9px] font-bold">Logo ✓</span>'
                         : '';
 
                     let actionButtons = `
                         <button onclick="SuperAdminApp.openContractModal('${esc(t.id)}', 'contract')"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPending ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40' : 'bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 border border-blue-500/30'} transition-all">
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPending ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40' : 'bg-white/[0.06] text-zinc-100 hover:bg-white/[0.12] border border-white/10'} transition-all">
                             ${isPending ? 'Expediente / Aprobar' : 'Expediente'}
                         </button>
                     `;
@@ -1314,39 +1510,40 @@
 
                     actionButtons += `
                         <button onclick="SuperAdminApp.openDeleteModal('${esc(t.id)}')"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600/20 text-rose-300 hover:bg-rose-600/35 border border-rose-500/40 transition-all">
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 border border-rose-500/30 transition-all">
                             Eliminar
                         </button>
                     `;
 
                     return `
-                        <tr class="hover:bg-slate-800/40 transition-colors">
+                        <tr class="hover:bg-white/[0.025] transition-colors">
                             <td class="py-3 px-4 max-w-[205px]">
                                 <div class="font-bold text-white truncate" title="${esc(t.name)}">${esc(t.name)}</div>
-                                <div class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">${esc(t.id)}${t.tax_id ? ` · ${esc(t.tax_id)}` : ''}</div>
+                                <div class="font-mono text-[10px] text-zinc-400 mt-0.5 truncate">${esc(t.id)}${t.tax_id ? ` · ${esc(t.tax_id)}` : ''}</div>
                             </td>
                             <td class="py-3 px-3">
                                 <div class="flex items-center gap-1.5">
                                     <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20" style="background:${sectorInfo.color};"></span>
                                     <select onchange="SuperAdminApp.updateIndustry('${esc(t.id)}', this.value)"
-                                        class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-white outline-none focus:border-blue-500">
+                                        class="sa-surface-deep border rounded-lg px-2 py-1 text-[11px] font-semibold text-white outline-none focus:border-emerald-400/70">
                                         ${sectorOptionsHtml}
                                     </select>
                                 </div>
                             </td>
-                            <td class="py-3 px-3 max-w-[230px]">
-                                <div class="font-mono text-[11px] text-blue-300 truncate" title="${esc(t.admin_email || '')}">${esc(t.admin_email || '-')}</div>
+                            <td class="py-3 px-3 max-w-[225px]">
+                                <div class="font-mono text-[11px] text-cyan-300 truncate" title="${esc(t.admin_email || '')}">${esc(t.admin_email || '-')}</div>
                                 <div class="flex items-center gap-1.5 mt-0.5">
-                                    <a href="${esc(clientUrl)}" target="_blank" class="font-mono text-[10px] text-slate-400 hover:text-white truncate max-w-[140px]" title="${esc(clientUrl)}">/${esc(sectorInfo.slug)}/${esc(t.id)}</a>
+                                    <a href="${esc(clientUrl)}" target="_blank" class="font-mono text-[10px] text-zinc-400 hover:text-white truncate max-w-[135px]" title="${esc(clientUrl)}">/${esc(sectorInfo.slug)}/${esc(t.id)}</a>
                                     <button type="button" onclick="SuperAdminApp.copyText('${esc(clientUrl)}', 'Enlace del cliente copiado')" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Copiar</button>
                                 </div>
                             </td>
                             <td class="py-3 px-3">
                                 <div class="flex items-center gap-1 flex-wrap">${this.formatContractBadge(t)} ${metaBadge} ${logoBadge}</div>
-                                <div class="text-[10px] text-slate-400 mt-1 whitespace-nowrap">
+                                <div class="text-[10px] text-zinc-400 mt-1 whitespace-nowrap">
                                     ${t.leads_count || 0} leads · ${t.sites_count || 0} sitios · ${t.audit_count || 0} camb.
                                 </div>
                             </td>
+                            <td class="py-3 px-3 whitespace-nowrap">${this.formatSalesforceToggleCell(t)}</td>
                             <td class="py-3 px-3 whitespace-nowrap">${this.formatRenewalBadge(t)}</td>
                             <td class="py-3 px-3">${this.formatStatusBadge(t)}</td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
@@ -1431,6 +1628,29 @@
                 const stBadge = document.getElementById('cm-status-badge');
                 stBadge.textContent = isPending ? 'Pendiente' : (t.subscription_status === 'active' ? 'Activo' : 'Suspendido');
 
+                // Estado Add-on Salesforce dentro del expediente
+                const sfEnabled = Boolean(t.salesforce_enabled);
+                const sfPill = document.getElementById('cm-sf-status-pill');
+                const sfBtn = document.getElementById('cm-sf-toggle-btn');
+                const sfDesc = document.getElementById('cm-sf-desc');
+                if (sfPill) {
+                    sfPill.textContent = sfEnabled ? 'HABILITADO' : 'BLOQUEADO';
+                    sfPill.className = sfEnabled
+                        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0'
+                        : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-white/10 shrink-0';
+                }
+                if (sfDesc) {
+                    sfDesc.textContent = sfEnabled
+                        ? (t.salesforce_connected ? 'Habilitado y conectado con su instancia Salesforce.' : 'Botón Conectar desbloqueado en su Launchpad.')
+                        : 'El cliente ve Salesforce como marca de agua con botón Solicitar activación.';
+                }
+                if (sfBtn) {
+                    sfBtn.textContent = sfEnabled ? 'Bloquear módulo Salesforce' : 'Habilitar módulo Salesforce (Desbloquear Conectar)';
+                    sfBtn.className = sfEnabled
+                        ? 'w-full py-2 px-3 rounded-xl font-bold text-xs transition-all border bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/30'
+                        : 'w-full py-2 px-3 rounded-xl font-extrabold text-xs transition-all border bg-cyan-500 hover:bg-cyan-400 text-slate-950 border-cyan-400';
+                }
+
                 const stateEl = document.getElementById('cm-contract-state');
                 const fileEl = document.getElementById('cm-contract-filename');
                 const linksBox = document.getElementById('cm-contract-links');
@@ -1443,7 +1663,7 @@
 
                 if (t.has_contract) {
                     stateEl.innerHTML = t.is_test_contract
-                        ? '<span class="text-sky-300">PDF Prueba cargado</span>'
+                        ? '<span class="text-cyan-300">PDF Prueba cargado</span>'
                         : '<span class="text-emerald-300">Contrato oficial ✓</span>';
                     const sizeKb = t.contract_file_size ? ` (${Math.max(1, Math.round(t.contract_file_size / 1024))} KB)` : '';
                     fileEl.textContent = `${t.contract_filename || 'contrato.pdf'}${sizeKb}`;
@@ -1528,7 +1748,7 @@
                 if (clean) {
                     box.innerHTML = `<img src="${esc(clean)}" alt="Logo" class="max-h-full max-w-full object-contain bg-transparent" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-400 font-bold\\'>Error URL</span>'">`;
                 } else {
-                    box.innerHTML = '<span class="text-[10px] text-slate-500 font-bold">Sin logo</span>';
+                    box.innerHTML = '<span class="text-[10px] text-zinc-500 font-bold">Sin logo</span>';
                 }
             },
 
@@ -1677,13 +1897,13 @@
                     resultBox.className = 'p-3.5 rounded-xl border bg-emerald-500/15 border-emerald-500/30 text-emerald-200 text-xs space-y-2';
                     resultBox.innerHTML = `
                         <p class="font-bold text-emerald-300">${esc(data.message)}</p>
-                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121724] border border-white/10 rounded-xl px-3 py-2">
                             <div>
-                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Contraseña asignada para ${esc(data.email || 'cliente')}</span>
+                                <span class="text-[10px] uppercase font-bold text-zinc-400 block">Contraseña asignada para ${esc(data.email || 'cliente')}</span>
                                 <span class="font-mono text-sm font-extrabold text-amber-300 select-all">${esc(data.plainPassword)}</span>
                             </div>
                             <button type="button" onclick="SuperAdminApp.copyLastResetPassword()"
-                                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition-all">
+                                class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold transition-all">
                                 Copiar contraseña
                             </button>
                         </div>
@@ -1706,7 +1926,7 @@
             async loadAuditLogs() {
                 if (!this.activeContractTenantId) return;
                 const listEl = document.getElementById('cm-audit-list');
-                listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Cargando historial de cambios...</div>';
+                listEl.innerHTML = '<div class="p-6 text-center text-xs text-zinc-400">Cargando historial de cambios...</div>';
 
                 try {
                     const res = await fetch(`/api/superadmin/tenants/${encodeURIComponent(this.activeContractTenantId)}/audit`);
@@ -1722,8 +1942,8 @@
 
                     if (!logs.length) {
                         listEl.innerHTML = `
-                            <div class="p-8 rounded-xl border border-dashed border-slate-700 text-center text-xs text-slate-400">
-                                Todavía no hay eventos registrados en el historial de esta empresa. A partir de ahora, cualquier cambio en Mi Empresa, contraseñas, logotipo o contrato PDF quedará registrado aquí con fecha y hora exacta.
+                            <div class="p-8 rounded-xl border border-dashed border-white/15 text-center text-xs text-zinc-400">
+                                Todavía no hay eventos registrados en el historial de esta empresa. A partir de ahora, cualquier cambio en Mi Empresa, Salesforce, contraseñas, logotipo o contrato PDF quedará registrado aquí con fecha y hora exacta.
                             </div>
                         `;
                         return;
@@ -1733,29 +1953,29 @@
                         const isClient = log.actor_role === 'client';
                         const actorBadge = isClient
                             ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">Cliente</span>'
-                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30">SuperAdmin</span>';
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">SuperAdmin</span>';
 
                         const changesArr = Array.isArray(log.changes) ? log.changes : [];
                         const changesHtml = changesArr.length > 0
-                            ? `<div class="mt-2.5 pt-2.5 border-t border-slate-800 space-y-1.5">
+                            ? `<div class="mt-2.5 pt-2.5 border-t border-white/[0.07] space-y-1.5">
                                 ${changesArr.map(ch => `
-                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 text-[11px] bg-slate-900/80 border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                                        <span class="sm:col-span-3 font-bold text-slate-300">${esc(ch.label || ch.field)}</span>
-                                        <span class="sm:col-span-4 text-rose-300/80 break-all"><span class="text-[9px] uppercase text-slate-500 mr-1">Antes:</span>${esc(ch.oldValue || '(vacío)')}</span>
-                                        <span class="sm:col-span-5 text-emerald-300 break-all"><span class="text-[9px] uppercase text-slate-500 mr-1">Nuevo:</span>${esc(ch.newValue || '(vacío)')}</span>
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 text-[11px] bg-[#121724] border border-white/[0.06] rounded-lg px-2.5 py-1.5">
+                                        <span class="sm:col-span-3 font-bold text-zinc-300">${esc(ch.label || ch.field)}</span>
+                                        <span class="sm:col-span-4 text-rose-300/80 break-all"><span class="text-[9px] uppercase text-zinc-500 mr-1">Antes:</span>${esc(ch.oldValue || '(vacío)')}</span>
+                                        <span class="sm:col-span-5 text-emerald-300 break-all"><span class="text-[9px] uppercase text-zinc-500 mr-1">Nuevo:</span>${esc(ch.newValue || '(vacío)')}</span>
                                     </div>
                                 `).join('')}
                                </div>`
                             : '';
 
                         return `
-                            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+                            <div class="p-4 rounded-xl sa-surface-deep border">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         ${actorBadge}
-                                        <span class="font-mono text-[11px] text-slate-300">${esc(log.actor_email || '-')}</span>
+                                        <span class="font-mono text-[11px] text-zinc-300">${esc(log.actor_email || '-')}</span>
                                     </div>
-                                    <span class="font-mono text-[11px] text-slate-400">${esc(fmtDateTime(log.created_at))}</span>
+                                    <span class="font-mono text-[11px] text-zinc-400">${esc(fmtDateTime(log.created_at))}</span>
                                 </div>
                                 <p class="text-xs font-semibold text-white mt-2">${esc(log.summary || log.action)}</p>
                                 ${changesHtml}
@@ -1888,12 +2108,12 @@
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="space-y-1">
                                     <p class="font-extrabold text-emerald-300">¡Enlace y código enviados por correo a ${esc(data.email)}!</p>
-                                    <p class="text-slate-300">Empresa: <strong>${esc(data.companyName)}</strong> · Vigencia: <strong>${data.years} ${data.years === 1 ? 'año' : 'años'}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
-                                    <p class="text-[11px] text-slate-300">Enlace de activación: <a href="${esc(activateUrl)}" target="_blank" class="font-mono text-emerald-300 underline break-all">${esc(activateUrl)}</a></p>
+                                    <p class="text-zinc-300">Empresa: <strong>${esc(data.companyName)}</strong> · Vigencia: <strong>${data.years} ${data.years === 1 ? 'año' : 'años'}</strong> · Código: <span class="font-mono font-black text-amber-300 tracking-widest">${esc(data.activationCode)}</span></p>
+                                    <p class="text-[11px] text-zinc-300">Enlace de activación: <a href="${esc(activateUrl)}" target="_blank" class="font-mono text-emerald-300 underline break-all">${esc(activateUrl)}</a></p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar Enlace</button>
-                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar Código</button>
+                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold">Copiar Enlace</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Copiar Código</button>
                                 </div>
                             </div>
                         `);
@@ -1901,13 +2121,13 @@
                         this.showNotice('warning', `
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="space-y-1">
-                                    <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-slate-950 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
+                                    <p class="font-extrabold text-amber-300">Código generado para ${esc(data.companyName)} (${esc(data.email)}): <span class="font-mono text-sm tracking-widest bg-black/40 px-2 py-0.5 rounded">${esc(data.activationCode)}</span></p>
                                     <p class="text-[11px] text-amber-100">Enlace de activación: <a href="${esc(activateUrl)}" target="_blank" class="font-mono underline break-all">${esc(activateUrl)}</a></p>
                                     <p class="text-amber-100/80">${esc(data.emailError || 'El correo no pudo enviarse automáticamente. Cópialo y entrégalo al cliente.')}</p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Copiar Enlace</button>
-                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Copiar Código</button>
+                                    <button onclick="SuperAdminApp.copyText('${esc(activateUrl)}', 'Enlace de activación copiado')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold">Copiar Enlace</button>
+                                    <button onclick="SuperAdminApp.copyCode('${esc(data.activationCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold">Copiar Código</button>
                                 </div>
                             </div>
                         `);
@@ -2130,10 +2350,10 @@
                             <span>${esc(data.message)} · URL: <a href="${esc(url)}" target="_blank" class="font-mono underline">${esc(url)}</a></span>
                             <div class="flex items-center gap-2">
                                 ${startMode === 'pending'
-                                    ? `<button type="button" onclick="SuperAdminApp.openContractModal('${esc(data.tenant.id)}', 'contract')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Abrir Expediente / Subir PDF</button>`
+                                    ? `<button type="button" onclick="SuperAdminApp.openContractModal('${esc(data.tenant.id)}', 'contract')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold">Abrir Expediente / Subir PDF</button>`
                                     : ''
                                 }
-                                <button type="button" onclick="SuperAdminApp.copyText('${esc(url)}', 'Enlace del cliente copiado')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Copiar URL</button>
+                                <button type="button" onclick="SuperAdminApp.copyText('${esc(url)}', 'Enlace del cliente copiado')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Copiar URL</button>
                             </div>
                         `;
                         fb.classList.remove('hidden');
@@ -2176,7 +2396,6 @@
             }
         };
 
-        
         Object.assign(SuperAdminApp, {
             globalCalendars: [],
             globalAppointments: [],
@@ -2208,7 +2427,7 @@
             async loadGlobalCalendars() {
                 const grid = document.getElementById('gc-cards-grid');
                 if (grid) {
-                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-slate-400">Cargando calendarios globales...</div>';
+                    grid.innerHTML = '<div class="col-span-full p-6 text-center text-zinc-400">Cargando calendarios globales...</div>';
                 }
                 try {
                     const res = await fetch('/api/calendar/global');
@@ -2237,56 +2456,56 @@
                     const pubUrl = window.location.origin + '/c/' + encodeURIComponent(c.slug);
                     const daysSet = Array.isArray(c.working_days) ? c.working_days.map(Number) : [1, 2, 3, 4, 5];
                     const modePill = c.calendly_url
-                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30">Calendly Externo</span>'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Calendly Externo</span>'
                         : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Nativo Activo</span>';
 
                     const daysHtml = dayDefs.map(([dVal, lbl]) => {
                         const checked = daysSet.includes(dVal) ? 'checked' : '';
-                        return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 border border-slate-700 cursor-pointer text-[10px] font-bold">'
-                            + '<input type="checkbox" class="gc-day-' + key + '" value="' + dVal + '" ' + checked + '> ' + lbl
+                        return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#121724] border border-white/10 cursor-pointer text-[10px] font-bold">'
+                            + '<input type="checkbox" class="gc-day-' + key + ' accent-emerald-500" value="' + dVal + '" ' + checked + '> ' + lbl
                             + '</label>';
                     }).join('');
 
-                    return '<form data-gc-key="' + key + '" onsubmit="SuperAdminApp.saveGlobalCalendar(event, this.dataset.gcKey)" class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5">'
+                    return '<form data-gc-key="' + key + '" onsubmit="SuperAdminApp.saveGlobalCalendar(event, this.dataset.gcKey)" class="p-5 rounded-2xl sa-surface-deep border space-y-3.5">'
                         + '<div class="flex items-start justify-between gap-2">'
                             + '<div>'
-                                + '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVentas ? 'text-blue-400' : 'text-amber-400') + '">' + (isVentas ? 'Web Pública (stelafunnelsHome.html)' : 'Botón Agendar Soporte en CRM') + '</span>'
+                                + '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isVentas ? 'text-cyan-400' : 'text-amber-400') + '">' + (isVentas ? 'Web Pública (stelafunnelsHome.html)' : 'Botón Agendar Soporte en CRM') + '</span>'
                                 + '<h4 class="text-sm font-extrabold text-white mt-0.5">' + (isVentas ? 'Closer de Ventas' : 'Soporte Técnico') + '</h4>'
                             + '</div>'
                             + modePill
                         + '</div>'
-                        + '<div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">'
-                            + '<a href="' + esc(pubUrl) + '" target="_blank" class="font-mono text-[11px] text-sky-300 hover:underline truncate">' + esc(pubUrl) + '</a>'
+                        + '<div class="flex items-center justify-between gap-2 bg-[#121724] border border-white/10 rounded-xl px-3 py-2">'
+                            + '<a href="' + esc(pubUrl) + '" target="_blank" class="font-mono text-[11px] text-cyan-300 hover:underline truncate">' + esc(pubUrl) + '</a>'
                             + '<button type="button" data-copy-url="' + esc(pubUrl) + '" onclick="SuperAdminApp.copyGlobalUrl(this.dataset.copyUrl)" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Copiar</button>'
                         + '</div>'
                         + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Título</label>'
-                            + '<input type="text" id="gc-name-' + key + '" value="' + esc(c.name || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Anfitrión / Equipo</label>'
-                            + '<input type="text" id="gc-host-' + key + '" value="' + esc(c.host_name || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Correo para avisos</label>'
-                            + '<input type="email" id="gc-email-' + key + '" value="' + esc(c.host_email || '') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Enlace Meet / Zoom (opcional)</label>'
-                            + '<input type="url" id="gc-meet-' + key + '" value="' + esc(c.meeting_url || '') + '" placeholder="https://meet.google.com/..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Título</label>'
+                            + '<input type="text" id="gc-name-' + key + '" value="' + esc(c.name || '') + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Anfitrión / Equipo</label>'
+                            + '<input type="text" id="gc-host-' + key + '" value="' + esc(c.host_name || '') + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Correo para avisos</label>'
+                            + '<input type="email" id="gc-email-' + key + '" value="' + esc(c.host_email || '') + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-3 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Enlace Meet / Zoom (opcional)</label>'
+                            + '<input type="url" id="gc-meet-' + key + '" value="' + esc(c.meeting_url || '') + '" placeholder="https://meet.google.com/..." class="w-full bg-[#121724] border border-white/10 rounded-xl px-3 py-2 text-white"></div>'
                         + '</div>'
                         + '<div class="grid grid-cols-3 gap-2.5">'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Duración (min)</label>'
-                            + '<input type="number" id="gc-dur-' + key + '" min="15" step="15" value="' + (c.duration_minutes || 30) + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Inicio</label>'
-                            + '<input type="time" id="gc-start-' + key + '" value="' + esc(c.start_hour || '09:30') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
-                            + '<div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fin</label>'
-                            + '<input type="time" id="gc-end-' + key + '" value="' + esc(c.end_hour || '19:00') + '" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Duración (min)</label>'
+                            + '<input type="number" id="gc-dur-' + key + '" min="15" step="15" value="' + (c.duration_minutes || 30) + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-2.5 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Inicio</label>'
+                            + '<input type="time" id="gc-start-' + key + '" value="' + esc(c.start_hour || '09:30') + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-2.5 py-2 text-white"></div>'
+                            + '<div><label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Fin</label>'
+                            + '<input type="time" id="gc-end-' + key + '" value="' + esc(c.end_hour || '19:00') + '" class="w-full bg-[#121724] border border-white/10 rounded-xl px-2.5 py-2 text-white"></div>'
                         + '</div>'
                         + '<div class="flex flex-wrap items-center gap-1.5">' + daysHtml + '</div>'
-                        + '<div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-1">'
-                            + '<label class="block text-[10px] font-extrabold uppercase tracking-wider text-sky-300">URL Calendly Externo (Opcional)</label>'
-                            + '<input type="url" id="gc-calendly-' + key + '" value="' + esc(c.calendly_url || '') + '" placeholder="https://calendly.com/tu-usuario/reunion (vacío = nativo)" class="w-full font-mono text-[11px] bg-slate-950 border border-sky-500/30 rounded-xl px-3 py-2 text-white">'
+                        + '<div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 space-y-1">'
+                            + '<label class="block text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">URL Calendly Externo (Opcional)</label>'
+                            + '<input type="url" id="gc-calendly-' + key + '" value="' + esc(c.calendly_url || '') + '" placeholder="https://calendly.com/tu-usuario/reunion (vacío = nativo)" class="w-full font-mono text-[11px] bg-[#0a0d14] border border-cyan-500/30 rounded-xl px-3 py-2 text-white">'
                         + '</div>'
                         + '<div class="flex items-center justify-between pt-1">'
-                            + '<label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-300 font-bold">'
+                            + '<label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300 font-bold">'
                                 + '<input type="checkbox" id="gc-active-' + key + '" ' + (c.is_active !== false ? 'checked' : '') + ' class="accent-emerald-500"> Activo'
                             + '</label>'
-                            + '<button type="submit" id="gc-btn-' + key + '" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition-all">Guardar ' + (isVentas ? 'Ventas' : 'Soporte') + '</button>'
+                            + '<button type="submit" id="gc-btn-' + key + '" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition-all">Guardar ' + (isVentas ? 'Ventas' : 'Soporte') + '</button>'
                         + '</div>'
                     + '</form>';
                 }).join('');
@@ -2340,24 +2559,24 @@
                 const tbody = document.getElementById('gc-apts-tbody');
                 if (!tbody) return;
                 if (!this.globalAppointments.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Aún no hay citas globales registradas.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-zinc-400">Aún no hay citas globales registradas.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = this.globalAppointments.map((a) => {
                     const tag = a.global_key === 'soporte'
                         ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">Soporte</span>'
-                        : '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold">Ventas</span>';
+                        : '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">Ventas</span>';
                     const st = a.status === 'completed'
                         ? '<span class="text-emerald-300 font-bold">Completada</span>'
-                        : (a.status === 'cancelled' ? '<span class="text-rose-300 font-bold">Cancelada</span>' : '<span class="text-sky-300 font-bold">Confirmada</span>');
+                        : (a.status === 'cancelled' ? '<span class="text-rose-300 font-bold">Cancelada</span>' : '<span class="text-cyan-300 font-bold">Confirmada</span>');
                     const actions = a.status === 'confirmed'
                         ? '<button type="button" data-apt-id="' + esc(a.id) + '" data-apt-st="completed" onclick="SuperAdminApp.setGlobalAptStatus(this.dataset.aptId, this.dataset.aptSt)" class="text-emerald-400 hover:underline font-bold mr-2">Completar</button>'
                           + '<button type="button" data-apt-id="' + esc(a.id) + '" data-apt-st="cancelled" onclick="SuperAdminApp.setGlobalAptStatus(this.dataset.aptId, this.dataset.aptSt)" class="text-rose-400 hover:underline font-bold">Cancelar</button>'
                         : '—';
-                    return '<tr class="hover:bg-slate-900/60">'
+                    return '<tr class="hover:bg-white/[0.025]">'
                         + '<td class="p-3 whitespace-nowrap font-mono">' + esc(a.appointment_date) + ' · <strong class="text-white">' + esc(a.appointment_time) + '</strong></td>'
                         + '<td class="p-3">' + tag + '</td>'
-                        + '<td class="p-3"><div class="font-bold text-white">' + esc(a.guest_name) + '</div><div class="text-[10px] text-slate-400">' + esc(a.guest_email) + ' · ' + esc(a.guest_phone || '-') + (a.advisor_name ? ' · Asesor: ' + esc(a.advisor_name) : '') + '</div></td>'
+                        + '<td class="p-3"><div class="font-bold text-white">' + esc(a.guest_name) + '</div><div class="text-[10px] text-zinc-400">' + esc(a.guest_email) + ' · ' + esc(a.guest_phone || '-') + (a.advisor_name ? ' · Asesor: ' + esc(a.advisor_name) : '') + '</div></td>'
                         + '<td class="p-3">' + st + '</td>'
                         + '<td class="p-3 text-right whitespace-nowrap">' + actions + '</td>'
                     + '</tr>';

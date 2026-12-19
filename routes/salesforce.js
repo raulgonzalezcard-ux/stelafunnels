@@ -10,6 +10,35 @@ const {
     sendLeadToSalesforce
 } = require('../services/salesforce');
 
+let sfFeatureSchemaReady = false;
+
+async function ensureSalesforceFeatureSchema() {
+    if (sfFeatureSchemaReady) return;
+    await pool.query(`ALTER TABLE tenants ADD COLUMN IF NOT EXISTS salesforce_enabled BOOLEAN;`);
+    // Protege clientes que ya tenían Salesforce conectado antes de este cambio
+    await pool.query(`
+        UPDATE tenants t
+        SET salesforce_enabled = TRUE
+        WHERE salesforce_enabled IS NULL
+          AND EXISTS (
+              SELECT 1 FROM tenant_integrations ti
+              WHERE ti.tenant_id = t.id AND ti.provider = 'salesforce'
+          );
+    `);
+    await pool.query(`UPDATE tenants SET salesforce_enabled = FALSE WHERE salesforce_enabled IS NULL;`);
+    await pool.query(`ALTER TABLE tenants ALTER COLUMN salesforce_enabled SET DEFAULT FALSE;`);
+    sfFeatureSchemaReady = true;
+}
+
+async function isTenantSalesforceEnabled(tenantId) {
+    await ensureSalesforceFeatureSchema();
+    const res = await pool.query(
+        `SELECT COALESCE(salesforce_enabled, FALSE) AS salesforce_enabled FROM tenants WHERE id = $1`,
+        [tenantId]
+    );
+    return Boolean(res.rows[0]?.salesforce_enabled);
+}
+
 const requireAuth = (req, res, next) => {
     if (req.session && req.session.user && req.session.user.tenantId) {
         if (req.session.user.status === 'suspended') {
@@ -20,28 +49,62 @@ const requireAuth = (req, res, next) => {
     return res.status(401).json({ success: false, error: 'No autorizado. Inicia sesión.' });
 };
 
+const requireSalesforceFeature = async (req, res, next) => {
+    try {
+        const enabled = await isTenantSalesforceEnabled(req.session.user.tenantId);
+        if (!enabled) {
+            return res.status(403).json({
+                success: false,
+                featureLocked: true,
+                error: 'El módulo Salesforce CRM está inhabilitado en tu cuenta. Solicita la activación para desbloquearlo.'
+            });
+        }
+        return next();
+    } catch (err) {
+        console.error('Error verificando activación de Salesforce:', err);
+        return res.status(500).json({ success: false, error: 'Error verificando permisos del módulo Salesforce.' });
+    }
+};
+
 router.get('/status', requireAuth, async (req, res) => {
     try {
-        const raw = await getTenantSalesforceConfig(req.session.user.tenantId);
-        if (!raw) {
-            return res.json({ connected: false, config: null });
+        const tenantId = req.session.user.tenantId;
+        const featureEnabled = await isTenantSalesforceEnabled(tenantId);
+
+        if (!featureEnabled) {
+            return res.json({
+                featureEnabled: false,
+                connected: false,
+                config: null
+            });
         }
+
+        const raw = await getTenantSalesforceConfig(tenantId);
+        if (!raw) {
+            return res.json({
+                featureEnabled: true,
+                connected: false,
+                config: null
+            });
+        }
+
         const safeConfig = sanitizeConfigForClient(raw);
         const connected = Boolean(
             safeConfig.enabled &&
             (safeConfig.capabilities.webToLead || safeConfig.capabilities.opportunity)
         );
         return res.json({
+            featureEnabled: true,
             connected,
             config: safeConfig
         });
     } catch (err) {
         console.error('Error consultando estado de Salesforce:', err);
-        return res.status(500).json({ connected: false, error: 'Error consultando configuración de Salesforce.' });
+        return res.status(500).json({ featureEnabled: false, connected: false, error: 'Error consultando configuración de Salesforce.' });
     }
 });
 
-router.post('/config', requireAuth, async (req, res) => {
+router.post('/config', requireAuth, requireSalesforceFeature, async (req, res) => {
     try {
         const saved = await saveTenantSalesforceConfig(req.session.user.tenantId, req.body || {});
         return res.json({
@@ -57,7 +120,7 @@ router.post('/config', requireAuth, async (req, res) => {
     }
 });
 
-router.delete('/config', requireAuth, async (req, res) => {
+router.delete('/config', requireAuth, requireSalesforceFeature, async (req, res) => {
     try {
         await deleteTenantSalesforceConfig(req.session.user.tenantId);
         return res.json({ success: true, message: 'Salesforce desconectado.' });
@@ -68,7 +131,7 @@ router.delete('/config', requireAuth, async (req, res) => {
 });
 
 // Descubrir etapas reales (StageName) y campos de Account / Opportunity desde la org del cliente
-router.post('/rest/describe', requireAuth, async (req, res) => {
+router.post('/rest/describe', requireAuth, requireSalesforceFeature, async (req, res) => {
     try {
         const meta = await fetchSalesforceRestMetadata(req.session.user.tenantId, req.body || {});
         return res.json({
@@ -83,7 +146,7 @@ router.post('/rest/describe', requireAuth, async (req, res) => {
     }
 });
 
-router.post('/test', requireAuth, async (req, res) => {
+router.post('/test', requireAuth, requireSalesforceFeature, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
         const userEmail = req.session.user.email || 'prueba@stelafunnels.com';
@@ -144,7 +207,7 @@ router.post('/test', requireAuth, async (req, res) => {
     }
 });
 
-router.post('/leads/:leadId/send', requireAuth, async (req, res) => {
+router.post('/leads/:leadId/send', requireAuth, requireSalesforceFeature, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
         const { leadId } = req.params;
