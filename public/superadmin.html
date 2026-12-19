@@ -50,6 +50,8 @@
             border-color: rgba(255, 255, 255, 0.07);
         }
 
+        #sa-login-box.hidden, #sa-dashboard.hidden, #sa-loading-screen.hidden { display: none; }
+
         .sa-scroll::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -70,8 +72,14 @@
 </head>
 <body class="h-screen overflow-hidden sa-mesh-bg text-zinc-100 antialiased">
 
+    <!-- PANTALLA DE CARGA INICIAL -->
+    <div id="sa-loading-screen" class="fixed inset-0 z-[100] bg-[#090b10] flex flex-col items-center justify-center gap-3">
+        <div class="w-9 h-9 rounded-full border-[3px] border-white/10 border-t-blue-500 animate-spin"></div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Verificando sesión SuperAdmin...</span>
+    </div>
+
     <!-- PANTALLA DE ACCESO SUPERADMIN -->
-    <div id="sa-login-box" class="min-h-screen h-screen w-full overflow-y-auto flex items-center justify-center p-4 sm:p-6 relative sa-login-bg">
+    <div id="sa-login-box" class="hidden min-h-screen h-screen w-full overflow-y-auto flex items-center justify-center p-4 sm:p-6 relative sa-login-bg">
         <div class="w-full max-w-[440px] sa-glass-card rounded-3xl overflow-hidden relative">
             <div class="h-1 w-full bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-400"></div>
 
@@ -1054,10 +1062,13 @@
                     }
                 } catch (e) {
                     document.getElementById('sa-login-box').classList.remove('hidden');
+                } finally {
+                    document.getElementById('sa-loading-screen')?.classList.add('hidden');
                 }
             },
 
             showDashboard(user) {
+                document.getElementById('sa-loading-screen')?.classList.add('hidden');
                 document.getElementById('sa-login-box').classList.add('hidden');
                 document.getElementById('sa-dashboard').classList.remove('hidden');
                 document.getElementById('sa-admin-email').textContent = `Conectado como ${user.email}`;
@@ -2605,7 +2616,7 @@
             }
         });
 
-        window.onload = () => SuperAdminApp.init();
+        document.addEventListener('DOMContentLoaded', () => SuperAdminApp.init());
     </script>
 </body>
 </html>
