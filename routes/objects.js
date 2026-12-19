@@ -371,15 +371,14 @@ router.get('/', requireClientAuth, async (req, res) => {
     }
 });
 
+// Blindado: restaura siempre la plantilla del sector asignado en BD (el cliente no puede cambiar de sector)
 router.post('/apply-template', requireClientAuth, async (req, res) => {
     try {
         const tenantId = req.session.user.tenantId;
-        const industryKey = String(req.body.industry || 'general');
-        if (!INDUSTRY_TEMPLATES[industryKey]) {
-            return res.status(400).json({ success: false, error: 'Plantilla de sector no válida.' });
-        }
+        const tenantRes = await pool.query(`SELECT industry FROM tenants WHERE id = $1`, [tenantId]);
+        const assignedRaw = tenantRes.rows[0]?.industry || 'general';
+        const industryKey = INDUSTRY_TEMPLATES[assignedRaw] ? assignedRaw : 'general';
 
-        await pool.query(`UPDATE tenants SET industry = $1 WHERE id = $2`, [industryKey, tenantId]);
         if (req.session.user) {
             req.session.user.industry = industryKey;
         }
