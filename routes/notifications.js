@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const { pool } = require('../db');
+const { publishTenantEvent } = require('../services/realtime');
 
 let notificationsSchemaReady = false;
 
@@ -84,7 +85,11 @@ async function createNotification(
                 finalDate
             ]
         );
-        return res.rows[0] || null;
+        const created = res.rows[0] || null;
+        if (created) {
+            publishTenantEvent(tenantId, 'notification', { id: created.id, category: created.category });
+        }
+        return created;
     } catch (err) {
         console.warn('Aviso guardando notificación:', err.message);
         return null;

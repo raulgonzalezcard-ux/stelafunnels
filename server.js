@@ -13,6 +13,7 @@ const pgSession = require('connect-pg-simple')(session);
 const { pool, initDatabase, encryptToken, logTenantAudit } = require('./db');
 const notificationsRoutes = require('./routes/notifications');
 const { createNotification } = notificationsRoutes;
+const { attachClient, initRealtime } = require('./services/realtime');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1533,6 +1534,9 @@ app.use('/api/salesforce', salesforceRoutes);
 app.use('/api/automations', automationsRoutes);
 app.use('/api/conversations', conversationsRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.get('/api/realtime/stream', requireAuth, (req, res) => {
+    attachClient(req, res, req.session.user.tenantId);
+});
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
 
@@ -1559,6 +1563,9 @@ app.get('*', (req, res) => {
 initDatabase()
     .then(() => {
         calendarRoutes.ensureCalendarSchema().catch((err) => console.warn('Aviso inicializando calendario:', err.message));
+        notificationsRoutes.ensureNotificationsSchema()
+            .catch((err) => console.warn('Aviso inicializando notificaciones:', err.message))
+            .finally(() => initRealtime());
         app.listen(PORT, () => {
             console.log(`STELAFUNNELS PRODUCCION ACTIVO EN PUERTO ${PORT}`);
         });
